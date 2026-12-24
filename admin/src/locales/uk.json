@@ -1,0 +1,82 @@
+{
+  "menu": {
+    "menu_title": "Меню",
+    "workspace": "Робочий простір",
+    "dashboard": "Огляд",
+    "leads": "Ліди та CRM",
+    "conversations": "Розмови",
+    "automation": "Сайт і ШІ",
+    "website_widget": "Віджет сайту",
+    "ai_agent": "ШІ-агент",
+    "knowledge_base": "Навчання ШІ",
+    "account": "Акаунт",
+    "billing": "Оплата й тариф",
+    "settings": "Налаштування акаунта",
+    "campaigns": "Розсилки",
+    "channels": "Канали",
+    "calendar": "Календар",
+    "profile": "Профіль",
+    "ai_management": "Управління AI",
+    "bot_personality": "Особистість бота",
+    "broadcasts": "Розсилки",
+    "live_chat": "Живий чат",
+    "telegram_bot": "Telegram Бот",
+    "platform_views": "Вид платформи",
+    "pages_identity": "Сторінки та айдентика",
+    "others": "Інше",
+    "charts": "Графіки",
+    "ui_elements": "Елементи UI",
+    "authentication": "Автентифікація",
+    "error_pages": {
+      "401": "Помилка 401",
+      "403": "Помилка 403",
+      "404": "Помилка 404",
+      "501": "Помилка 501",
+      "503": "Помилка 503"
+    }
+  },
+  "dashboard": {
+    "welcome": "Вітаємо в AI Sales Agent",
+    "total_leads": "Всього лідів",
+    "qualified": "Кваліфіковано ШІ",
+    "booked": "Заброньовано",
+    "conversion": "Конверсія",
+    "live_activity": "Активність ШІ наживо",
+    "activity_desc": "Потік взаємодій у реальному часі",
+    "recent_activity": "Остання активність",
+    "live": "Живий ефір",
+    "no_activity": "Активності не виявлено",
+    "table": {
+      "time": "Час",
+      "message": "Повідомлення",
+      "intent": "Намір",
+      "session": "Сесія"
+    }
+  },
+  "crm": {
+    "title": "Активна воронка продажів",
+    "no_leads": "Активних лідів у воронці поки немає.",
+    "no_leads_desc": "Ваш AI-агент готовий до захоплення нових можливостей.",
+    "handover_required": "Потрібна увага",
+    "ai_managed": "Керується ШІ",
+    "table": {
+      "lead": "Лід",
+      "stage": "Етап воронки",
+      "intent": "Намір / Потреба",
+      "budget": "Бюджет",
+      "handover": "Передача"
+    }
+  },
+  "alerts": {
+    "human_intervention": "Увага: {count} лідів потребують участі людини!",
+    "review_now": "Переглянути зараз"
+  },
+  "common": {
+    "search": "Пошук...",
+    "save": "Зберегти",
+    "delete": "Видалити",
+    "cancel": "Відмінити",
+    "refresh": "Оновити",
+    "loading": "Синхронізація даних CRM..."
+  }
+}

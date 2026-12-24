@@ -1,0 +1,598 @@
+"use client";
+
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  BLOG_CATEGORY_VALUES,
+  formatBlogDateUk,
+  type BlogCategory,
+  type BlogPost,
+  type BlogSection,
+} from "@/lib/blog-data";
+import { cn } from "@/lib/utils";
+
+type EditorState = {
+  id: string | null;
+  title: string;
+  category: BlogCategory;
+  tagsText: string;
+  excerpt: string;
+  authorName: string;
+  authorRole: string;
+  coverImageUrl: string;
+  coverImageAlt: string;
+  published: boolean;
+  featured: boolean;
+  sections: BlogSection[];
+};
+
+const EMPTY_EDITOR: EditorState = {
+  id: null,
+  title: "",
+  category: "Здоров'я судин",
+  tagsText: "",
+  excerpt: "",
+  authorName: "Команда VenOM",
+  authorRole: "Медичний центр · Дрогобич",
+  coverImageUrl: "/images/clinic-interior.jpg",
+  coverImageAlt: "",
+  published: true,
+  featured: false,
+  sections: [{ heading: "", body: "" }],
+};
+
+function postToEditor(post: BlogPost): EditorState {
+  return {
+    id: post.id,
+    title: post.title,
+    category: post.category,
+    tagsText: post.tags.join(", "),
+    excerpt: post.excerpt,
+    authorName: post.authorName,
+    authorRole: post.authorRole,
+    coverImageUrl: post.coverImageUrl,
+    coverImageAlt: post.coverImageAlt,
+    published: post.published,
+    featured: Boolean(post.featured),
+    sections: post.sections.length > 0 ? post.sections.map((s) => ({ ...s })) : [{ heading: "", body: "" }],
+  };
+}
+
+export function BlogManager({
+  initialPosts,
+  initialSubscriberCount,
+}: {
+  initialPosts: BlogPost[];
+  initialSubscriberCount: number;
+}) {
+  const [posts, setPosts] = useState<BlogPost[]>(initialPosts);
+  const [subscriberCount] = useState(initialSubscriberCount);
+  const [editor, setEditor] = useState<EditorState | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [uploadingCoverId, setUploadingCoverId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+
+  const openCreate = () => {
+    setFeedback(null);
+    setEditor({ ...EMPTY_EDITOR, sections: [{ heading: "", body: "" }] });
+  };
+
+  const openEdit = (post: BlogPost) => {
+    setFeedback(null);
+    setEditor(postToEditor(post));
+  };
+
+  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editor) return;
+
+    setSaving(true);
+    setFeedback(null);
+
+    const payload = {
+      title: editor.title.trim(),
+      category: editor.category,
+      tags: editor.tagsText
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
+      excerpt: editor.excerpt.trim(),
+      authorName: editor.authorName.trim(),
+      authorRole: editor.authorRole.trim(),
+      coverImageUrl: editor.coverImageUrl.trim() || "/images/clinic-interior.jpg",
+      coverImageAlt: editor.coverImageAlt.trim() || editor.title.trim(),
+      published: editor.published,
+      featured: editor.featured,
+      sections: editor.sections
+        .map((s) => ({ heading: s.heading.trim(), body: s.body.trim() }))
+        .filter((s) => s.heading || s.body),
+    };
+
+    try {
+      const isEdit = Boolean(editor.id);
+      const response = await fetch(
+        isEdit ? `/api/admin/blog/${editor.id}` : "/api/admin/blog",
+        {
+          method: isEdit ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = (await response.json().catch(() => null)) as
+        | { post?: BlogPost; error?: string }
+        | null;
+
+      if (!response.ok || !data?.post) {
+        throw new Error(data?.error || "Не вдалося зберегти статтю.");
+      }
+
+      const savedPost = data.post;
+      setPosts((prev) => {
+        const mapped = isEdit
+          ? prev.map((item) => (item.id === savedPost.id ? savedPost : item))
+          : [savedPost, ...prev];
+        return savedPost.featured
+          ? mapped.map((item) => ({ ...item, featured: item.id === savedPost.id }))
+          : mapped;
+      });
+      setEditor(null);
+      setFeedback({ type: "ok", text: isEdit ? "Статтю оновлено." : "Статтю створено." });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Помилка збереження.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleFeatured = async (post: BlogPost) => {
+    setFeedback(null);
+    const response = await fetch(`/api/admin/blog/${post.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ featured: !post.featured }),
+    });
+    const data = (await response.json().catch(() => null)) as { post?: BlogPost; error?: string } | null;
+    if (!response.ok || !data?.post) {
+      setFeedback({ type: "error", text: data?.error || "Не вдалося оновити статус." });
+      return;
+    }
+    const updated = data.post;
+    setPosts((prev) =>
+      prev.map((item) =>
+        updated.featured
+          ? { ...item, featured: item.id === updated.id }
+          : item.id === updated.id
+            ? updated
+            : item
+      )
+    );
+  };
+
+  const handleTogglePublished = async (post: BlogPost) => {
+    setFeedback(null);
+    const response = await fetch(`/api/admin/blog/${post.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ published: !post.published }),
+    });
+    const data = (await response.json().catch(() => null)) as { post?: BlogPost; error?: string } | null;
+    if (!response.ok || !data?.post) {
+      setFeedback({ type: "error", text: data?.error || "Не вдалося оновити статус." });
+      return;
+    }
+    setPosts((prev) => prev.map((item) => (item.id === post.id ? data.post! : item)));
+  };
+
+  const handleUploadCover = async (postId: string, event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setUploadingCoverId(postId);
+    setFeedback(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await fetch(`/api/admin/blog/${postId}/cover`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await response.json().catch(() => null)) as { post?: BlogPost; error?: string } | null;
+      if (!response.ok || !data?.post) {
+        throw new Error(data?.error || "Не вдалося завантажити фото.");
+      }
+      setPosts((prev) => prev.map((item) => (item.id === postId ? data.post! : item)));
+      setFeedback({ type: "ok", text: "Обкладинку оновлено." });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Помилка завантаження.",
+      });
+    } finally {
+      setUploadingCoverId(null);
+    }
+  };
+
+  const handleDelete = async (post: BlogPost) => {
+    if (!window.confirm(`Видалити статтю «${post.title}»?`)) return;
+    setFeedback(null);
+    const response = await fetch(`/api/admin/blog/${post.id}`, { method: "DELETE" });
+    if (!response.ok) {
+      setFeedback({ type: "error", text: "Не вдалося видалити статтю." });
+      return;
+    }
+    setPosts((prev) => prev.filter((item) => item.id !== post.id));
+    setFeedback({ type: "ok", text: "Статтю видалено." });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">Блог та оновлення</h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Опубліковано: {posts.filter((p) => p.published).length} із {posts.length} · Підписників
+            на новини: {subscriberCount}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreate}
+          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-brand-hover"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Нова стаття
+        </button>
+      </div>
+
+      {feedback ? (
+        <div
+          className={cn(
+            "rounded-xl px-4 py-3 text-sm font-medium",
+            feedback.type === "ok"
+              ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "border border-rose-200 bg-rose-50 text-rose-700"
+          )}
+          role="status"
+        >
+          {feedback.text}
+        </div>
+      ) : null}
+
+      {/* Posts list */}
+      <div className="grid gap-4">
+        {posts.map((post) => (
+          <div
+            key={post.id}
+            className="flex flex-col gap-4 rounded-2xl border border-[#e4e7ec] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex min-w-0 items-center gap-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={post.coverImageUrl}
+                alt={post.coverImageAlt || post.title}
+                className="h-16 w-24 shrink-0 rounded-xl bg-surface-muted object-cover"
+              />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded-full bg-[#e6efff] px-2.5 py-0.5 font-medium text-brand">
+                    {post.category}
+                  </span>
+                  {post.featured ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
+                      <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                      Рекомендовано
+                    </span>
+                  ) : null}
+                  {!post.published ? (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
+                      Чернетка
+                    </span>
+                  ) : null}
+                  <span className="text-ink-muted">{formatBlogDateUk(post.publishedAt)}</span>
+                </div>
+                <h2 className="mt-1 truncate text-base font-semibold text-ink">{post.title}</h2>
+                <p className="truncate text-xs text-ink-muted">
+                  {post.authorName} · {post.readTime}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+              <label
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#e4e7ec] px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted",
+                  uploadingCoverId === post.id && "opacity-60"
+                )}
+              >
+                <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                {uploadingCoverId === post.id ? "..." : "Фото"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(event) => handleUploadCover(post.id, event)}
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => handleToggleFeatured(post)}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  post.featured
+                    ? "border-amber-300 bg-amber-50 text-amber-700"
+                    : "border-[#e4e7ec] text-ink-secondary hover:bg-surface-muted"
+                )}
+                title="Зробити рекомендованою статтею"
+              >
+                <Star className="h-3.5 w-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTogglePublished(post)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#e4e7ec] px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
+                title={post.published ? "Сховати у чернетки" : "Опублікувати"}
+              >
+                {post.published ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openEdit(post)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#e4e7ec] px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Ред.
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDelete(post)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-danger hover:bg-rose-50"
+                title="Видалити"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Create / Edit modal */}
+      {editor ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            className="absolute inset-0 bg-brand-navy/45 backdrop-blur-[2px]"
+            aria-label="Закрити редактор"
+            onClick={() => setEditor(null)}
+          />
+          <form
+            onSubmit={handleSave}
+            className="relative z-10 max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8"
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-[#e4e7ec] pb-4">
+              <h2 className="text-xl font-semibold text-ink">
+                {editor.id ? "Редагувати статтю" : "Нова стаття блогу"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditor(null)}
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-surface-muted text-ink-secondary hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-ink">Заголовок</label>
+                <input
+                  type="text"
+                  required
+                  value={editor.title}
+                  onChange={(e) => setEditor({ ...editor, title: e.target.value })}
+                  className="w-full rounded-xl border border-[#e4e7ec] px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-ink">Категорія</label>
+                  <select
+                    value={editor.category}
+                    onChange={(e) =>
+                      setEditor({ ...editor, category: e.target.value as BlogCategory })
+                    }
+                    className="w-full rounded-xl border border-[#e4e7ec] bg-white px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+                  >
+                    {BLOG_CATEGORY_VALUES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-ink">
+                    Теги (через кому)
+                  </label>
+                  <input
+                    type="text"
+                    value={editor.tagsText}
+                    onChange={(e) => setEditor({ ...editor, tagsText: e.target.value })}
+                    placeholder="узд, судини, поради"
+                    className="w-full rounded-xl border border-[#e4e7ec] px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-ink">Короткий опис</label>
+                <textarea
+                  rows={2}
+                  required
+                  value={editor.excerpt}
+                  onChange={(e) => setEditor({ ...editor, excerpt: e.target.value })}
+                  className="w-full rounded-xl border border-[#e4e7ec] px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-ink">Автор</label>
+                  <input
+                    type="text"
+                    required
+                    value={editor.authorName}
+                    onChange={(e) => setEditor({ ...editor, authorName: e.target.value })}
+                    className="w-full rounded-xl border border-[#e4e7ec] px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-ink">Спеціалізація</label>
+                  <input
+                    type="text"
+                    required
+                    value={editor.authorRole}
+                    onChange={(e) => setEditor({ ...editor, authorRole: e.target.value })}
+                    className="w-full rounded-xl border border-[#e4e7ec] px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-ink">URL обкладинки</label>
+                <input
+                  type="text"
+                  value={editor.coverImageUrl}
+                  onChange={(e) => setEditor({ ...editor, coverImageUrl: e.target.value })}
+                  className="w-full rounded-xl border border-[#e4e7ec] px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-6 pt-1">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    checked={editor.published}
+                    onChange={(e) => setEditor({ ...editor, published: e.target.checked })}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  Опублікувати
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    checked={editor.featured}
+                    onChange={(e) => setEditor({ ...editor, featured: e.target.checked })}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  Рекомендована стаття
+                </label>
+              </div>
+
+              <div className="space-y-3 border-t border-[#e4e7ec] pt-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    Розділи статті
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditor({
+                        ...editor,
+                        sections: [...editor.sections, { heading: "", body: "" }],
+                      })
+                    }
+                    className="cursor-pointer text-xs font-semibold text-brand hover:underline"
+                  >
+                    + Додати розділ
+                  </button>
+                </div>
+
+                {editor.sections.map((section, idx) => (
+                  <div key={idx} className="space-y-2 rounded-2xl bg-[#f6f7f9] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Підзаголовок розділу"
+                        value={section.heading}
+                        onChange={(e) => {
+                          const next = [...editor.sections];
+                          next[idx] = { ...next[idx], heading: e.target.value };
+                          setEditor({ ...editor, sections: next });
+                        }}
+                        className="w-full rounded-lg border border-[#e4e7ec] bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                      />
+                      {editor.sections.length > 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = editor.sections.filter((_, i) => i !== idx);
+                            setEditor({ ...editor, sections: next });
+                          }}
+                          className="cursor-pointer rounded-lg p-1.5 text-ink-muted hover:text-danger"
+                          aria-label="Видалити розділ"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      ) : null}
+                    </div>
+                    <textarea
+                      rows={3}
+                      required
+                      placeholder="Текст розділу"
+                      value={section.body}
+                      onChange={(e) => {
+                        const next = [...editor.sections];
+                        next[idx] = { ...next[idx], body: e.target.value };
+                        setEditor({ ...editor, sections: next });
+                      }}
+                      className="w-full rounded-lg border border-[#e4e7ec] bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-3 border-t border-[#e4e7ec] pt-4">
+              <button
+                type="button"
+                onClick={() => setEditor(null)}
+                className="cursor-pointer rounded-xl border border-[#e4e7ec] px-4 py-2 text-sm font-medium text-ink-secondary hover:bg-surface-muted"
+              >
+                Скасувати
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="cursor-pointer rounded-xl bg-brand px-5 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-60"
+              >
+                {saving ? "Зберігаємо..." : editor.id ? "Зберегти зміни" : "Створити статтю"}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+    </div>
+  );
+}

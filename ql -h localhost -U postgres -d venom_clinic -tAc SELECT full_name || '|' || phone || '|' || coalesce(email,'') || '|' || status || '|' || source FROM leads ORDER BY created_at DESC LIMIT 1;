@@ -1,0 +1,5 @@
+   full_name    |     phone     |      email       | status |    source    | preferred_date 
+----------------+---------------+------------------+--------+--------------+----------------
+ Тестова Заявка | +380671112233 | test@example.com | new    | booking_page | 2026-12-21
+(1 row)
+

@@ -1,0 +1,32 @@
+{
+  "menu": {
+    "dashboard": "Panel de Control",
+    "calendar": "Calendario",
+    "profile": "Perfil",
+    "ai_management": "Gestión de IA",
+    "bot_personality": "Personalidad del Bot",
+    "broadcasts": "Difusiones",
+    "live_chat": "Chat en Vivo",
+    "telegram_bot": "Bot de Telegram",
+    "platform_views": "Vistas de Plataforma",
+    "pages_identity": "Páginas e Identidad"
+  },
+  "dashboard": {
+    "revenue_forecast": "Pronóstico de Ingresos",
+    "recent_orders": "Reservas Recientes",
+    "security_hub": "Centro de Seguridad",
+    "live_activity": "Actividad de IA en Vivo"
+  },
+  "bot": {
+    "status": "Estado",
+    "subscribers": "Suscriptores",
+    "interactions": "Interacciones",
+    "commands": "Comandos"
+  },
+  "common": {
+    "search": "Buscar...",
+    "save": "Guardar",
+    "delete": "Eliminar",
+    "cancel": "Cancelar"
+  }
+}

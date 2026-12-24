@@ -1,0 +1,16 @@
+[
+  {
+    "id": "env-admin",
+    "email": "admin@venomclinic.com",
+    "fullName": "Головний адміністратор",
+    "passwordHash": "",
+    "role": "super_admin",
+    "active": true,
+    "totpSecret": null,
+    "totpEnabled": false,
+    "totpRecoveryCodes": [],
+    "lastLoginAt": null,
+    "createdAt": "2026-12-24T13:24:39.087Z",
+    "updatedAt": "2026-12-24T13:24:39.087Z"
+  }
+]
