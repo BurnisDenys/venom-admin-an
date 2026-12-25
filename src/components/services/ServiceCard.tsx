@@ -30,17 +30,25 @@ export function ServiceCard({ service, categoryLabel, imageUrl }: ServiceCardPro
           </span>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
-            <ServiceIcon name={service.icon} className="h-4 w-4" />
-          </span>
-          {service.durationMin ? (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              {service.durationMin} хв
-            </span>
-          ) : null}
-        </div>
+        {service.icon !== "none" || service.durationMin ? (
+          <div
+            className={`mt-4 flex items-center gap-2 ${
+              service.icon !== "none" ? "justify-between" : "justify-end"
+            }`}
+          >
+            {service.icon !== "none" ? (
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <ServiceIcon name={service.icon} className="h-4 w-4" />
+              </span>
+            ) : null}
+            {service.durationMin ? (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                {service.durationMin} хв
+              </span>
+            ) : null}
+          </div>
+        ) : null}
 
         <h3 className="mt-3 text-lg font-medium leading-snug text-ink transition-colors group-hover:text-brand">
           {service.title}

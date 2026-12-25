@@ -268,6 +268,11 @@ export class PostgresClinicRepository implements ClinicRepository {
       ...(input.phoneHref !== undefined ? { phoneHref: input.phoneHref } : {}),
       ...(input.email !== undefined ? { email: input.email } : {}),
       ...(input.notifyEmail !== undefined ? { notifyEmail: input.notifyEmail } : {}),
+      ...(input.rating !== undefined ? { rating: input.rating } : {}),
+      ...(input.reviewCount !== undefined ? { reviewCount: input.reviewCount } : {}),
+      ...(input.ratingUpdatedAt !== undefined ? { ratingUpdatedAt: input.ratingUpdatedAt } : {}),
+      ...(input.googlePlaceId !== undefined ? { googlePlaceId: input.googlePlaceId } : {}),
+      ...(input.experienceYears !== undefined ? { experienceYears: input.experienceYears } : {}),
       ...(input.workingHours !== undefined ? { workingHours: input.workingHours } : {}),
       ...(input.messengers !== undefined ? { messengers: input.messengers } : {}),
       ...(input.scheduleNotice !== undefined ? { scheduleNotice: input.scheduleNotice } : {}),
@@ -1113,11 +1118,12 @@ export class PostgresClinicRepository implements ClinicRepository {
     const source: ReviewSource = input.source ?? "site_form";
     const serviceLabel = input.serviceLabel?.trim() || "Пацієнт клініки";
     const verifiedLabel = "Відгук пацієнта VenOM";
+    const googleMapsUrl = input.googleMapsUrl?.trim() || null;
 
     await pool.query(
-      `INSERT INTO reviews (id, author_name, service_label, rating, quote, status, source, date_label, avatar_bg, avatar_text, verified_label, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'Відгук пацієнта', 'bg-[#e8f0fe]', 'text-[#0b63f6]', $8, $9, $10)`,
-      [id, input.authorName.trim(), serviceLabel, rating, input.quote.trim(), status, source, verifiedLabel, now, now]
+      `INSERT INTO reviews (id, author_name, service_label, rating, quote, status, source, date_label, avatar_bg, avatar_text, google_maps_url, verified_label, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'Відгук пацієнта', 'bg-[#e8f0fe]', 'text-[#0b63f6]', $8, $9, $10, $11)`,
+      [id, input.authorName.trim(), serviceLabel, rating, input.quote.trim(), status, source, googleMapsUrl, verifiedLabel, now, now]
     );
 
     return {
@@ -1131,6 +1137,7 @@ export class PostgresClinicRepository implements ClinicRepository {
       dateLabel: "Відгук пацієнта",
       avatarBg: "bg-[#e8f0fe]",
       avatarText: "text-[#0b63f6]",
+      googleMapsUrl: googleMapsUrl ?? undefined,
       verifiedLabel,
       createdAt: now,
       updatedAt: now,
@@ -1167,6 +1174,10 @@ export class PostgresClinicRepository implements ClinicRepository {
     if (input.quote !== undefined) {
       params.push(input.quote.trim());
       sets.push(`quote = $${params.length}`);
+    }
+    if (input.googleMapsUrl !== undefined) {
+      params.push(input.googleMapsUrl.trim() || null);
+      sets.push(`google_maps_url = $${params.length}`);
     }
 
     params.push(new Date().toISOString());

@@ -197,7 +197,7 @@ export default async function AboutPage() {
               const Icon = item.icon;
               return (
                 <ScrollReveal key={item.num} delay={index * 55}>
-                  <article className="group flex h-full min-h-[220px] flex-col justify-between rounded-[1.5rem] border border-border-subtle/70 bg-white p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:shadow-[0_14px_30px_-16px_rgba(11,99,246,0.35)] sm:min-h-[260px] sm:rounded-[1.75rem] sm:p-7">
+                  <article className="group flex h-full min-h-[220px] flex-col justify-between rounded-[1.5rem] border border-border-subtle/70 bg-white p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-brand hover:bg-brand hover:shadow-[0_14px_30px_-16px_rgba(11,99,246,0.35)] sm:min-h-[260px] sm:rounded-[1.75rem] sm:p-7">
                     <div className="flex items-start justify-between gap-4">
                       <span className="text-sm font-medium text-brand transition-colors duration-300 ease-out group-hover:text-white/90">
                         {item.num}

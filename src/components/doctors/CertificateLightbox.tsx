@@ -131,7 +131,7 @@ export function CertificateGallery({
               setActiveIndex(index);
               setZoom(1);
             }}
-            className="group card-contour overflow-hidden rounded-3xl border border-border-subtle bg-white text-left"
+            className="group card-contour cursor-pointer overflow-hidden rounded-3xl border border-border-subtle bg-white text-left"
           >
             <div className="relative aspect-[4/3] overflow-hidden bg-surface-muted">
               {/* eslint-disable-next-line @next/next/no-img-element */}

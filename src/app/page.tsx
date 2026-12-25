@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Check, Clock, Star } from "lucide-react";
+import { ArrowRight, Check, Star } from "lucide-react";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { DoctorCard } from "@/components/doctors/DoctorCard";
 import { BookingForm } from "@/components/forms/BookingForm";
@@ -13,6 +13,7 @@ import { PillLink } from "@/components/ui/PillButton";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { formatBlogDateUk } from "@/lib/blog-data";
 import { getRepository } from "@/lib/db";
+import { syncGoogleMapsRatingIfStale } from "@/lib/google-maps-sync";
 import { resolveSiteMedia } from "@/lib/site-media";
 import {
   buildClinicJsonLd,
@@ -67,6 +68,7 @@ const TRUST_AVATARS = [
 ];
 
 export default async function HomePage() {
+  await syncGoogleMapsRatingIfStale().catch(() => null);
   const repo = getRepository();
   const [clinic, { services }, doctors, latestBlogPosts, approvedReviews] = await Promise.all([
     repo.getClinic(),
@@ -80,12 +82,17 @@ export default async function HomePage() {
   const localizedDoctors = doctors.map(localizeDoctorUk);
   const displayedDoctors = localizedDoctors.slice(0, 4);
   const siteMedia = resolveSiteMedia(clinic.siteMedia);
+  const maxDoctorExperience = doctors.reduce(
+    (max, doc) => Math.max(max, doc.experienceYears ?? 0),
+    0
+  );
+  const experienceYears = clinic.experienceYears ?? (maxDoctorExperience > 0 ? maxDoctorExperience : 10);
 
   const heroStats = [
     { value: `${clinic.rating}/5`, label: "Рейтинг Google" },
     { value: `${clinic.reviewCount}+`, label: "Відгуків" },
     { value: String(doctors.length), label: "Спеціалістів" },
-    { value: String(services.length), label: "Видів обстежень" },
+    { value: `${experienceYears}+`, label: "Років досвіду" },
   ];
 
   const jsonLd = buildClinicJsonLd(clinic, resolveCanonicalBase(clinic.seoCanonicalBase));
@@ -114,11 +121,7 @@ export default async function HomePage() {
 
         <div className="container-clinic relative flex min-h-[470px] flex-col justify-between pb-6 pt-12 sm:min-h-[600px] sm:pb-8 sm:pt-24 lg:min-h-[calc(100svh-76px)] lg:max-h-[760px] lg:pb-10 lg:pt-24">
           <div className="my-auto max-w-xl py-2 sm:py-4">
-            <span className="animate-hero-up inline-flex items-center rounded-full bg-white/15 px-3.5 py-1.5 font-mono text-[11px] font-bold tracking-wider uppercase text-white backdrop-blur-md">
-              {clinic.shortName} · {CLINIC_UK.city}
-            </span>
-
-            <h1 className="animate-hero-up-delay-1 mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
+            <h1 className="animate-hero-up-delay-1 text-[1.88rem] font-normal leading-[1.08] tracking-[-0.035em] sm:text-[2.75rem] lg:text-[3.75rem]">
               Точна діагностика
               <br />
               починається зі
@@ -131,14 +134,26 @@ export default async function HomePage() {
             </p>
 
             <div className="animate-hero-up-delay-2 mt-5 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-              <PillLink href="#booking" variant="light" size="lg" className="w-full sm:w-auto">
-                Записатись на прийом
-              </PillLink>
+              <Link
+                href="#booking"
+                className="group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-3.5 rounded-full bg-white pl-6 pr-2 text-[0.9375rem] font-medium text-ink shadow-sm whitespace-nowrap transition-colors duration-200 [@media(hover:hover)]:hover:bg-[#f2f4f7] sm:w-auto"
+              >
+                <span>Записатись на прийом</span>
+                <span
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-colors duration-300 [@media(hover:hover)]:group-hover:bg-brand"
+                  aria-hidden="true"
+                >
+                  <span className="relative flex h-4 w-4 items-center justify-center overflow-hidden">
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:translate-x-[150%]" />
+                    <ArrowRight className="absolute h-4 w-4 -translate-x-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:translate-x-0" />
+                  </span>
+                </span>
+              </Link>
               <PillLink
                 href="#services"
                 variant="ghost-light"
                 size="lg"
-                className="w-full border-white/30 bg-[#0b1b3a]/40 hover:bg-[#0b1b3a]/60 sm:w-auto"
+                className="h-12 w-full border-white/30 bg-[#0b1b3a]/40 py-0 [@media(hover:hover)]:hover:bg-[#0b1b3a]/60 sm:w-auto"
               >
                 Наші послуги
               </PillLink>
@@ -166,8 +181,7 @@ export default async function HomePage() {
       <section id="booking" className="bg-white py-16 md:py-24">
         <ScrollReveal className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-16">
           <div className="lg:col-span-5">
-            <p className="eyebrow-dot text-brand">Онлайн-запис</p>
-            <h2 className="mt-3 text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-[2.75rem]">
+            <h2 className="text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-[2.75rem]">
               Подбаймо про ваше
               <br className="hidden sm:block" /> здоров&apos;я разом.
             </h2>
@@ -176,7 +190,7 @@ export default async function HomePage() {
             </p>
 
             <ul className="mt-5 space-y-2.5 sm:mt-7 sm:space-y-3">
-              {CLINIC_UK.highlights.map((item) => (
+              {CLINIC_UK.highlights.map((item, idx) => (
                 <li
                   key={item}
                   className="flex items-center gap-3 text-sm font-medium text-ink"
@@ -184,22 +198,18 @@ export default async function HomePage() {
                   <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
                     <Check className="h-3.5 w-3.5 stroke-[2.2]" aria-hidden="true" />
                   </span>
-                  <span>{item}</span>
+                  <span>
+                    {idx === 3 ? `Рейтинг ${clinic.rating}★ (${clinic.reviewCount}+ відгуки)` : item}
+                  </span>
                 </li>
               ))}
             </ul>
 
-            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-border-subtle bg-surface-subtle px-4 py-3.5 sm:mt-6">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
-                <Clock className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div className="text-xs leading-relaxed sm:text-sm">
-                <p className="font-semibold text-ink">Години роботи</p>
-                <p className="mt-0.5 text-ink-body">
-                  {CLINIC_UK.hoursShort} · <span className="text-ink-muted">Нд — вихідний</span>
-                </p>
-              </div>
-            </div>
+            <p className="mt-6 text-sm leading-relaxed text-ink-body">
+              <span className="font-medium text-ink">{CLINIC_UK.city}, {CLINIC_UK.address}</span>
+              <br />
+              {CLINIC_UK.hoursShort} · Нд — вихідний
+            </p>
           </div>
 
           <div className="lg:col-span-7">

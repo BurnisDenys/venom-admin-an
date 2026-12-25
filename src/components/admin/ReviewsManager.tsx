@@ -61,7 +61,12 @@ export function ReviewsManager({
   const [serviceLabel, setServiceLabel] = useState("");
   const [rating, setRating] = useState(5);
   const [quote, setQuote] = useState("");
+  const [googleMapsUrl, setGoogleMapsUrl] = useState("");
   const [creating, setCreating] = useState(false);
+
+  // Inline Google profile link edit
+  const [editingUrlId, setEditingUrlId] = useState<string | null>(null);
+  const [editingUrlValue, setEditingUrlValue] = useState("");
 
   const counts = useMemo(() => {
     const map: Record<ReviewStatus | "all", number> = {
@@ -140,6 +145,29 @@ export function ReviewsManager({
     }
   };
 
+  const handleSaveGoogleUrl = async (id: string) => {
+    setSavingId(id);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/admin/reviews/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ googleMapsUrl: editingUrlValue.trim() }),
+      });
+      const data = (await res.json().catch(() => null)) as { review?: PatientReview; error?: string } | null;
+      if (!res.ok || !data?.review) {
+        setNotice(data?.error || "Не вдалося зберегти посилання на профіль Google.");
+        return;
+      }
+      setReviews((prev) => prev.map((r) => (r.id === id ? data.review! : r)));
+      setEditingUrlId(null);
+      setEditingUrlValue("");
+      showAdminToast("Посилання на профіль Google оновлено");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const handleCreate = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!authorName.trim() || !quote.trim()) return;
@@ -154,6 +182,7 @@ export function ReviewsManager({
           serviceLabel: serviceLabel.trim(),
           rating,
           quote: quote.trim(),
+          googleMapsUrl: googleMapsUrl.trim() || undefined,
           status: "approved",
           source: "manual_admin",
         }),
@@ -170,6 +199,7 @@ export function ReviewsManager({
       setServiceLabel("");
       setRating(5);
       setQuote("");
+      setGoogleMapsUrl("");
     } finally {
       setCreating(false);
     }
@@ -353,6 +383,56 @@ export function ReviewsManager({
                   <p className="mt-3 text-sm leading-relaxed text-ink">
                     &ldquo;{review.quote}&rdquo;
                   </p>
+
+                  {canWrite ? (
+                    editingUrlId === review.id ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <input
+                          type="url"
+                          value={editingUrlValue}
+                          onChange={(e) => setEditingUrlValue(e.target.value)}
+                          placeholder="https://www.google.com/maps/contrib/..."
+                          className="min-w-0 flex-1 rounded-xl border border-border-subtle bg-surface-subtle px-3 py-1.5 text-xs text-ink focus:border-brand focus:bg-white focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleSaveGoogleUrl(review.id)}
+                          className="cursor-pointer rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+                        >
+                          Зберегти
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingUrlId(null);
+                            setEditingUrlValue("");
+                          }}
+                          className="cursor-pointer rounded-full border border-border-subtle px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-subtle"
+                        >
+                          Скасувати
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+                        <span className="truncate text-ink-muted">
+                          {review.googleMapsUrl
+                            ? `Google: ${review.googleMapsUrl}`
+                            : "Профіль Google не вказано"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingUrlId(review.id);
+                            setEditingUrlValue(review.googleMapsUrl ?? "");
+                          }}
+                          className="shrink-0 cursor-pointer font-medium text-brand hover:underline"
+                        >
+                          {review.googleMapsUrl ? "Змінити лінк" : "Додати лінк"}
+                        </button>
+                      </div>
+                    )
+                  ) : null}
                 </div>
 
                 {canWrite ? (
@@ -476,6 +556,19 @@ export function ReviewsManager({
                   onChange={(e) => setQuote(e.target.value)}
                   placeholder="Введіть текст відгуку..."
                   className="w-full resize-none rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-ink">
+                  Посилання на профіль Google (необов&apos;язково)
+                </label>
+                <input
+                  type="url"
+                  value={googleMapsUrl}
+                  onChange={(e) => setGoogleMapsUrl(e.target.value)}
+                  placeholder="https://www.google.com/maps/contrib/..."
+                  className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
                 />
               </div>
 

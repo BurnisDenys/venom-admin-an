@@ -92,12 +92,12 @@ export default async function BookAppointmentPage({ searchParams }: Props) {
             </p>
 
             <ul className="mt-8 space-y-3.5">
-              {CLINIC_UK.highlights.map((item) => (
+              {CLINIC_UK.highlights.map((item, idx) => (
                 <li key={item} className="flex items-center gap-3 text-sm font-medium text-ink">
                   <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e6efff] text-brand">
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
-                  {item}
+                  {idx === 3 ? `Рейтинг ${clinic.rating}★ (${clinic.reviewCount}+ відгуки)` : item}
                 </li>
               ))}
             </ul>

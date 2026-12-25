@@ -10,6 +10,8 @@ export function ServiceIcon({
   className?: string;
 }) {
   switch (name) {
+    case "none":
+      return null;
     case "activity":
       return <MedicalDirectionIcon slug="vascular-surgery" className={className} />;
     case "heart-pulse":

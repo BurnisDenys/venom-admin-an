@@ -1,46 +1,99 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Confetti } from "@/components/ui/Confetti";
 import { PillButton } from "@/components/ui/PillButton";
-import { validateEmailInput, validatePhoneInput } from "@/lib/form-validation";
+import { TimeSlotToggle, type TimeSlot } from "@/components/ui/TimeSlotToggle";
+import { validatePhoneInput } from "@/lib/form-validation";
+
+function getTodayIsoDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getDayOfWeek(isoDate: string): number | null {
+  if (!isoDate) return null;
+  const parts = isoDate.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  return new Date(parts[0], parts[1] - 1, parts[2]).getDay();
+}
 
 export function ContactForm() {
+  const minDate = useMemo(() => getTodayIsoDate(), []);
+
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [subject, setSubject] = useState("");
+  const [phone, setPhone] = useState("+380");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [preferredTime, setPreferredTime] = useState<TimeSlot>("morning");
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState("");
-  const [touched, setTouched] = useState<{ email?: boolean; phone?: boolean }>({});
+  const [touched, setTouched] = useState<{ phone?: boolean }>({});
+  const [dateError, setDateError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const emailError =
-    touched.email || email.trim().length > 0
-      ? validateEmailInput(email, { required: false, locale: "uk" })
-      : null;
+  const selectedDay = getDayOfWeek(preferredDate);
+  const isSaturday = selectedDay === 6;
+  const isSunday = selectedDay === 0;
+
   const phoneError =
-    touched.phone || phone.trim().length > 0 ? validatePhoneInput(phone, "uk") : null;
+    touched.phone || (phone.trim().length > 0 && phone.trim() !== "+380")
+      ? validatePhoneInput(phone, "uk")
+      : null;
+
+  const handleDateChange = (nextDate: string) => {
+    setDateError(null);
+    if (!nextDate) {
+      setPreferredDate("");
+      return;
+    }
+
+    if (nextDate < minDate) {
+      setDateError("Оберіть сьогоднішню або майбутню дату.");
+      setPreferredDate("");
+      return;
+    }
+
+    const day = getDayOfWeek(nextDate);
+    if (day === 0) {
+      setDateError("Неділя — вихідний день. Оберіть іншу дату.");
+      setPreferredDate("");
+      return;
+    }
+
+    setPreferredDate(nextDate);
+    if (day === 6 && preferredTime === "afternoon") {
+      setPreferredTime("morning");
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
-    setTouched({ email: true, phone: true });
+    setTouched({ phone: true });
 
-    const nextEmailErr = validateEmailInput(email, { required: false, locale: "uk" });
     const nextPhoneErr = validatePhoneInput(phone, "uk");
-
-    if (!fullName.trim() || nextPhoneErr || nextEmailErr) {
+    if (!fullName.trim() || nextPhoneErr) {
       setError(
-        !fullName.trim()
-          ? "Будь ласка, вкажіть ваше ім'я та прізвище."
-          : nextPhoneErr || nextEmailErr
+        !fullName.trim() ? "Будь ласка, вкажіть ваше ім'я та прізвище." : nextPhoneErr
       );
       return;
     }
+
+    if (preferredDate && (preferredDate < minDate || isSunday)) {
+      setError("Будь ласка, оберіть коректну робочу дату (Пн–Сб).");
+      return;
+    }
+
+    const timeLabel = preferredTime === "morning" ? "зранку" : "після обіду";
+    const formattedPreferredDate = preferredDate
+      ? `${preferredDate} (${timeLabel})`
+      : `Не вказано (${timeLabel})`;
 
     setSubmitting(true);
     try {
@@ -49,9 +102,8 @@ export function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName: fullName.trim(),
-          email: email.trim() || undefined,
           phone: phone.trim(),
-          subject: subject.trim() || undefined,
+          preferredDate: formattedPreferredDate,
           message: message.trim() || undefined,
           source: "contact_page",
           website,
@@ -60,12 +112,12 @@ export function ContactForm() {
 
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(data?.error || "Не вдалося надіслати повідомлення.");
+        throw new Error(data?.error || "Не вдалося надіслати заявку.");
       }
 
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не вдалося надіслати повідомлення.");
+      setError(err instanceof Error ? err.message : "Не вдалося надіслати заявку.");
     } finally {
       setSubmitting(false);
     }
@@ -80,10 +132,12 @@ export function ContactForm() {
             <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
           </span>
           <h3 className="mt-4 text-2xl font-normal tracking-[-0.02em] text-ink">
-            Повідомлення надіслано
+            Заявку успішно надіслано
           </h3>
           <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
-            Дякуємо за звернення! Наш адміністратор зв&apos;яжеться з вами у робочий час.
+            Дякуємо, <span className="font-medium text-ink">{fullName}</span>! Адміністратор
+            зателефонує на <span className="font-medium text-ink">{phone}</span> протягом години в
+            робочий час.
           </p>
           <div className="mt-6">
             <PillButton
@@ -93,13 +147,14 @@ export function ContactForm() {
               onClick={() => {
                 setSubmitted(false);
                 setFullName("");
-                setEmail("");
-                setPhone("");
-                setSubject("");
+                setPhone("+380");
+                setPreferredDate("");
+                setPreferredTime("morning");
+                setDateError(null);
                 setMessage("");
               }}
             >
-              Надіслати ще повідомлення
+              Надіслати ще одну заявку
             </PillButton>
           </div>
         </div>
@@ -110,10 +165,10 @@ export function ContactForm() {
   return (
     <div className="rounded-[28px] bg-[#f4f5f7] p-6 sm:p-9 lg:p-10">
       <h2 className="text-3xl font-normal tracking-[-0.03em] text-ink sm:text-[2.25rem]">
-        Напишіть нам.
+        Запис та звернення.
       </h2>
       <p className="mt-2 text-sm text-ink-muted sm:text-[0.95rem]">
-        Заповніть форму — і ми зв&apos;яжемося з вами якнайшвидше.
+        Залиште контакт для запису на прийом або напишіть своє запитання.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
@@ -128,45 +183,20 @@ export function ContactForm() {
           aria-hidden="true"
         />
 
-        <div>
-          <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold text-ink">
-            Ім&apos;я та прізвище
-          </label>
-          <input
-            id="contact-name"
-            type="text"
-            required
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder="Олена Коваль"
-            className="w-full rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
-          />
-        </div>
-
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="contact-email" className="mb-1.5 block text-xs font-semibold text-ink">
-              Електронна пошта
+            <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold text-ink">
+              Ім&apos;я та прізвище
             </label>
             <input
-              id="contact-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
-              aria-invalid={Boolean(emailError)}
-              placeholder="name@email.com"
-              className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder focus:outline-none transition-colors ${
-                emailError
-                  ? "border-danger ring-2 ring-danger/20 focus:border-danger"
-                  : "border-transparent focus:border-brand"
-              }`}
+              id="contact-name"
+              type="text"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Олена Коваль"
+              className="w-full rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
             />
-            {emailError ? (
-              <p className="mt-1 text-xs font-medium text-danger" role="alert">
-                {emailError}
-              </p>
-            ) : null}
           </div>
 
           <div>
@@ -181,7 +211,7 @@ export function ContactForm() {
               onChange={(e) => setPhone(e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, phone: true }))}
               aria-invalid={Boolean(phoneError)}
-              placeholder="+38 067 000 00 00"
+              placeholder="+380 67 000 00 00"
               className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder focus:outline-none transition-colors ${
                 phoneError
                   ? "border-danger ring-2 ring-danger/20 focus:border-danger"
@@ -196,30 +226,57 @@ export function ContactForm() {
           </div>
         </div>
 
-        <div>
-          <label htmlFor="contact-subject" className="mb-1.5 block text-xs font-semibold text-ink">
-            Тема
-          </label>
-          <input
-            id="contact-subject"
-            type="text"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            placeholder="Чим можемо допомогти?"
-            className="w-full rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
-          />
+        <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+          <div>
+            <label htmlFor="contact-date" className="mb-1.5 block text-xs font-semibold text-ink">
+              Бажана дата <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
+            </label>
+            <input
+              id="contact-date"
+              type="date"
+              min={minDate}
+              value={preferredDate}
+              onChange={(e) => handleDateChange(e.target.value)}
+              aria-invalid={Boolean(dateError)}
+              className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink focus:outline-none transition-colors ${
+                dateError
+                  ? "border-danger ring-2 ring-danger/20 focus:border-danger"
+                  : "border-transparent focus:border-brand"
+              }`}
+            />
+            {dateError ? (
+              <p className="mt-1 text-xs font-medium text-danger" role="alert">
+                {dateError}
+              </p>
+            ) : null}
+          </div>
+
+          <div>
+            <TimeSlotToggle
+              value={preferredTime}
+              onChange={setPreferredTime}
+              disabledAfternoon={isSaturday}
+            />
+          </div>
         </div>
+
+        {isSaturday ? (
+          <p className="text-xs text-ink-muted">
+            У суботу працюємо 09:00–14:00 (доступний запис лише зранку).
+          </p>
+        ) : null}
 
         <div>
           <label htmlFor="contact-message" className="mb-1.5 block text-xs font-semibold text-ink">
-            Ваше повідомлення
+            Коментар або запитання{" "}
+            <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
           </label>
           <textarea
             id="contact-message"
-            rows={4}
+            rows={3}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Напишіть ваше запитання тут"
+            placeholder="Напишіть побажання або запитання..."
             className="w-full resize-none rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
           />
         </div>
@@ -237,11 +294,16 @@ export function ContactForm() {
           type="submit"
           variant="primary"
           size="lg"
+          dot={false}
           disabled={submitting}
           className="mt-2 w-full py-3.5"
         >
-          {submitting ? "Надсилаємо..." : "Надіслати повідомлення"}
+          {submitting ? "Надсилаємо..." : "Надіслати заявку"}
         </PillButton>
+
+        <p className="text-center text-xs text-ink-muted">
+          Передзвонимо протягом години в робочий час.
+        </p>
       </form>
     </div>
   );

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Award, CheckCircle2, Globe, GraduationCap, Stethoscope } from "lucide-react";
+import { Award, GraduationCap, Stethoscope } from "lucide-react";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { CertificateGallery } from "@/components/doctors/CertificateLightbox";
 import { DoctorCard } from "@/components/doctors/DoctorCard";
@@ -156,25 +156,9 @@ export default async function DoctorProfilePage({ params }: Props) {
                 </p>
               </div>
 
-              {doctor.reviewNote ? (
-                <div className="mt-6 rounded-2xl border border-border-subtle bg-surface-subtle p-5">
-                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
-                    <CheckCircle2 className="h-4 w-4 text-brand" aria-hidden="true" />
-                    Відгуки пацієнтів
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-ink">{doctor.reviewNote}</p>
-                </div>
-              ) : null}
-
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <div className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-white px-4 py-3 text-sm">
-                  <Stethoscope className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                  <span className="truncate font-medium text-ink">{doctor.shortRole}</span>
-                </div>
-                <div className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-white px-4 py-3 text-sm">
-                  <Globe className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                  <span className="font-medium text-ink">{doctor.languages.join(", ")}</span>
-                </div>
+              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-border-subtle bg-white px-4 py-3 text-sm">
+                <Stethoscope className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                <span className="truncate font-medium text-ink">{doctor.shortRole}</span>
               </div>
             </div>
           </div>

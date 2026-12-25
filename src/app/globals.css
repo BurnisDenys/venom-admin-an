@@ -209,19 +209,29 @@
     }
   }
 
+  @keyframes chatMsgIn {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
   .card-contour {
     transition:
-      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
       background-color 200ms ease;
-    will-change: transform;
   }
 
-  .card-contour:hover {
-    transform: translate3d(0, -2px, 0);
-    border-color: #cfd6e0;
-    box-shadow: 0 12px 28px -16px rgba(5, 22, 63, 0.14);
+  @media (hover: hover) {
+    .card-contour:hover {
+      border-color: #cfd6e0;
+      box-shadow: 0 12px 28px -16px rgba(5, 22, 63, 0.14);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

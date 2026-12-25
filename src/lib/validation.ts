@@ -183,6 +183,7 @@ export const serviceCategorySlugSchema = z.enum([
 ]);
 
 export const serviceIconSchema = z.enum([
+  "none",
   "activity",
   "heart-pulse",
   "waves",
@@ -239,6 +240,10 @@ export const updateClinicSchema = z.object({
   phoneHref: z.string().trim().min(6).max(50).optional(),
   email: z.string().trim().email().max(160).optional(),
   notifyEmail: z.string().trim().email().max(160).optional().or(z.literal("")),
+  rating: z.coerce.number().min(1).max(5).optional(),
+  reviewCount: z.coerce.number().int().min(0).max(100000).optional(),
+  googlePlaceId: z.string().trim().max(200).optional().or(z.literal("")),
+  experienceYears: z.coerce.number().int().min(1).max(100).optional(),
   workingHours: z
     .array(
       z.object({
@@ -317,6 +322,7 @@ export const createReviewSchema = z.object({
 export const adminCreateReviewSchema = createReviewSchema.extend({
   status: reviewStatusSchema.optional().default("approved"),
   source: reviewSourceSchema.optional().default("manual_admin"),
+  googleMapsUrl: z.string().trim().max(500).optional().or(z.literal("")),
 });
 
 export const updateReviewSchema = z.object({
@@ -325,4 +331,5 @@ export const updateReviewSchema = z.object({
   serviceLabel: z.string().trim().max(100).optional(),
   rating: z.coerce.number().int().min(1).max(5).optional(),
   quote: z.string().trim().min(5).max(1000).optional(),
+  googleMapsUrl: z.string().trim().max(500).optional().or(z.literal("")),
 });

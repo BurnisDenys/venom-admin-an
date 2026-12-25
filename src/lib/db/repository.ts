@@ -63,6 +63,7 @@ export type CreateReviewInput = {
   quote: string;
   status?: ReviewStatus;
   source?: ReviewSource;
+  googleMapsUrl?: string;
 };
 
 export type UpdateReviewInput = {
@@ -71,6 +72,7 @@ export type UpdateReviewInput = {
   serviceLabel?: string;
   rating?: number;
   quote?: string;
+  googleMapsUrl?: string;
 };
 
 export type CreateDoctorInput = {
@@ -151,6 +153,11 @@ export type UpdateClinicInput = Partial<
     | "phoneHref"
     | "email"
     | "notifyEmail"
+    | "rating"
+    | "reviewCount"
+    | "ratingUpdatedAt"
+    | "googlePlaceId"
+    | "experienceYears"
     | "workingHours"
     | "messengers"
     | "scheduleNotice"
@@ -365,6 +372,11 @@ export class JsonClinicRepository implements ClinicRepository {
         ...(input.phoneHref !== undefined ? { phoneHref: input.phoneHref } : {}),
         ...(input.email !== undefined ? { email: input.email } : {}),
         ...(input.notifyEmail !== undefined ? { notifyEmail: input.notifyEmail } : {}),
+        ...(input.rating !== undefined ? { rating: input.rating } : {}),
+        ...(input.reviewCount !== undefined ? { reviewCount: input.reviewCount } : {}),
+        ...(input.ratingUpdatedAt !== undefined ? { ratingUpdatedAt: input.ratingUpdatedAt } : {}),
+        ...(input.googlePlaceId !== undefined ? { googlePlaceId: input.googlePlaceId } : {}),
+        ...(input.experienceYears !== undefined ? { experienceYears: input.experienceYears } : {}),
         ...(input.workingHours !== undefined ? { workingHours: input.workingHours } : {}),
         ...(input.messengers !== undefined ? { messengers: input.messengers } : {}),
         ...(input.scheduleNotice !== undefined ? { scheduleNotice: input.scheduleNotice } : {}),
@@ -1039,6 +1051,7 @@ export class JsonClinicRepository implements ClinicRepository {
         dateLabel: "Відгук пацієнта",
         avatarBg: palette.bg,
         avatarText: palette.text,
+        googleMapsUrl: input.googleMapsUrl?.trim() || undefined,
         verifiedLabel: input.source === "google_seed" ? "Підтверджений відгук на Google Картах" : "Відгук пацієнта VenOM",
         createdAt: now,
         updatedAt: now,
@@ -1061,6 +1074,9 @@ export class JsonClinicRepository implements ClinicRepository {
         ...(input.authorName !== undefined ? { authorName: input.authorName.trim() } : {}),
         ...(input.serviceLabel !== undefined
           ? { serviceLabel: input.serviceLabel.trim() || "Пацієнт клініки" }
+          : {}),
+        ...(input.googleMapsUrl !== undefined
+          ? { googleMapsUrl: input.googleMapsUrl.trim() || undefined }
           : {}),
         ...(input.rating !== undefined
           ? { rating: Math.min(5, Math.max(1, Math.round(input.rating))) }

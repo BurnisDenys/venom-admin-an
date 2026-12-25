@@ -6,7 +6,7 @@ type Variant = "dark" | "primary" | "light" | "ghost-light" | "outline";
 type Size = "sm" | "md" | "lg";
 
 const baseClasses =
-  "group inline-flex items-center justify-center gap-2.5 rounded-full font-medium transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[1px] active:translate-y-0 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0";
+  "group inline-flex items-center justify-center gap-2.5 rounded-full font-medium transition-colors duration-200 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed";
 
 const variantClasses: Record<Variant, string> = {
   dark: "bg-ink text-white hover:bg-brand shadow-sm",

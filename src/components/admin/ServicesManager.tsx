@@ -68,6 +68,7 @@ function parseFaqLines(text: string): Array<{ question: string; answer: string }
 }
 
 const ICON_OPTIONS: Array<{ value: ServiceItem["icon"]; label: string }> = [
+  { value: "none", label: "Без іконки" },
   { value: "stethoscope", label: "Консультація" },
   { value: "heart-pulse", label: "Кардіологія" },
   { value: "waves", label: "УЗД" },

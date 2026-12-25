@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Clock, MessageCircle, Send, X } from "lucide-react";
+import { ArrowRight, Check, Clock, MessageCircle, X } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -32,6 +32,7 @@ function formatTime(iso?: string): string {
 export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" }) {
   const isUk = locale === "uk";
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [leadId, setLeadId] = useState<string | null>(null);
   const [hasContact, setHasContact] = useState(false);
   const [contactDismissed, setContactDismissed] = useState(false);
@@ -59,6 +60,15 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
   const listEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 360);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -80,6 +90,15 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
     } catch {
       // Ignore storage errors
     }
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 360);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
@@ -322,7 +341,11 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        className="group fixed bottom-4 right-4 z-40 inline-flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-brand text-white shadow-[0_14px_32px_-6px_rgba(11,99,246,0.48)] transition-colors duration-200 hover:bg-brand-hover active:scale-95 sm:bottom-6 sm:right-6 sm:h-11 sm:w-auto sm:gap-2 sm:bg-ink sm:px-4.5 sm:text-[0.8125rem] sm:font-medium sm:shadow-[0_10px_24px_-8px_rgba(5,22,63,0.3)] sm:hover:bg-brand"
+        className={`group fixed bottom-4 right-4 z-40 inline-flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-brand text-white shadow-[0_14px_32px_-6px_rgba(11,99,246,0.48)] transition-[opacity,transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-brand-hover active:scale-95 sm:bottom-6 sm:right-6 sm:h-11 sm:w-auto sm:gap-2 sm:bg-ink sm:px-4.5 sm:text-[0.8125rem] sm:font-medium sm:shadow-[0_10px_24px_-8px_rgba(5,22,63,0.3)] sm:hover:bg-brand ${
+          scrolled || open
+            ? "translate-y-0 scale-100 opacity-100 pointer-events-auto"
+            : "translate-y-5 scale-95 opacity-0 pointer-events-none"
+        }`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={isUk ? "Відкрити швидкий зв'язок" : "Open quick chat"}
@@ -387,7 +410,9 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
                 return (
                   <div
                     key={msg.id}
-                    className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
+                    className={`flex flex-col animate-[chatMsgIn_280ms_cubic-bezier(0.22,1,0.36,1)] ${
+                      isUser ? "items-end" : "items-start"
+                    }`}
                   >
                     <div
                       className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-xs ${
@@ -406,7 +431,7 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
               })}
 
               {sending ? (
-                <div className="flex items-start">
+                <div className="flex items-start animate-[chatMsgIn_240ms_cubic-bezier(0.22,1,0.36,1)]">
                   <div className="rounded-2xl rounded-bl-sm border border-border-subtle/70 bg-white px-4 py-2.5 text-xs text-ink-muted shadow-xs">
                     {isUk ? "Надсилаємо..." : "Sending..."}
                   </div>
@@ -487,9 +512,18 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
                   type="submit"
                   disabled={sending || draft.trim().length < 2}
                   aria-label={isUk ? "Надіслати повідомлення" : "Send message"}
-                  className="inline-flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand text-white shadow-sm transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-45"
+                  className="group inline-flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand text-white shadow-sm transition-colors duration-200 [@media(hover:hover)]:hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <Send className="h-4 w-4" aria-hidden="true" />
+                  <span className="relative flex h-4 w-4 items-center justify-center overflow-hidden">
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:translate-x-[150%]"
+                      aria-hidden="true"
+                    />
+                    <ArrowRight
+                      className="absolute h-4 w-4 -translate-x-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:translate-x-0"
+                      aria-hidden="true"
+                    />
+                  </span>
                 </button>
               </div>
               <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">

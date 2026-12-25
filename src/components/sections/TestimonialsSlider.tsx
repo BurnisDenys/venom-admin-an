@@ -331,17 +331,6 @@ export function TestimonialsSlider({
                       <p className="truncate text-[11px] text-ink-muted">{review.serviceLabel}</p>
                     </div>
                   </button>
-
-                  {review.googleMapsUrl ? (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedReview(review)}
-                      aria-label={`Офіційний відгук від ${review.authorName} на Google Картах`}
-                      className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle/80 bg-surface-subtle"
-                    >
-                      <GoogleMark className="h-4 w-4" />
-                    </button>
-                  ) : null}
                 </div>
               </article>
             </div>
@@ -408,17 +397,18 @@ export function TestimonialsSlider({
                     </p>
                   </div>
 
-                  {/* Author row with clickable name -> Google Maps verification modal */}
+                  {/* Author row with clickable name -> direct Google profile link */}
                   <div className="mt-7 flex items-center justify-between gap-3 border-t border-border-subtle/60 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedReview(review)}
+                    <a
+                      href={review.googleMapsUrl || googleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="group flex min-w-0 cursor-pointer items-center gap-3.5 text-left"
-                      title="Переглянути підтвердження відгуку на Google Картах"
+                      title="Відкрити профіль користувача в Google"
                     >
                       <span
                         className={cn(
-                          "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-2 ring-white transition-transform duration-200 group-hover:scale-105",
+                          "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-2 ring-white transition-transform duration-200 [@media(hover:hover)]:group-hover:scale-105",
                           review.avatarBg,
                           review.avatarText
                         )}
@@ -426,8 +416,8 @@ export function TestimonialsSlider({
                         {getInitials(review.authorName)}
                       </span>
                       <div className="min-w-0">
-                        <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-ink transition-colors group-hover:text-brand">
-                          <span className="truncate underline-offset-4 group-hover:underline">
+                        <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-ink transition-colors [@media(hover:hover)]:group-hover:text-brand">
+                          <span className="truncate underline-offset-4 [@media(hover:hover)]:group-hover:underline">
                             {review.authorName}
                           </span>
                           <BadgeCheck
@@ -437,18 +427,7 @@ export function TestimonialsSlider({
                         </span>
                         <p className="truncate text-xs text-ink-muted">{review.serviceLabel}</p>
                       </div>
-                    </button>
-
-                    {review.googleMapsUrl ? (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedReview(review)}
-                        aria-label={`Офіційний відгук від ${review.authorName} на Google Картах`}
-                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle/80 bg-surface-subtle transition-colors hover:border-brand/40 hover:bg-brand-soft"
-                      >
-                        <GoogleMark className="h-4 w-4" />
-                      </button>
-                    ) : null}
+                    </a>
                   </div>
                 </article>
               </div>

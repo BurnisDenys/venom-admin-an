@@ -21,7 +21,7 @@ export async function PublicChrome({
           {clinic.scheduleNotice}
         </div>
       ) : null}
-      <SiteHeader locale={locale} />
+      <SiteHeader locale={locale} phone={clinic.phone} phoneHref={clinic.phoneHref} />
       <main className="flex-1">{children}</main>
       <SiteFooter locale={locale} clinic={clinic} />
       <FloatingContactButton locale={locale} />

@@ -1,11 +1,28 @@
 "use client";
 
 import { CheckCircle2, ChevronDown } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Confetti } from "@/components/ui/Confetti";
 import { PillButton } from "@/components/ui/PillButton";
-import { validateEmailInput, validatePhoneInput } from "@/lib/form-validation";
+import { TimeSlotToggle, type TimeSlot } from "@/components/ui/TimeSlotToggle";
+import { validatePhoneInput } from "@/lib/form-validation";
 import type { Doctor, LeadSource, ServiceItem } from "@/lib/types";
+
+function getTodayIsoDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getDayOfWeek(isoDate: string): number | null {
+  if (!isoDate) return null;
+  const parts = isoDate.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  const date = new Date(parts[0], parts[1] - 1, parts[2]);
+  return date.getDay(); // 0 = Sun, 6 = Sat
+}
 
 type BookingFormProps = {
   services: ServiceItem[];
@@ -40,43 +57,106 @@ export function BookingForm({
       ? "Це займе лише хвилину. Без передоплати."
       : "It only takes a minute. No payment required.");
 
+  const minDate = useMemo(() => getTodayIsoDate(), []);
+
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [serviceId, setServiceId] = useState(defaultServiceId || services[0]?.id || "");
+  const [phone, setPhone] = useState("+380");
+  const [serviceId, setServiceId] = useState(defaultServiceId || services[0]?.id || "unsure");
   const [doctorId, setDoctorId] = useState(defaultDoctorId);
   const [preferredDate, setPreferredDate] = useState("");
+  const [preferredTime, setPreferredTime] = useState<TimeSlot>("morning");
   const [website, setWebsite] = useState("");
-  const [touched, setTouched] = useState<{ email?: boolean; phone?: boolean }>({});
+  const [touched, setTouched] = useState<{ phone?: boolean }>({});
+  const [dateError, setDateError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const emailError =
-    touched.email || email.trim().length > 0
-      ? validateEmailInput(email, { required: false, locale })
-      : null;
+  const selectedDay = getDayOfWeek(preferredDate);
+  const isSaturday = selectedDay === 6;
+  const isSunday = selectedDay === 0;
+
   const phoneError =
-    touched.phone || phone.trim().length > 0 ? validatePhoneInput(phone, locale) : null;
+    touched.phone || (phone.trim().length > 0 && phone.trim() !== "+380")
+      ? validatePhoneInput(phone, locale)
+      : null;
+
+  const handleDateChange = (nextDate: string) => {
+    setDateError(null);
+    if (!nextDate) {
+      setPreferredDate("");
+      return;
+    }
+
+    if (nextDate < minDate) {
+      setDateError(
+        isUk
+          ? "Оберіть сьогоднішню або майбутню дату."
+          : "Please select today or a future date."
+      );
+      setPreferredDate("");
+      return;
+    }
+
+    const day = getDayOfWeek(nextDate);
+    if (day === 0) {
+      setDateError(
+        isUk
+          ? "Неділя — вихідний день. Оберіть іншу дату."
+          : "Sunday is closed. Please choose another date."
+      );
+      setPreferredDate("");
+      return;
+    }
+
+    setPreferredDate(nextDate);
+    if (day === 6 && preferredTime === "afternoon") {
+      setPreferredTime("morning");
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
-    setTouched({ email: true, phone: true });
+    setTouched({ phone: true });
 
-    const nextEmailErr = validateEmailInput(email, { required: false, locale });
     const nextPhoneErr = validatePhoneInput(phone, locale);
-
-    if (!fullName.trim() || nextPhoneErr || nextEmailErr) {
+    if (!fullName.trim() || nextPhoneErr) {
       setError(
         !fullName.trim()
           ? isUk
             ? "Будь ласка, введіть ваше ім'я та прізвище."
             : "Please enter your full name."
-          : nextPhoneErr || nextEmailErr
+          : nextPhoneErr
       );
       return;
     }
+
+    if (preferredDate && (preferredDate < minDate || isSunday)) {
+      setError(
+        isUk
+          ? "Будь ласка, оберіть коректну робочу дату (Пн–Сб)."
+          : "Please select a valid working date (Mon–Sat)."
+      );
+      return;
+    }
+
+    const timeLabel =
+      preferredTime === "morning"
+        ? isUk
+          ? "зранку"
+          : "morning"
+        : isUk
+          ? "після обіду"
+          : "afternoon";
+
+    const formattedPreferredDate = preferredDate
+      ? `${preferredDate} (${timeLabel})`
+      : isUk
+        ? `Не вказано (${timeLabel})`
+        : `Not specified (${timeLabel})`;
+
+    const isUnsureService = serviceId === "unsure";
 
     setSubmitting(true);
     try {
@@ -86,10 +166,14 @@ export function BookingForm({
         body: JSON.stringify({
           fullName: fullName.trim(),
           phone: phone.trim(),
-          email: email.trim() || undefined,
-          serviceId: serviceId || undefined,
+          serviceId: isUnsureService ? undefined : serviceId || undefined,
           doctorId: doctorId || undefined,
-          preferredDate: preferredDate || undefined,
+          preferredDate: formattedPreferredDate,
+          subject: isUnsureService
+            ? isUk
+              ? "Не знаю, порадьте послугу"
+              : "Not sure, please advise"
+            : undefined,
           source,
           website,
         }),
@@ -136,14 +220,14 @@ export function BookingForm({
             {isUk ? (
               <>
                 Дякуємо, <span className="font-medium text-ink">{fullName}</span>. Адміністратор
-                клініки зателефонує на <span className="font-medium text-ink">{phone}</span> для
-                підтвердження зручного часу.
+                зателефонує на <span className="font-medium text-ink">{phone}</span> протягом години
+                в робочий час, щоб підтвердити зручний час.
               </>
             ) : (
               <>
                 Thank you, <span className="font-medium text-ink">{fullName}</span>. Our clinic desk
-                will call <span className="font-medium text-ink">{phone}</span> to confirm your visit
-                time.
+                will call <span className="font-medium text-ink">{phone}</span> within an hour during
+                business hours to confirm your visit time.
               </>
             )}
           </p>
@@ -155,9 +239,10 @@ export function BookingForm({
               onClick={() => {
                 setSubmitted(false);
                 setFullName("");
-                setPhone("");
-                setEmail("");
+                setPhone("+380");
                 setPreferredDate("");
+                setPreferredTime("morning");
+                setDateError(null);
               }}
             >
               {isUk ? "Надіслати ще одну заявку" : "Submit another request"}
@@ -169,9 +254,7 @@ export function BookingForm({
   }
 
   return (
-    <div
-      className={`rounded-[1.75rem] bg-[#f4f5f7] p-6 sm:p-8 lg:p-9 ${className}`}
-    >
+    <div className={`rounded-[1.75rem] bg-[#f4f5f7] p-6 sm:p-8 lg:p-9 ${className}`}>
       <h3 className="text-2xl font-normal leading-tight tracking-[-0.025em] text-ink sm:text-[1.75rem]">
         {resolvedHeading}
       </h3>
@@ -190,51 +273,24 @@ export function BookingForm({
           aria-hidden="true"
         />
 
-        <div>
-          <label
-            htmlFor={`booking-name-${source}`}
-            className="mb-1.5 block text-[0.8125rem] font-medium text-ink"
-          >
-            {isUk ? "Ім'я та прізвище" : "Full Name"}
-          </label>
-          <input
-            id={`booking-name-${source}`}
-            type="text"
-            required
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder={isUk ? "Олена Коваль" : "Olena Koval"}
-            className="w-full rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
-          />
-        </div>
-
+        {/* Row 1: Name & Phone */}
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
             <label
-              htmlFor={`booking-email-${source}`}
+              htmlFor={`booking-name-${source}`}
               className="mb-1.5 block text-[0.8125rem] font-medium text-ink"
             >
-              {isUk ? "Електронна пошта" : "Email Address"}
+              {isUk ? "Ім'я та прізвище" : "Full Name"}
             </label>
             <input
-              id={`booking-email-${source}`}
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
-              aria-invalid={Boolean(emailError)}
-              placeholder="name@email.com"
-              className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder focus:outline-none transition-colors ${
-                emailError
-                  ? "border-danger ring-2 ring-danger/20 focus:border-danger"
-                  : "border-transparent focus:border-brand"
-              }`}
+              id={`booking-name-${source}`}
+              type="text"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder={isUk ? "Олена Коваль" : "Olena Koval"}
+              className="w-full rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
             />
-            {emailError ? (
-              <p className="mt-1 text-xs font-medium text-danger" role="alert">
-                {emailError}
-              </p>
-            ) : null}
           </div>
 
           <div>
@@ -267,6 +323,7 @@ export function BookingForm({
           </div>
         </div>
 
+        {/* Row 2: Service & Date */}
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
             <label
@@ -282,6 +339,9 @@ export function BookingForm({
                 onChange={(e) => setServiceId(e.target.value)}
                 className="w-full appearance-none rounded-xl border border-transparent bg-white py-3 pl-4 pr-10 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] focus:border-brand focus:outline-none"
               >
+                <option value="unsure">
+                  {isUk ? "Не знаю, порадьте" : "Not sure, please advise"}
+                </option>
                 {services.map((service) => (
                   <option key={service.id} value={service.id}>
                     {service.title}
@@ -305,11 +365,39 @@ export function BookingForm({
             <input
               id={`booking-date-${source}`}
               type="date"
+              min={minDate}
               value={preferredDate}
-              onChange={(e) => setPreferredDate(e.target.value)}
-              className="w-full rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] focus:border-brand focus:outline-none"
+              onChange={(e) => handleDateChange(e.target.value)}
+              aria-invalid={Boolean(dateError)}
+              className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] focus:outline-none transition-colors ${
+                dateError
+                  ? "border-danger ring-2 ring-danger/20 focus:border-danger"
+                  : "border-transparent focus:border-brand"
+              }`}
             />
+            {dateError ? (
+              <p className="mt-1 text-xs font-medium text-danger" role="alert">
+                {dateError}
+              </p>
+            ) : null}
           </div>
+        </div>
+
+        {/* Time of day preference */}
+        <div>
+          <TimeSlotToggle
+            value={preferredTime}
+            onChange={setPreferredTime}
+            disabledAfternoon={isSaturday}
+            isUk={isUk}
+          />
+          {isSaturday ? (
+            <p className="mt-1.5 text-xs text-ink-muted">
+              {isUk
+                ? "У суботу працюємо 09:00–14:00 (доступний запис лише зранку)."
+                : "On Saturdays we are open 09:00–14:00 (morning only)."}
+            </p>
+          ) : null}
         </div>
 
         {showDoctorSelect ? (
@@ -361,6 +449,7 @@ export function BookingForm({
             type="submit"
             variant="primary"
             size="lg"
+            dot={false}
             disabled={submitting}
             className="w-full py-3.5 text-[0.9375rem] font-medium"
           >
@@ -376,8 +465,8 @@ export function BookingForm({
 
         <p className="text-center text-xs text-ink-muted">
           {isUk
-            ? "Зв'яжемося з вами для підтвердження запису."
-            : "Our team will contact you shortly to confirm your appointment."}
+            ? "Передзвонимо протягом години в робочий час."
+            : "We'll call you back within an hour during business hours."}
         </p>
       </form>
     </div>

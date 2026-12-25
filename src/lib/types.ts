@@ -19,6 +19,9 @@ export type ClinicInfo = {
   sourceWebsite: string;
   rating: number;
   reviewCount: number;
+  ratingUpdatedAt?: string;
+  googlePlaceId?: string;
+  experienceYears?: number;
   workingHours: WorkingHour[];
   highlights: string[];
   messengers?: {
@@ -82,6 +85,7 @@ export type ServiceItem = {
   priceLabel: string;
   durationMin?: number;
   icon:
+    | "none"
     | "activity"
     | "heart-pulse"
     | "waves"

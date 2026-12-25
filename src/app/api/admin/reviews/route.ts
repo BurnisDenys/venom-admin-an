@@ -60,6 +60,7 @@ export async function POST(request: Request) {
       serviceLabel: parsed.data.serviceLabel || undefined,
       rating: parsed.data.rating,
       quote: parsed.data.quote,
+      googleMapsUrl: parsed.data.googleMapsUrl || undefined,
       status: parsed.data.status,
       source: parsed.data.source,
     });

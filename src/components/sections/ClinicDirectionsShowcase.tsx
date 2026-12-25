@@ -116,7 +116,7 @@ export function ClinicDirectionsShowcase({
     <section
       ref={sectionRef}
       id="directions"
-      className="relative overflow-x-clip bg-brand py-14 text-white sm:py-20 lg:py-24"
+      className="relative overflow-x-clip bg-[#0852cc] py-14 text-white sm:py-20 lg:py-24"
     >
       {/* Subtle atmospheric glow with gentle scroll parallax */}
       <div
@@ -146,24 +146,24 @@ export function ClinicDirectionsShowcase({
           </div>
         </div>
 
-        {/* Mobile & Tablet: Clean text + divider list matching mobile design */}
-        <div className="mt-7 border-t border-white/20 lg:hidden">
+        {/* Mobile & Tablet: High-contrast clean list */}
+        <div className="mt-7 border-t border-white/30 lg:hidden">
           {directions.map((dir) => (
             <Link
               key={dir.badge}
               href={`/directions/${dir.slug}`}
-              className="group flex items-center justify-between gap-3 border-b border-white/20 py-4 transition-colors duration-200 active:bg-white/8 focus-visible:outline-white"
+              className="flex items-center justify-between gap-3.5 border-b border-white/30 py-4 transition-colors duration-150 active:bg-white/10 focus-visible:outline-white"
             >
               <div className="flex min-w-0 items-center gap-3.5">
-                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-white/90 transition-colors duration-200 group-hover:text-white">
-                  <DirectionIcon slug={dir.slug} className="h-6 w-6" />
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/18 text-white ring-1 ring-white/25">
+                  <DirectionIcon slug={dir.slug} className="h-5.5 w-5.5" />
                 </span>
-                <span className="font-display text-[0.95rem] font-medium uppercase leading-snug tracking-[0.02em] text-white">
+                <span className="font-display text-[0.95rem] font-semibold uppercase leading-snug tracking-[0.015em] text-white">
                   {dir.title}
                 </span>
               </div>
 
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 text-white/85 transition-colors duration-200 group-hover:border-white group-hover:bg-white group-hover:text-brand">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/50 text-white">
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </Link>
@@ -251,13 +251,6 @@ export function ClinicDirectionsShowcase({
                   }}
                   className="h-full w-full object-cover object-center will-change-transform"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#05163f]/75 via-transparent to-transparent" />
-
-                <div className="absolute inset-x-3.5 bottom-3.5 flex items-end justify-between gap-2">
-                  <span className="rounded-full bg-[#05163f]/75 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
-                    {active.badge}
-                  </span>
-                </div>
               </div>
 
               <div className="mt-4 px-1 pb-1">

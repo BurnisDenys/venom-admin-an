@@ -6,7 +6,7 @@ import { ChevronRight, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SiteSearch } from "@/components/layout/SiteSearch";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { PillLink } from "@/components/ui/PillButton";
+import { CLINIC_UK } from "@/lib/home-uk";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS_EN = [
@@ -27,7 +27,15 @@ const NAV_ITEMS_UK = [
   { href: "/contact", label: "Контакти" },
 ];
 
-export function SiteHeader({ locale = "uk" }: { locale?: "en" | "uk" }) {
+export function SiteHeader({
+  locale = "uk",
+  phone = CLINIC_UK.phone,
+  phoneHref = CLINIC_UK.phoneHref,
+}: {
+  locale?: "en" | "uk";
+  phone?: string;
+  phoneHref?: string;
+}) {
   const isUk = locale === "uk";
   const navItems = isUk ? NAV_ITEMS_UK : NAV_ITEMS_EN;
   const pathname = usePathname();
@@ -94,11 +102,14 @@ export function SiteHeader({ locale = "uk" }: { locale?: "en" | "uk" }) {
           ))}
         </nav>
 
-        <div className="hidden lg:flex items-center gap-2.5">
+        <div className="hidden lg:flex items-center gap-6">
           <SiteSearch locale={locale} />
-          <PillLink href="/contact" variant="dark" size="md">
-            {isUk ? "Записатись на прийом" : "Book an Appointment"}
-          </PillLink>
+          <a
+            href={phoneHref}
+            className="text-[0.95rem] font-semibold tracking-[-0.01em] text-ink tabular-nums transition-colors duration-200 [@media(hover:hover)]:hover:text-brand whitespace-nowrap"
+          >
+            {phone}
+          </a>
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
