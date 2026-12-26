@@ -1,9 +1,11 @@
 "use client";
 
-import { CheckCircle2, ChevronDown } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Confetti } from "@/components/ui/Confetti";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { PillButton } from "@/components/ui/PillButton";
+import { ServiceSelect } from "@/components/ui/ServiceSelect";
 import { TimeSlotToggle, type TimeSlot } from "@/components/ui/TimeSlotToggle";
 import { validatePhoneInput } from "@/lib/form-validation";
 import type { Doctor, LeadSource, ServiceItem } from "@/lib/types";
@@ -58,6 +60,35 @@ export function BookingForm({
       : "It only takes a minute. No payment required.");
 
   const minDate = useMemo(() => getTodayIsoDate(), []);
+
+  const serviceOptions = useMemo(
+    () => [
+      {
+        value: "unsure",
+        label: isUk ? "Не знаю, порадьте" : "Not sure, please advise",
+      },
+      ...services.map((service) => ({
+        value: service.id,
+        label: service.title,
+      })),
+    ],
+    [services, isUk]
+  );
+
+  const doctorOptions = useMemo(
+    () => [
+      {
+        value: "",
+        label: isUk ? "Перший доступний спеціаліст" : "First available specialist",
+      },
+      ...doctors.map((doctor) => ({
+        value: doctor.id,
+        label: doctor.fullName,
+        meta: doctor.specialtyBadge,
+      })),
+    ],
+    [doctors, isUk]
+  );
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("+380");
@@ -289,7 +320,7 @@ export function BookingForm({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder={isUk ? "Олена Коваль" : "Olena Koval"}
-              className="w-full rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
+              className="w-full rounded-xl border border-border-subtle/80 bg-white px-4 py-3 text-base text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder transition-[border-color,box-shadow] duration-200 hover:border-brand/40 focus:border-brand focus:ring-4 focus:ring-brand/10 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -309,10 +340,10 @@ export function BookingForm({
               onBlur={() => setTouched((prev) => ({ ...prev, phone: true }))}
               aria-invalid={Boolean(phoneError)}
               placeholder="+38 067 000 00 00"
-              className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder focus:outline-none transition-colors ${
+              className={`w-full rounded-xl border bg-white px-4 py-3 text-base text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder focus:outline-none transition-[border-color,box-shadow] duration-200 sm:text-sm ${
                 phoneError
-                  ? "border-danger ring-2 ring-danger/20 focus:border-danger"
-                  : "border-transparent focus:border-brand"
+                  ? "border-danger ring-4 ring-danger/12 focus:border-danger"
+                  : "border-border-subtle/80 hover:border-brand/40 focus:border-brand focus:ring-4 focus:ring-brand/10"
               }`}
             />
             {phoneError ? (
@@ -332,27 +363,14 @@ export function BookingForm({
             >
               {isUk ? "Оберіть послугу" : "Select Service"}
             </label>
-            <div className="relative">
-              <select
-                id={`booking-service-${source}`}
-                value={serviceId}
-                onChange={(e) => setServiceId(e.target.value)}
-                className="w-full appearance-none rounded-xl border border-transparent bg-white py-3 pl-4 pr-10 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] focus:border-brand focus:outline-none"
-              >
-                <option value="unsure">
-                  {isUk ? "Не знаю, порадьте" : "Not sure, please advise"}
-                </option>
-                {services.map((service) => (
-                  <option key={service.id} value={service.id}>
-                    {service.title}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                aria-hidden="true"
-              />
-            </div>
+            <ServiceSelect
+              id={`booking-service-${source}`}
+              value={serviceId}
+              options={serviceOptions}
+              onChange={setServiceId}
+              placeholder={isUk ? "Оберіть послугу" : "Select service"}
+              ariaLabel={isUk ? "Оберіть послугу" : "Select Service"}
+            />
           </div>
 
           <div>
@@ -362,18 +380,13 @@ export function BookingForm({
             >
               {isUk ? "Бажана дата" : "Preferred Date"}
             </label>
-            <input
+            <DatePicker
               id={`booking-date-${source}`}
-              type="date"
-              min={minDate}
               value={preferredDate}
-              onChange={(e) => handleDateChange(e.target.value)}
-              aria-invalid={Boolean(dateError)}
-              className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] focus:outline-none transition-colors ${
-                dateError
-                  ? "border-danger ring-2 ring-danger/20 focus:border-danger"
-                  : "border-transparent focus:border-brand"
-              }`}
+              minDate={minDate}
+              onChange={handleDateChange}
+              hasError={Boolean(dateError)}
+              isUk={isUk}
             />
             {dateError ? (
               <p className="mt-1 text-xs font-medium text-danger" role="alert">
@@ -411,27 +424,14 @@ export function BookingForm({
                 {isUk ? "(необов'язково)" : "(optional)"}
               </span>
             </label>
-            <div className="relative">
-              <select
-                id={`booking-doctor-${source}`}
-                value={doctorId}
-                onChange={(e) => setDoctorId(e.target.value)}
-                className="w-full appearance-none rounded-2xl border border-transparent bg-white py-3.5 pl-4 pr-10 text-sm text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] focus:border-brand focus:outline-none"
-              >
-                <option value="">
-                  {isUk ? "Перший доступний спеціаліст" : "First available specialist"}
-                </option>
-                {doctors.map((doctor) => (
-                  <option key={doctor.id} value={doctor.id}>
-                    {doctor.fullName} — {doctor.specialtyBadge}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                aria-hidden="true"
-              />
-            </div>
+            <ServiceSelect
+              id={`booking-doctor-${source}`}
+              value={doctorId}
+              options={doctorOptions}
+              onChange={setDoctorId}
+              placeholder={isUk ? "Перший доступний спеціаліст" : "First available specialist"}
+              ariaLabel={isUk ? "Лікар" : "Specialist"}
+            />
           </div>
         ) : null}
 

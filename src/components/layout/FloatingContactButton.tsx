@@ -93,15 +93,6 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
   }, []);
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 360);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
     try {
       sessionStorage.setItem(
         STORAGE_KEY,
@@ -162,7 +153,17 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
 
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
+
+    const isDesktopPointer =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: fine)").matches &&
+      window.innerWidth >= 768;
+
+    if (isDesktopPointer) {
+      inputRef.current?.focus();
+    } else {
+      dialogPanelRef.current?.focus();
+    }
     listEndRef.current?.scrollIntoView({ behavior: "smooth" });
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -273,7 +274,13 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
       );
     } finally {
       setSending(false);
-      inputRef.current?.focus();
+      const isDesktopPointer =
+        typeof window !== "undefined" &&
+        window.matchMedia("(pointer: fine)").matches &&
+        window.innerWidth >= 768;
+      if (isDesktopPointer) {
+        inputRef.current?.focus();
+      }
     }
   };
 
@@ -374,8 +381,12 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
           <div
             ref={dialogPanelRef}
             tabIndex={-1}
-            className="relative z-10 flex h-[80svh] max-h-[600px] w-full flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl outline-none animate-[popIn_240ms_cubic-bezier(0.22,1,0.36,1)] sm:w-[400px] sm:rounded-[28px]"
+            className="relative z-10 flex h-[82dvh] max-h-[600px] w-full flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl outline-none animate-[popIn_280ms_cubic-bezier(0.16,1,0.3,1)] sm:w-[400px] sm:rounded-[28px]"
           >
+            {/* Mobile sheet handle */}
+            <div className="flex justify-center bg-white pt-2 sm:hidden" aria-hidden="true">
+              <span className="h-1 w-10 rounded-full bg-border-subtle" />
+            </div>
             {/* Chat Header */}
             <div className="flex items-center justify-between gap-3 border-b border-border-subtle/70 bg-white px-5 py-4">
               <div className="flex items-center gap-3">
@@ -468,7 +479,7 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
                     value={contactInput}
                     onChange={(e) => setContactInput(e.target.value)}
                     placeholder={isUk ? "Телефон, @telegram або email" : "Phone, @telegram or email"}
-                    className="h-8 flex-1 rounded-xl border border-border-subtle bg-white px-3 text-xs text-ink placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
+                    className="h-9 flex-1 rounded-xl border border-border-subtle bg-white px-3 text-base text-ink placeholder:text-ink-placeholder focus:border-brand focus:outline-none sm:h-8 sm:text-xs"
                   />
                   <button
                     type="submit"
@@ -506,7 +517,7 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
                   onKeyDown={handleTextareaKeyDown}
                   placeholder={isUk ? "Напишіть повідомлення..." : "Write a message..."}
                   aria-label={isUk ? "Повідомлення" : "Message"}
-                  className="max-h-28 min-h-[42px] flex-1 resize-none rounded-2xl border border-transparent bg-[#f4f5f7] px-4 py-2.5 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:bg-white focus:outline-none"
+                  className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border border-border-subtle/60 bg-[#f4f5f7] px-4 py-2.5 text-base text-ink placeholder:text-ink-placeholder focus:border-brand focus:bg-white focus:outline-none sm:min-h-[42px] sm:text-sm"
                 />
                 <button
                   type="submit"

@@ -168,7 +168,7 @@
 @keyframes popIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.97);
+    transform: translate3d(0, 10px, 0) scale(0.96);
   }
   to {
     opacity: 1;
@@ -179,7 +179,7 @@
 @keyframes heroFadeUp {
   from {
     opacity: 0;
-    transform: translate3d(0, var(--hero-y, 24px), 0);
+    transform: translate3d(0, var(--hero-y, 22px), 0);
   }
   to {
     opacity: 1;
@@ -188,28 +188,28 @@
 }
 
 .animate-hero-up {
-  --hero-y: 24px;
-  animation: heroFadeUp 450ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+  --hero-y: 18px;
+  animation: heroFadeUp 850ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
 }
 
 .animate-hero-up-delay-1 {
-  --hero-y: 32px;
-  animation: heroFadeUp 450ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  --hero-y: 24px;
+  animation: heroFadeUp 900ms cubic-bezier(0.16, 1, 0.3, 1) 130ms both;
 }
 
 .animate-hero-up-delay-2 {
-  --hero-y: 24px;
-  animation: heroFadeUp 450ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  --hero-y: 20px;
+  animation: heroFadeUp 850ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both;
 }
 
 .animate-hero-up-delay-3 {
-  --hero-y: 20px;
-  animation: heroFadeUp 450ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+  --hero-y: 18px;
+  animation: heroFadeUp 850ms cubic-bezier(0.16, 1, 0.3, 1) 360ms both;
 }
 
 .animate-hero-up-delay-4 {
-  --hero-y: 24px;
-  animation: heroFadeUp 450ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+  --hero-y: 20px;
+  animation: heroFadeUp 850ms cubic-bezier(0.16, 1, 0.3, 1) 460ms both;
 }
 
 @keyframes chatMsgIn {

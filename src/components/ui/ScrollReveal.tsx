@@ -45,13 +45,63 @@ function getHiddenTransform(
   }
 }
 
+const callbacks = new WeakMap<Element, () => void>();
+let normalObserver: IntersectionObserver | null = null;
+let tallObserver: IntersectionObserver | null = null;
+
+function getSharedObserver(isTall: boolean): IntersectionObserver | null {
+  if (typeof window === "undefined" || typeof IntersectionObserver === "undefined") {
+    return null;
+  }
+
+  if (isTall) {
+    if (!tallObserver) {
+      tallObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              const cb = callbacks.get(entry.target);
+              if (cb) {
+                callbacks.delete(entry.target);
+                cb();
+              }
+              tallObserver?.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.04, rootMargin: "0px 0px -20px 0px" }
+      );
+    }
+    return tallObserver;
+  }
+
+  if (!normalObserver) {
+    normalObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const cb = callbacks.get(entry.target);
+            if (cb) {
+              callbacks.delete(entry.target);
+              cb();
+            }
+            normalObserver?.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -20px 0px" }
+    );
+  }
+  return normalObserver;
+}
+
 export function ScrollReveal({
   children,
   className,
   delay = 0,
-  y = 40,
+  y = 22,
   distance,
-  duration = 550,
+  duration = 850,
   variant = "up",
   subtleScale = false,
 }: ScrollRevealProps) {
@@ -85,28 +135,23 @@ export function ScrollReveal({
     setAnimating(true);
 
     const isTall = rect.height > window.innerHeight * 0.7;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                setState("visible");
-              });
-            });
-            observer.unobserve(entry.target);
-            break;
-          }
-        }
-      },
-      {
-        threshold: isTall ? 0.04 : 0.15,
-        rootMargin: "0px 0px -24px 0px",
-      }
-    );
+    const observer = getSharedObserver(isTall);
+    if (!observer) {
+      setState("visible");
+      return;
+    }
 
+    callbacks.set(el, () => {
+      requestAnimationFrame(() => {
+        setState("visible");
+      });
+    });
     observer.observe(el);
-    return () => observer.disconnect();
+
+    return () => {
+      callbacks.delete(el);
+      observer.unobserve(el);
+    };
   }, []);
 
   useEffect(() => {
@@ -130,7 +175,7 @@ export function ScrollReveal({
             : "translate3d(0, 0, 0)",
         transitionDuration: `${duration}ms`,
         transitionDelay: state === "visible" && delay > 0 ? `${delay}ms` : "0ms",
-        transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+        transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
       }}
       className={cn(
         "transition-[opacity,transform] motion-reduce:transform-none motion-reduce:transition-none",

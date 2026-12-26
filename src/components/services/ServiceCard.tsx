@@ -25,35 +25,30 @@ export function ServiceCard({ service, categoryLabel, imageUrl }: ServiceCardPro
             decoding="async"
             className="h-full w-full object-cover"
           />
-          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-ink backdrop-blur-sm">
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-medium text-ink shadow-xs">
             {categoryLabel}
           </span>
         </div>
 
-        {service.icon !== "none" || service.durationMin ? (
-          <div
-            className={`mt-4 flex items-center gap-2 ${
-              service.icon !== "none" ? "justify-between" : "justify-end"
-            }`}
-          >
+        <div className="mt-4 flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             {service.icon !== "none" ? (
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
                 <ServiceIcon name={service.icon} className="h-4 w-4" />
               </span>
             ) : null}
-            {service.durationMin ? (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                {service.durationMin} хв
-              </span>
-            ) : null}
+            <h3 className="text-lg font-medium leading-snug text-ink transition-colors group-hover:text-brand">
+              {service.title}
+            </h3>
           </div>
-        ) : null}
-
-        <h3 className="mt-3 text-lg font-medium leading-snug text-ink transition-colors group-hover:text-brand">
-          {service.title}
-        </h3>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-body">{service.note}</p>
+          {service.durationMin ? (
+            <span className="mt-1.5 inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-muted">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              {service.durationMin} хв
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-2.5 text-sm leading-relaxed text-ink-body">{service.note}</p>
       </div>
 
       <div className="mt-5 flex items-center justify-between border-t border-border-subtle pt-3.5">

@@ -3,9 +3,12 @@
 import { CheckCircle2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Confetti } from "@/components/ui/Confetti";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { PillButton } from "@/components/ui/PillButton";
+import { ServiceSelect } from "@/components/ui/ServiceSelect";
 import { TimeSlotToggle, type TimeSlot } from "@/components/ui/TimeSlotToggle";
 import { validatePhoneInput } from "@/lib/form-validation";
+import type { ServiceItem } from "@/lib/types";
 
 function getTodayIsoDate(): string {
   const now = new Date();
@@ -22,11 +25,23 @@ function getDayOfWeek(isoDate: string): number | null {
   return new Date(parts[0], parts[1] - 1, parts[2]).getDay();
 }
 
-export function ContactForm() {
+export function ContactForm({ services = [] }: { services?: ServiceItem[] }) {
   const minDate = useMemo(() => getTodayIsoDate(), []);
+
+  const serviceOptions = useMemo(
+    () => [
+      { value: "unsure", label: "Не знаю, порадьте" },
+      ...services.map((service) => ({
+        value: service.id,
+        label: service.title,
+      })),
+    ],
+    [services]
+  );
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("+380");
+  const [serviceId, setServiceId] = useState(services[0]?.id || "unsure");
   const [preferredDate, setPreferredDate] = useState("");
   const [preferredTime, setPreferredTime] = useState<TimeSlot>("morning");
   const [message, setMessage] = useState("");
@@ -95,6 +110,8 @@ export function ContactForm() {
       ? `${preferredDate} (${timeLabel})`
       : `Не вказано (${timeLabel})`;
 
+    const isUnsureService = serviceId === "unsure";
+
     setSubmitting(true);
     try {
       const response = await fetch("/api/leads", {
@@ -103,6 +120,8 @@ export function ContactForm() {
         body: JSON.stringify({
           fullName: fullName.trim(),
           phone: phone.trim(),
+          serviceId: isUnsureService ? undefined : serviceId || undefined,
+          subject: isUnsureService ? "Не знаю, порадьте послугу" : undefined,
           preferredDate: formattedPreferredDate,
           message: message.trim() || undefined,
           source: "contact_page",
@@ -148,6 +167,7 @@ export function ContactForm() {
                 setSubmitted(false);
                 setFullName("");
                 setPhone("+380");
+                setServiceId(services[0]?.id || "unsure");
                 setPreferredDate("");
                 setPreferredTime("morning");
                 setDateError(null);
@@ -195,7 +215,7 @@ export function ContactForm() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Олена Коваль"
-              className="w-full rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
+              className="w-full rounded-xl border border-border-subtle/80 bg-white px-4 py-3 text-base text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder transition-[border-color,box-shadow] duration-200 hover:border-brand/40 focus:border-brand focus:ring-4 focus:ring-brand/10 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -212,10 +232,10 @@ export function ContactForm() {
               onBlur={() => setTouched((prev) => ({ ...prev, phone: true }))}
               aria-invalid={Boolean(phoneError)}
               placeholder="+380 67 000 00 00"
-              className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder focus:outline-none transition-colors ${
+              className={`w-full rounded-xl border bg-white px-4 py-3 text-base text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder focus:outline-none transition-[border-color,box-shadow] duration-200 sm:text-sm ${
                 phoneError
-                  ? "border-danger ring-2 ring-danger/20 focus:border-danger"
-                  : "border-transparent focus:border-brand"
+                  ? "border-danger ring-4 ring-danger/12 focus:border-danger"
+                  : "border-border-subtle/80 hover:border-brand/40 focus:border-brand focus:ring-4 focus:ring-brand/10"
               }`}
             />
             {phoneError ? (
@@ -226,23 +246,32 @@ export function ContactForm() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="contact-service" className="mb-1.5 block text-xs font-semibold text-ink">
+              Оберіть послугу
+            </label>
+            <ServiceSelect
+              id="contact-service"
+              value={serviceId}
+              options={serviceOptions}
+              onChange={setServiceId}
+              placeholder="Оберіть послугу"
+              ariaLabel="Оберіть послугу"
+            />
+          </div>
+
           <div>
             <label htmlFor="contact-date" className="mb-1.5 block text-xs font-semibold text-ink">
               Бажана дата <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
             </label>
-            <input
+            <DatePicker
               id="contact-date"
-              type="date"
-              min={minDate}
               value={preferredDate}
-              onChange={(e) => handleDateChange(e.target.value)}
-              aria-invalid={Boolean(dateError)}
-              className={`w-full rounded-xl border bg-white px-4 py-3 text-sm text-ink focus:outline-none transition-colors ${
-                dateError
-                  ? "border-danger ring-2 ring-danger/20 focus:border-danger"
-                  : "border-transparent focus:border-brand"
-              }`}
+              minDate={minDate}
+              onChange={handleDateChange}
+              hasError={Boolean(dateError)}
+              isUk
             />
             {dateError ? (
               <p className="mt-1 text-xs font-medium text-danger" role="alert">
@@ -250,14 +279,14 @@ export function ContactForm() {
               </p>
             ) : null}
           </div>
+        </div>
 
-          <div>
-            <TimeSlotToggle
-              value={preferredTime}
-              onChange={setPreferredTime}
-              disabledAfternoon={isSaturday}
-            />
-          </div>
+        <div>
+          <TimeSlotToggle
+            value={preferredTime}
+            onChange={setPreferredTime}
+            disabledAfternoon={isSaturday}
+          />
         </div>
 
         {isSaturday ? (
@@ -277,7 +306,7 @@ export function ContactForm() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Напишіть побажання або запитання..."
-            className="w-full resize-none rounded-xl border border-transparent bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:outline-none"
+            className="w-full resize-none rounded-xl border border-border-subtle/80 bg-white px-4 py-3 text-base text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder transition-[border-color,box-shadow] duration-200 hover:border-brand/40 focus:border-brand focus:ring-4 focus:ring-brand/10 focus:outline-none sm:text-sm"
           />
         </div>
 

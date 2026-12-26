@@ -5,7 +5,7 @@ import { ContactForm } from "@/components/forms/ContactForm";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { getRepository } from "@/lib/db";
 import { resolveSiteMedia } from "@/lib/site-media";
-import { CLINIC_UK } from "@/lib/home-uk";
+import { CLINIC_UK, localizeServiceUk } from "@/lib/home-uk";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,9 @@ export const metadata: Metadata = {
 };
 
 export default async function ContactPage() {
-  const clinic = await getRepository().getClinic();
+  const repo = getRepository();
+  const [clinic, { services }] = await Promise.all([repo.getClinic(), repo.getServices()]);
+  const localizedServices = services.filter((s) => s.active !== false).map(localizeServiceUk);
   const siteMedia = resolveSiteMedia(clinic.siteMedia);
 
   return (
@@ -131,7 +133,7 @@ export default async function ContactPage() {
       <section className="bg-white pb-16 pt-6 sm:pb-20 md:pb-28 md:pt-10">
         <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
           <ScrollReveal className="lg:col-span-6">
-            <ContactForm />
+            <ContactForm services={localizedServices} />
           </ScrollReveal>
 
           <ScrollReveal delay={80} className="lg:col-span-6 lg:pt-2">

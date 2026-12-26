@@ -213,7 +213,7 @@ export default async function HomePage() {
             </p>
           </ScrollReveal>
 
-          <ScrollReveal delay={60} className="lg:col-span-7">
+          <ScrollReveal delay={100} className="lg:col-span-7">
             <BookingForm
               services={localizedServices}
               doctors={localizedDoctors}
@@ -256,8 +256,7 @@ export default async function HomePage() {
               </span>
             </div>
 
-            <p className="eyebrow-dot mt-5 text-brand">Перевірена турбота</p>
-            <h2 className="mt-2.5 max-w-2xl text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl">
+            <h2 className="mt-5 max-w-2xl text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl">
               Нам довіряють пацієнти,
               <br />
               нас цінують за турботу.
@@ -266,13 +265,25 @@ export default async function HomePage() {
               Точна діагностика у {CLINIC_UK.city}і для всієї родини.
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-3 sm:mt-10">
-              <PillLink href="/doctors" variant="dark" size="lg">
+            <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+              <PillLink href="/doctors" variant="dark" size="lg" className="w-full sm:w-auto">
                 Наша команда
               </PillLink>
-              <PillLink href="#reviews" variant="outline" size="lg">
-                Читати відгуки
-              </PillLink>
+              <Link
+                href="#reviews"
+                className="group inline-flex h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-border-subtle bg-white px-5 text-[0.9rem] font-medium text-ink shadow-[0_1px_2px_rgba(11,12,15,0.04)] transition-[color,background-color,border-color,box-shadow,transform] duration-200 hover:border-brand/35 hover:bg-brand-soft/45 hover:text-brand active:scale-[0.97] sm:h-auto sm:w-auto sm:py-3.5 sm:pl-6 sm:pr-5 sm:text-[0.95rem]"
+              >
+                <span>Читати відгуки</span>
+                <span
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink transition-colors duration-300 group-hover:bg-brand group-hover:text-white"
+                  aria-hidden="true"
+                >
+                  <span className="relative flex h-3.5 w-3.5 items-center justify-center overflow-hidden">
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[150%]" />
+                    <ArrowRight className="absolute h-3.5 w-3.5 -translate-x-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0" />
+                  </span>
+                </span>
+              </Link>
             </div>
           </ScrollReveal>
         </section>
@@ -314,7 +325,7 @@ export default async function HomePage() {
               {displayedDoctors.map((doctor, index) => (
                 <ScrollReveal
                   key={doctor.id}
-                  delay={index * 60}
+                  delay={index * 90}
                   className="w-[78vw] max-w-[300px] shrink-0 snap-start snap-always sm:w-auto sm:max-w-none"
                 >
                   <DoctorCard doctor={doctor} locale="uk" toneIndex={index} />
@@ -354,7 +365,7 @@ export default async function HomePage() {
             {latestBlogPosts.map((post, index) => (
               <ScrollReveal
                 key={post.id || post.slug}
-                delay={index * 60}
+                delay={index * 90}
                 className="flex w-[80vw] max-w-[320px] shrink-0 snap-start snap-always sm:w-auto sm:max-w-none"
               >
               <Link
@@ -442,7 +453,7 @@ export default async function HomePage() {
             </div>
           </ScrollReveal>
 
-          <ScrollReveal delay={60} className="lg:col-span-7">
+          <ScrollReveal delay={100} className="lg:col-span-7">
             <FaqAccordion items={HOME_FAQS_UK} variant="dark" defaultOpenIndex={-1} />
           </ScrollReveal>
         </div>
