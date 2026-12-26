@@ -16,7 +16,7 @@ Email: venomclinic@gmail.com
 
 Source Website: https://www.venomclinic.com/
 
-Google Rating: 4.8 / 5 (143+ reviews)
+Google Rating: 4.8 / 5 (283+ reviews)
 
 2. Working Hours
 
@@ -94,4 +94,4 @@ Modern equipment
 
 Calm, low-wait environment
 
-4.8★ rating across 143+ reviews
+4.8★ rating across 283+ reviews

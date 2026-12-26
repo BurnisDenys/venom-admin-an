@@ -512,15 +512,15 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
                   type="submit"
                   disabled={sending || draft.trim().length < 2}
                   aria-label={isUk ? "Надіслати повідомлення" : "Send message"}
-                  className="group inline-flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand text-white shadow-sm transition-colors duration-200 [@media(hover:hover)]:hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-45"
+                  className="group inline-flex h-[42px] w-[42px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand text-white shadow-sm transition-[background-color,transform] duration-200 hover:bg-brand-hover active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <span className="relative flex h-4 w-4 items-center justify-center overflow-hidden">
                     <ArrowRight
-                      className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:translate-x-[150%]"
+                      className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[150%]"
                       aria-hidden="true"
                     />
                     <ArrowRight
-                      className="absolute h-4 w-4 -translate-x-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:translate-x-0"
+                      className="absolute h-4 w-4 -translate-x-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0"
                       aria-hidden="true"
                     />
                   </span>

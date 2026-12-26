@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { BlogListClient } from "@/components/blog/BlogListClient";
 import { CtaBanner } from "@/components/sections/CtaBanner";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { formatBlogDateUk } from "@/lib/blog-data";
 import { getRepository } from "@/lib/db";
 import { resolveSiteMedia } from "@/lib/site-media";
@@ -44,17 +45,17 @@ export default async function BlogPage() {
         <div className="container-clinic relative flex min-h-[380px] flex-col justify-end pb-9 pt-20 sm:min-h-[490px] sm:pb-16 sm:pt-24 lg:min-h-[560px] lg:pb-20">
           <div className="flex flex-col gap-4 sm:gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
+              <span className="animate-hero-up inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
                 Блог
               </span>
-              <h1 className="mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
+              <h1 className="animate-hero-up-delay-1 mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
                 Поради для здоров&apos;я
                 <br />
                 серця та судин.
               </h1>
             </div>
 
-            <p className="max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
+            <p className="animate-hero-up-delay-2 max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
               Експертні поради, практичні рекомендації перед УЗД та новини нашого центру у
               Дрогобичі.
             </p>
@@ -65,7 +66,7 @@ export default async function BlogPage() {
       {/* Slide 2: Featured Article Card matching screenshot */}
       {featured ? (
         <section className="bg-white py-14 md:py-20">
-          <div className="container-clinic">
+          <ScrollReveal className="container-clinic">
             <Link
               href={`/blog/${featured.slug}`}
               className="group grid items-center gap-7 rounded-[28px] bg-[#f4f5f7] p-4 transition-colors duration-200 hover:bg-[#eff1f5] sm:rounded-[32px] sm:p-6 lg:grid-cols-12 lg:gap-12 lg:p-7"
@@ -113,13 +114,13 @@ export default async function BlogPage() {
                 </div>
               </div>
             </Link>
-          </div>
+          </ScrollReveal>
         </section>
       ) : null}
 
       {/* Slide 3 & 4: Latest Articles + Filter Pills + 3-col grid matching screenshot */}
       <section className="bg-white pb-16 pt-6 md:pb-24 md:pt-10">
-        <div className="container-clinic">
+        <ScrollReveal className="container-clinic">
           <p className="eyebrow-dot text-brand">Останні статті</p>
           <h2 className="mt-3 text-3xl font-normal leading-[1.08] tracking-[-0.035em] text-ink sm:text-[2.95rem]">
             Свіжі поради від наших лікарів.
@@ -128,21 +129,23 @@ export default async function BlogPage() {
           <div className="mt-8">
             <BlogListClient initialPosts={posts} />
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* Slide 5: Blue Split CTA Banner matching screenshot */}
-      <CtaBanner
-        eyebrow="Запис на візит"
-        title="Маєте запитання до наших лікарів?"
-        description="Запишіться на консультацію та отримайте персональні рекомендації."
-        primaryLabel="Запис на консультацію"
-        primaryHref="/contact"
-        secondaryLabel="Зв'язатися з нами"
-        secondaryHref="/contact"
-        imageUrl={siteMedia.blogCta}
-        imageAlt="Лікар медичного центру ВенОм консультує пацієнтку"
-      />
+      <ScrollReveal>
+        <CtaBanner
+          eyebrow="Запис на візит"
+          title="Маєте запитання до наших лікарів?"
+          description="Запишіться на консультацію та отримайте персональні рекомендації."
+          primaryLabel="Запис на консультацію"
+          primaryHref="/contact"
+          secondaryLabel="Зв'язатися з нами"
+          secondaryHref="/contact"
+          imageUrl={siteMedia.blogCta}
+          imageAlt="Лікар медичного центру ВенОм консультує пацієнтку"
+        />
+      </ScrollReveal>
     </PublicChrome>
   );
 }

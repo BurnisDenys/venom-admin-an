@@ -28,6 +28,7 @@ const anonymousPro = Anonymous_Pro({
   weight: ["400", "700"],
   subsets: ["cyrillic", "latin"],
   display: "swap",
+  preload: false,
   variable: "--font-anonymous-pro",
   fallback: ["ui-monospace", "SFMono-Regular", "monospace"],
 });

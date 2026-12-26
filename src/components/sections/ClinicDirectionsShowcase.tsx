@@ -116,13 +116,13 @@ export function ClinicDirectionsShowcase({
     <section
       ref={sectionRef}
       id="directions"
-      className="relative overflow-x-clip bg-[#0852cc] py-14 text-white sm:py-20 lg:py-24"
+      className="relative overflow-x-clip rounded-t-[2rem] bg-[#256ee8] pb-24 pt-16 text-white shadow-[0_-24px_64px_-20px_rgba(5,22,63,0.28)] sm:rounded-t-[2.75rem] sm:pb-32 sm:pt-20 lg:rounded-t-[3.25rem] lg:pb-36 lg:pt-24"
     >
       {/* Subtle atmospheric glow with gentle scroll parallax */}
       <div
         aria-hidden="true"
         style={{ transform: `translate3d(0, ${parallaxOffset * 0.9}px, 0)` }}
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_88%_12%,rgba(255,255,255,0.14),transparent_60%)] will-change-transform"
+        className="pointer-events-none absolute inset-0 rounded-t-[inherit] bg-[radial-gradient(ellipse_75%_55%_at_88%_12%,rgba(255,255,255,0.18),transparent_60%)] will-change-transform"
       />
       {/* Preserve #services anchor target */}
       <span id="services" className="sr-only" aria-hidden="true" />

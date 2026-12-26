@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { BookingForm } from "@/components/forms/BookingForm";
 import { FaqAccordion } from "@/components/sections/FaqAccordion";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { getRepository } from "@/lib/db";
 import { CLINIC_UK, localizeDoctorUk, localizeServiceUk } from "@/lib/home-uk";
 
@@ -69,11 +70,11 @@ export default async function BookAppointmentPage({ searchParams }: Props) {
           aria-hidden="true"
         />
         <div className="container-clinic relative">
-          <p className="eyebrow-dot text-brand-light">Запис на прийом</p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-normal leading-[1.06] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
+          <p className="animate-hero-up eyebrow-dot text-brand-light">Запис на прийом</p>
+          <h1 className="animate-hero-up-delay-1 mt-3 max-w-3xl text-4xl font-normal leading-[1.06] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
             Ваш візит починається зі зручного запису.
           </h1>
-          <p className="mt-4 max-w-2xl text-base text-white/80 sm:text-lg">
+          <p className="animate-hero-up-delay-2 mt-4 max-w-2xl text-base text-white/80 sm:text-lg">
             Оберіть потрібне обстеження та спеціаліста — адміністратор підтвердить зручний час.
           </p>
         </div>
@@ -82,7 +83,7 @@ export default async function BookAppointmentPage({ searchParams }: Props) {
       {/* S2: Booking Form Split */}
       <section className="py-16 md:py-20">
         <div className="container-clinic grid gap-12 lg:grid-cols-12 lg:items-start">
-          <div className="lg:col-span-5">
+          <ScrollReveal className="lg:col-span-5">
             <p className="eyebrow-dot text-brand">Онлайн-запис</p>
             <h2 className="mt-3 text-3xl font-normal tracking-[-0.035em] text-ink sm:text-4xl">
               Швидкий і зрозумілий запис.
@@ -116,9 +117,9 @@ export default async function BookAppointmentPage({ searchParams }: Props) {
                 {CLINIC_UK.address}, {CLINIC_UK.city} · {CLINIC_UK.hoursShort}
               </p>
             </div>
-          </div>
+          </ScrollReveal>
 
-          <div className="lg:col-span-7">
+          <ScrollReveal delay={80} className="lg:col-span-7">
             <BookingForm
               services={localizedServices}
               doctors={localizedDoctors}
@@ -129,13 +130,13 @@ export default async function BookAppointmentPage({ searchParams }: Props) {
               heading="Записатись на прийом."
               subtitle="Це займе хвилину. Без онлайн-оплати."
             />
-          </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* S3: Booking FAQ */}
       <section className="border-t border-border-subtle/70 bg-[#f6f7f9] py-16 md:py-20">
-        <div className="container-clinic grid gap-10 lg:grid-cols-12">
+        <ScrollReveal className="container-clinic grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <p className="eyebrow-dot text-brand">Перед візитом</p>
             <h2 className="mt-3 text-3xl font-normal tracking-[-0.035em] text-ink">
@@ -145,7 +146,7 @@ export default async function BookAppointmentPage({ searchParams }: Props) {
           <div className="lg:col-span-8">
             <FaqAccordion items={BOOKING_FAQS_UK} />
           </div>
-        </div>
+        </ScrollReveal>
       </section>
     </PublicChrome>
   );

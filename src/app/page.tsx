@@ -68,7 +68,8 @@ const TRUST_AVATARS = [
 ];
 
 export default async function HomePage() {
-  await syncGoogleMapsRatingIfStale().catch(() => null);
+  // Never block SSR TTFB on external Google Maps sync — refresh in the background if stale
+  void syncGoogleMapsRatingIfStale().catch(() => null);
   const repo = getRepository();
   const [clinic, { services }, doctors, latestBlogPosts, approvedReviews] = await Promise.all([
     repo.getClinic(),
@@ -129,23 +130,23 @@ export default async function HomePage() {
               спокійної турботи.
             </h1>
 
-            <p className="animate-hero-up-delay-1 mt-3 max-w-md text-[0.9rem] leading-relaxed text-white/90 sm:mt-5 sm:text-base">
+            <p className="animate-hero-up-delay-2 mt-3 max-w-md text-[0.9rem] leading-relaxed text-white/90 sm:mt-5 sm:text-base">
               УЗД судин і серця, кардіологія та консультація <span className="hidden sm:inline">вузьких спеціалістів</span> одразу після обстеження.
             </p>
 
-            <div className="animate-hero-up-delay-2 mt-5 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <div className="animate-hero-up-delay-3 mt-5 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <Link
                 href="#booking"
-                className="group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-3.5 rounded-full bg-white pl-6 pr-2 text-[0.9375rem] font-medium text-ink shadow-sm whitespace-nowrap transition-colors duration-200 [@media(hover:hover)]:hover:bg-[#f2f4f7] sm:w-auto"
+                className="group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-3.5 rounded-full bg-white pl-6 pr-2 text-[0.9375rem] font-medium text-ink shadow-sm whitespace-nowrap transition-[color,background-color,transform] duration-200 hover:bg-[#f2f4f7] active:scale-[0.97] sm:w-auto"
               >
                 <span>Записатись на прийом</span>
                 <span
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-colors duration-300 [@media(hover:hover)]:group-hover:bg-brand"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-colors duration-300 group-hover:bg-brand"
                   aria-hidden="true"
                 >
                   <span className="relative flex h-4 w-4 items-center justify-center overflow-hidden">
-                    <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:translate-x-[150%]" />
-                    <ArrowRight className="absolute h-4 w-4 -translate-x-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)]:group-hover:translate-x-0" />
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[150%]" />
+                    <ArrowRight className="absolute h-4 w-4 -translate-x-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0" />
                   </span>
                 </span>
               </Link>
@@ -153,7 +154,7 @@ export default async function HomePage() {
                 href="#services"
                 variant="ghost-light"
                 size="lg"
-                className="h-12 w-full border-white/30 bg-[#0b1b3a]/40 py-0 [@media(hover:hover)]:hover:bg-[#0b1b3a]/60 sm:w-auto"
+                className="h-12 w-full border-white/30 bg-[#0b1b3a]/40 py-0 hover:bg-[#0b1b3a]/60 sm:w-auto"
               >
                 Наші послуги
               </PillLink>
@@ -161,7 +162,7 @@ export default async function HomePage() {
           </div>
 
           {/* Slim frosted-glass bottom stat bar */}
-          <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3.5 backdrop-blur-md sm:mt-8 sm:grid-cols-4 sm:gap-6 sm:px-7 sm:py-4">
+          <div className="animate-hero-up-delay-4 mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3.5 backdrop-blur-md sm:mt-8 sm:grid-cols-4 sm:gap-6 sm:px-7 sm:py-4">
             {heroStats.map((stat) => (
               <div key={stat.label} className="text-left sm:text-center">
                 <p className="text-lg font-medium tracking-[-0.02em] text-white sm:text-2xl">
@@ -179,8 +180,8 @@ export default async function HomePage() {
 
       {/* Slide 2: Booking Form — clean minimal match to uploaded screenshot */}
       <section id="booking" className="bg-white py-16 md:py-24">
-        <ScrollReveal className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-16">
-          <div className="lg:col-span-5">
+        <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
+          <ScrollReveal className="lg:col-span-5 lg:pt-6">
             <h2 className="text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-[2.75rem]">
               Подбаймо про ваше
               <br className="hidden sm:block" /> здоров&apos;я разом.
@@ -210,9 +211,9 @@ export default async function HomePage() {
               <br />
               {CLINIC_UK.hoursShort} · Нд — вихідний
             </p>
-          </div>
+          </ScrollReveal>
 
-          <div className="lg:col-span-7">
+          <ScrollReveal delay={60} className="lg:col-span-7">
             <BookingForm
               services={localizedServices}
               doctors={localizedDoctors}
@@ -220,68 +221,76 @@ export default async function HomePage() {
               locale="uk"
               showDoctorSelect={false}
             />
-          </div>
-        </ScrollReveal>
+          </ScrollReveal>
+        </div>
       </section>
 
-      {/* Slide 3: Trust Section — clean airy hierarchy */}
-      <section className="border-t border-border-subtle/70 bg-white py-16 md:py-24">
-        <ScrollReveal className="container-clinic flex flex-col items-center text-center">
-          <div className="flex items-center -space-x-2.5" aria-hidden="true">
-            {TRUST_AVATARS.map((avatar) => (
-              <span
-                key={avatar.initials}
-                className={`inline-flex h-12 w-12 items-center justify-center rounded-full text-xs font-semibold ring-4 ring-white shadow-xs sm:h-14 sm:w-14 sm:text-sm ${avatar.bg} ${avatar.text}`}
-              >
-                {avatar.initials}
-              </span>
-            ))}
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <div className="flex items-center gap-0.5" aria-label="Рейтинг 4.8 з 5">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <Star
-                  key={idx}
-                  className="h-4 w-4 fill-brand text-brand"
-                  aria-hidden="true"
-                />
+      {/* Slide 3 & 4: Sticky Trust section + Blue Curtain Parallax Showcase */}
+      <div className="relative bg-white">
+        {/* Slide 3: Trust Section — stays pinned while the blue sheet glides smoothly up */}
+        <section className="sticky top-0 z-0 flex min-h-[70svh] items-center border-t border-border-subtle/70 bg-white pb-24 pt-20 sm:min-h-[76svh] sm:pb-32 sm:pt-24 md:pb-40 md:pt-28">
+          <ScrollReveal className="container-clinic flex flex-col items-center text-center">
+            <div className="flex items-center -space-x-2.5" aria-hidden="true">
+              {TRUST_AVATARS.map((avatar) => (
+                <span
+                  key={avatar.initials}
+                  className={`inline-flex h-12 w-12 items-center justify-center rounded-full text-xs font-semibold ring-4 ring-white shadow-xs sm:h-14 sm:w-14 sm:text-sm ${avatar.bg} ${avatar.text}`}
+                >
+                  {avatar.initials}
+                </span>
               ))}
             </div>
-            <span className="text-xs font-medium text-ink sm:text-sm">
-              {clinic.rating}/5 · {clinic.reviewCount}+ відгуків пацієнтів
-            </span>
-          </div>
 
-          <p className="eyebrow-dot mt-5 text-brand">Перевірена турбота</p>
-          <h2 className="mt-2.5 max-w-2xl text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl">
-            Нам довіряють пацієнти,
-            <br />
-            нас цінують за турботу.
-          </h2>
-          <p className="mt-3 hidden max-w-md text-[0.95rem] leading-relaxed text-ink-body sm:mt-4 sm:block">
-            Точна діагностика у {CLINIC_UK.city}і для всієї родини.
-          </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <div className="flex items-center gap-0.5" aria-label="Рейтинг 4.8 з 5">
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <Star
+                    key={idx}
+                    className="h-4 w-4 fill-brand text-brand"
+                    aria-hidden="true"
+                  />
+                ))}
+              </div>
+              <span className="text-xs font-medium text-ink sm:text-sm">
+                {clinic.rating}/5 · {clinic.reviewCount}+ відгуків пацієнтів
+              </span>
+            </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <PillLink href="/doctors" variant="dark" size="lg">
-              Наша команда
-            </PillLink>
-            <PillLink href="#reviews" variant="outline" size="lg">
-              Читати відгуки
-            </PillLink>
-          </div>
-        </ScrollReveal>
-      </section>
+            <p className="eyebrow-dot mt-5 text-brand">Перевірена турбота</p>
+            <h2 className="mt-2.5 max-w-2xl text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl">
+              Нам довіряють пацієнти,
+              <br />
+              нас цінують за турботу.
+            </h2>
+            <p className="mt-3 hidden max-w-md text-[0.95rem] leading-relaxed text-ink-body sm:mt-4 sm:block">
+              Точна діагностика у {CLINIC_UK.city}і для всієї родини.
+            </p>
 
-      {/* Slide 4: Blue Interactive Clinic Directions Showcase with Side Sticky Photo */}
-      <ClinicDirectionsShowcase
-        doctors={localizedDoctors}
-        directionImages={siteMedia.directionImages}
-      />
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-3 sm:mt-10">
+              <PillLink href="/doctors" variant="dark" size="lg">
+                Наша команда
+              </PillLink>
+              <PillLink href="#reviews" variant="outline" size="lg">
+                Читати відгуки
+              </PillLink>
+            </div>
+          </ScrollReveal>
+        </section>
 
-      {/* Slide 5: Featured Doctors / Team */}
-      <section id="team" className="bg-white py-14 sm:py-16 md:py-24">
+        {/* Slide 4: Blue Interactive Clinic Directions Showcase gliding over Trust */}
+        <div className="relative z-10">
+          <ClinicDirectionsShowcase
+            doctors={localizedDoctors}
+            directionImages={siteMedia.directionImages}
+          />
+        </div>
+      </div>
+
+      {/* Slide 5: Featured Doctors / Team — rises smoothly as a rounded sheet over the blue end */}
+      <section
+        id="team"
+        className="relative z-20 -mt-8 rounded-t-[2rem] bg-white pb-14 pt-16 shadow-[0_-22px_56px_-26px_rgba(5,22,63,0.22)] sm:-mt-10 sm:rounded-t-[2.75rem] sm:pb-16 sm:pt-20 md:py-24 lg:-mt-12 lg:rounded-t-[3.25rem]"
+      >
         <ScrollReveal className="container-clinic">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-lg">
@@ -303,12 +312,13 @@ export default async function HomePage() {
           <div className="mt-8 sm:mt-10">
             <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
               {displayedDoctors.map((doctor, index) => (
-                <div
+                <ScrollReveal
                   key={doctor.id}
+                  delay={index * 60}
                   className="w-[78vw] max-w-[300px] shrink-0 snap-start snap-always sm:w-auto sm:max-w-none"
                 >
                   <DoctorCard doctor={doctor} locale="uk" toneIndex={index} />
-                </div>
+                </ScrollReveal>
               ))}
             </div>
           </div>
@@ -341,11 +351,15 @@ export default async function HomePage() {
           </div>
 
           <div className="-mx-5 mt-8 flex gap-4 overflow-x-auto px-5 pb-2 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-7 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-3">
-            {latestBlogPosts.map((post) => (
-              <Link
+            {latestBlogPosts.map((post, index) => (
+              <ScrollReveal
                 key={post.id || post.slug}
+                delay={index * 60}
+                className="flex w-[80vw] max-w-[320px] shrink-0 snap-start snap-always sm:w-auto sm:max-w-none"
+              >
+              <Link
                 href={`/blog/${post.slug}`}
-                className="group flex w-[80vw] max-w-[320px] shrink-0 snap-start snap-always flex-col sm:w-auto sm:max-w-none"
+                className="group flex w-full flex-col"
               >
                 <div className="overflow-hidden rounded-[22px] bg-[#f4f5f7] ring-1 ring-border-subtle/70 transition-[box-shadow,ring-color] duration-200 group-hover:ring-ink/20">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -387,6 +401,7 @@ export default async function HomePage() {
                   </span>
                 </div>
               </Link>
+              </ScrollReveal>
             ))}
           </div>
         </ScrollReveal>
@@ -409,8 +424,8 @@ export default async function HomePage() {
 
       {/* Slide 9: Dark Navy FAQ Section */}
       <section className="bg-[#040f2e] py-16 text-white md:py-24">
-        <ScrollReveal className="container-clinic grid gap-10 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-5">
+        <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:gap-16">
+          <ScrollReveal className="lg:col-span-5">
             <p className="eyebrow-dot text-white/75">FAQ</p>
             <h2 className="mt-3 text-3xl font-normal leading-[1.06] tracking-[-0.03em] sm:text-5xl">
               Часті
@@ -425,12 +440,12 @@ export default async function HomePage() {
                 Запитати команду
               </PillLink>
             </div>
-          </div>
+          </ScrollReveal>
 
-          <div className="lg:col-span-7">
+          <ScrollReveal delay={60} className="lg:col-span-7">
             <FaqAccordion items={HOME_FAQS_UK} variant="dark" defaultOpenIndex={-1} />
-          </div>
-        </ScrollReveal>
+          </ScrollReveal>
+        </div>
       </section>
     </PublicChrome>
   );

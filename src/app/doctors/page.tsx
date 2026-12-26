@@ -49,17 +49,17 @@ export default async function DoctorsPage({
         <div className="container-clinic relative flex min-h-[380px] flex-col justify-end pb-9 pt-20 sm:min-h-[490px] sm:pb-16 sm:pt-24 lg:min-h-[560px] lg:pb-20">
           <div className="flex flex-col gap-4 sm:gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
+              <span className="animate-hero-up inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
                 Наша команда
               </span>
-              <h1 className="mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
+              <h1 className="animate-hero-up-delay-1 mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
                 Досвідчені фахівці,
                 <br />
                 індивідуальна турбота.
               </h1>
             </div>
 
-            <p className="max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
+            <p className="animate-hero-up-delay-2 max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
               Кваліфіковані лікарі та спеціалісти медичного центру VenOM у
               Дрогобичі.
             </p>
@@ -69,9 +69,9 @@ export default async function DoctorsPage({
 
       {/* S2: Team Directory */}
       <section className="bg-white pb-16 pt-12 sm:pt-16 md:pb-24 md:pt-20">
-        <div className="container-clinic">
+        <ScrollReveal className="container-clinic">
           <TeamGridClient doctors={doctors} locale="uk" initialSpecialty={specialty} />
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* Bottom blue CTA card */}

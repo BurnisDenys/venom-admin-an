@@ -6,6 +6,7 @@ import { CertificateGallery } from "@/components/doctors/CertificateLightbox";
 import { DoctorCard } from "@/components/doctors/DoctorCard";
 import { CtaBanner } from "@/components/sections/CtaBanner";
 import { PillLink } from "@/components/ui/PillButton";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { getRepository } from "@/lib/db";
 import { resolveSiteMedia } from "@/lib/site-media";
 import { formatExperienceUk, getInitials } from "@/lib/utils";
@@ -170,7 +171,7 @@ export default async function DoctorProfilePage({ params }: Props) {
         id="certificates"
         className="border-t border-border-subtle bg-surface-subtle py-16 md:py-20"
       >
-        <div className="container-clinic">
+        <ScrollReveal className="container-clinic">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="eyebrow-dot text-brand">Кваліфікація</p>
@@ -191,37 +192,41 @@ export default async function DoctorProfilePage({ params }: Props) {
               locale="uk"
             />
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* More Specialists */}
       {otherDoctors.length > 0 ? (
         <section className="py-16 md:py-20">
-          <div className="container-clinic">
+          <ScrollReveal className="container-clinic">
             <h2 className="text-2xl font-normal tracking-[-0.03em] text-ink sm:text-3xl">
               Інші спеціалісти команди.
             </h2>
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
               {otherDoctors.map((other, idx) => (
-                <DoctorCard key={other.id} doctor={other} locale="uk" toneIndex={idx} />
+                <ScrollReveal key={other.id} delay={idx * 75}>
+                  <DoctorCard doctor={other} locale="uk" toneIndex={idx} />
+                </ScrollReveal>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         </section>
       ) : null}
 
-      <CtaBanner
-        eyebrow="Запис на візит"
-        title="Запишіться до потрібного спеціаліста."
-        description="Точна діагностика та турботлива команда ВенОм у Дрогобичі."
-        primaryHref="/contact"
-        primaryLabel="Записатись на прийом"
-        secondaryHref="/contact"
-        secondaryLabel="Контакти"
-        imageUrl={siteMedia.doctorProfileCta}
-        imageAlt="Кабінет ультразвукової діагностики медичного центру ВенОм"
-        imageClassName="object-center"
-      />
+      <ScrollReveal>
+        <CtaBanner
+          eyebrow="Запис на візит"
+          title="Запишіться до потрібного спеціаліста."
+          description="Точна діагностика та турботлива команда ВенОм у Дрогобичі."
+          primaryHref="/contact"
+          primaryLabel="Записатись на прийом"
+          secondaryHref="/contact"
+          secondaryLabel="Контакти"
+          imageUrl={siteMedia.doctorProfileCta}
+          imageAlt="Кабінет ультразвукової діагностики медичного центру ВенОм"
+          imageClassName="object-center"
+        />
+      </ScrollReveal>
     </PublicChrome>
   );
 }

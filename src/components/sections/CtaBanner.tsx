@@ -51,7 +51,7 @@ export function CtaBanner({
                   variant="ghost-light"
                   size="lg"
                   dot={false}
-                  className="w-full border-white/30 bg-white/15 [@media(hover:hover)]:hover:bg-white/25 sm:w-auto"
+                  className="w-full border-white/30 bg-white/15 hover:bg-white/25 sm:w-auto"
                 >
                   {secondaryLabel}
                 </PillLink>

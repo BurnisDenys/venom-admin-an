@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Clock, ExternalLink, Mail, MapPin, Phone } from "lucide-react";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { ContactForm } from "@/components/forms/ContactForm";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { getRepository } from "@/lib/db";
 import { resolveSiteMedia } from "@/lib/site-media";
 import { CLINIC_UK } from "@/lib/home-uk";
@@ -37,17 +38,17 @@ export default async function ContactPage() {
         <div className="container-clinic relative flex min-h-[380px] flex-col justify-end pb-9 pt-20 sm:min-h-[490px] sm:pb-16 sm:pt-24 lg:min-h-[560px] lg:pb-20">
           <div className="flex flex-col gap-4 sm:gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
+              <span className="animate-hero-up inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
                 Контакти
               </span>
-              <h1 className="mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
+              <h1 className="animate-hero-up-delay-1 mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
                 Ми поруч,
                 <br />
                 щоб допомогти.
               </h1>
             </div>
 
-            <p className="max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
+            <p className="animate-hero-up-delay-2 max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
               Маєте запитання або потребуєте допомоги із записом? Зверніться до нашої команди у
               Дрогобичі.
             </p>
@@ -58,7 +59,8 @@ export default async function ContactPage() {
       {/* Slide 2: 4 Contact Info Cards matching screenshot */}
       <section className="bg-white pb-8 pt-10 sm:pb-10 sm:pt-14 md:pb-14 md:pt-20">
         <div className="container-clinic grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          <div className="flex flex-col rounded-[22px] border border-border-subtle/80 bg-white p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:rounded-[24px] sm:p-7">
+          <ScrollReveal delay={0} className="h-full">
+          <div className="flex h-full flex-col rounded-[22px] border border-border-subtle/80 bg-white p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:rounded-[24px] sm:p-7">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#edf4ff] text-brand sm:h-11 sm:w-11">
               <MapPin className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
@@ -70,8 +72,10 @@ export default async function ContactPage() {
             </p>
             <p className="mt-2 text-xs text-ink-muted">{CLINIC_UK.region}, Україна</p>
           </div>
+          </ScrollReveal>
 
-          <div className="flex flex-col rounded-[22px] border border-border-subtle/80 bg-white p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:rounded-[24px] sm:p-7">
+          <ScrollReveal delay={60} className="h-full">
+          <div className="flex h-full flex-col rounded-[22px] border border-border-subtle/80 bg-white p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:rounded-[24px] sm:p-7">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#edf4ff] text-brand sm:h-11 sm:w-11">
               <Phone className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
@@ -86,8 +90,10 @@ export default async function ContactPage() {
             </a>
             <p className="mt-2 text-xs text-ink-muted">Пн–Пт 09:00–17:30 · Сб 09:00–14:00</p>
           </div>
+          </ScrollReveal>
 
-          <div className="flex flex-col rounded-[22px] border border-border-subtle/80 bg-white p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:rounded-[24px] sm:p-7">
+          <ScrollReveal delay={120} className="h-full">
+          <div className="flex h-full flex-col rounded-[22px] border border-border-subtle/80 bg-white p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:rounded-[24px] sm:p-7">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#edf4ff] text-brand sm:h-11 sm:w-11">
               <Mail className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
@@ -102,8 +108,10 @@ export default async function ContactPage() {
             </a>
             <p className="mt-2 text-xs text-ink-muted">Відповідаємо впродовж робочого дня.</p>
           </div>
+          </ScrollReveal>
 
-          <div className="flex flex-col rounded-[22px] border border-border-subtle/80 bg-white p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:rounded-[24px] sm:p-7">
+          <ScrollReveal delay={180} className="h-full">
+          <div className="flex h-full flex-col rounded-[22px] border border-border-subtle/80 bg-white p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:rounded-[24px] sm:p-7">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#edf4ff] text-brand sm:h-11 sm:w-11">
               <Clock className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
@@ -115,17 +123,18 @@ export default async function ContactPage() {
             </p>
             <p className="mt-2 text-xs text-ink-muted">Сб: 09:00 – 14:00 · Нд: вихідний</p>
           </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Slide 3: Contact Form + Map matching screenshot */}
       <section className="bg-white pb-16 pt-6 sm:pb-20 md:pb-28 md:pt-10">
         <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-          <div className="lg:col-span-6">
+          <ScrollReveal className="lg:col-span-6">
             <ContactForm />
-          </div>
+          </ScrollReveal>
 
-          <div className="lg:col-span-6 lg:pt-2">
+          <ScrollReveal delay={80} className="lg:col-span-6 lg:pt-2">
             <p className="eyebrow-dot text-brand">Наша локація</p>
             <h2 className="mt-3 text-[1.9rem] font-normal leading-[1.1] tracking-[-0.035em] text-ink sm:text-[2.9rem]">
               Знайдіть нас у Дрогобичі.
@@ -155,7 +164,7 @@ export default async function ContactPage() {
                 </a>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
     </PublicChrome>

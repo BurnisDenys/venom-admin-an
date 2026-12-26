@@ -7,8 +7,9 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   experimental: {
+    optimizePackageImports: ["lucide-react"],
     staleTimes: {
-      dynamic: 0,
+      dynamic: 30,
       static: 180,
     },
     serverActions: {
@@ -23,6 +24,15 @@ const nextConfig: NextConfig = {
           {
             key: "Cache-Control",
             value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/uploads/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
           },
         ],
       },

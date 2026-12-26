@@ -52,17 +52,17 @@ export default async function ServicesPage() {
         <div className="container-clinic relative flex min-h-[380px] flex-col justify-end pb-9 pt-20 sm:min-h-[490px] sm:pb-16 sm:pt-24 lg:min-h-[560px] lg:pb-20">
           <div className="flex flex-col gap-4 sm:gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
+              <span className="animate-hero-up inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
                 Наші послуги
               </span>
-              <h1 className="mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
+              <h1 className="animate-hero-up-delay-1 mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
                 Діагностика серця,
                 <br />
                 судин та УЗД.
               </h1>
             </div>
 
-            <p className="max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
+            <p className="animate-hero-up-delay-2 max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
               УЗД судин, кардіологія та ультразвукові обстеження з консультацією одразу після
               сканування.
             </p>
@@ -104,7 +104,7 @@ export default async function ServicesPage() {
       {/* S3: In Detail (Full categorized list + 4-step standard) */}
       <section className="border-t border-border-subtle bg-surface-subtle py-16 md:py-20">
         <div className="container-clinic">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <ScrollReveal className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="eyebrow-dot text-brand">Детальніше</p>
               <h2 className="mt-3 text-3xl font-normal tracking-[-0.035em] text-ink sm:text-4xl">
@@ -121,32 +121,33 @@ export default async function ServicesPage() {
                 </span>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
 
           <div className="mt-12 space-y-12">
             {localizedCategories.map((category) => {
               const groupServices = localizedServices.filter((s) => s.category === category.slug);
               return (
                 <div key={category.slug} id={category.slug} className="scroll-mt-24">
-                  <div className="mb-5 flex flex-wrap items-end justify-between gap-2 border-b border-border-subtle pb-4">
+                  <ScrollReveal className="mb-5 flex flex-wrap items-end justify-between gap-2 border-b border-border-subtle pb-4">
                     <div>
                       <h3 className="text-2xl font-medium tracking-tight text-ink">
                         {category.title}
                       </h3>
                       <p className="mt-1 text-sm text-ink-muted">{category.summary}</p>
                     </div>
-                  </div>
+                  </ScrollReveal>
 
                   <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {groupServices.map((service) => {
+                    {groupServices.map((service, index) => {
                       const detail = getServiceDetailUk(service);
                       return (
-                        <ServiceCard
-                          key={service.id}
-                          service={service}
-                          categoryLabel={category.shortTitle}
-                          imageUrl={detail.heroImage}
-                        />
+                        <ScrollReveal key={service.id} delay={(index % 3) * 65}>
+                          <ServiceCard
+                            service={service}
+                            categoryLabel={category.shortTitle}
+                            imageUrl={detail.heroImage}
+                          />
+                        </ScrollReveal>
                       );
                     })}
                   </div>

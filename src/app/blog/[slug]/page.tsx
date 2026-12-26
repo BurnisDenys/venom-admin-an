@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { BlogCard } from "@/components/blog/BlogListClient";
 import { CtaBanner } from "@/components/sections/CtaBanner";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { formatBlogDateUk } from "@/lib/blog-data";
 import { getRepository } from "@/lib/db";
 import { resolveSiteMedia } from "@/lib/site-media";
@@ -129,32 +130,36 @@ export default async function BlogArticlePage({ params }: Props) {
 
       {recommended.length > 0 ? (
         <section className="border-t border-border-subtle/70 bg-white py-16 md:py-20">
-          <div className="container-clinic">
+          <ScrollReveal className="container-clinic">
             <p className="eyebrow-dot text-brand">Рекомендації</p>
             <h2 className="mt-2.5 text-3xl font-normal tracking-[-0.03em] text-ink sm:text-4xl">
               Схожі статті для вас.
             </h2>
 
             <div className="mt-9 grid gap-x-7 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
-              {recommended.map((item) => (
-                <BlogCard key={item.id || item.slug} post={item} />
+              {recommended.map((item, idx) => (
+                <ScrollReveal key={item.id || item.slug} delay={idx * 75}>
+                  <BlogCard post={item} />
+                </ScrollReveal>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         </section>
       ) : null}
 
-      <CtaBanner
-        eyebrow="Запис на візит"
-        title="Заплануйте діагностичний візит."
-        description="Консультація спеціаліста одразу після обстеження у медичному центрі ВенОм у Дрогобичі."
-        primaryLabel="Запис на консультацію"
-        primaryHref="/contact"
-        secondaryLabel="Зв'язатися з нами"
-        secondaryHref="/contact"
-        imageUrl={siteMedia.blogPostCta}
-        imageAlt="Консультація лікаря медичного центру ВенОм"
-      />
+      <ScrollReveal>
+        <CtaBanner
+          eyebrow="Запис на візит"
+          title="Заплануйте діагностичний візит."
+          description="Консультація спеціаліста одразу після обстеження у медичному центрі ВенОм у Дрогобичі."
+          primaryLabel="Запис на консультацію"
+          primaryHref="/contact"
+          secondaryLabel="Зв'язатися з нами"
+          secondaryHref="/contact"
+          imageUrl={siteMedia.blogPostCta}
+          imageAlt="Консультація лікаря медичного центру ВенОм"
+        />
+      </ScrollReveal>
     </PublicChrome>
   );
 }

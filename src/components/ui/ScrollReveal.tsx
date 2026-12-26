@@ -3,18 +3,63 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+export type ScrollRevealVariant = "up" | "down" | "left" | "right" | "scale" | "fade";
+
 type ScrollRevealProps = {
   children: ReactNode;
   className?: string;
   /** Delay in milliseconds for gentle stagger effects */
   delay?: number;
-  /** Slight vertical entrance offset in px */
+  /** Slight vertical entrance offset in px (alias for distance on up/down) */
   y?: number;
+  /** Entrance offset in px for directional variants */
+  distance?: number;
+  /** Animation duration in milliseconds */
+  duration?: number;
+  /** Subtle motion style */
+  variant?: ScrollRevealVariant;
+  /** Include a gentle scale settle (0.98 -> 1) on directional reveals */
+  subtleScale?: boolean;
 };
 
-export function ScrollReveal({ children, className, delay = 0, y = 18 }: ScrollRevealProps) {
+function getHiddenTransform(
+  variant: ScrollRevealVariant,
+  distance: number,
+  subtleScale: boolean
+): string {
+  const scalePart = subtleScale && variant !== "fade" ? " scale(0.975)" : "";
+  switch (variant) {
+    case "down":
+      return `translate3d(0, -${distance}px, 0)${scalePart}`;
+    case "left":
+      return `translate3d(${distance}px, 0, 0)${scalePart}`;
+    case "right":
+      return `translate3d(-${distance}px, 0, 0)${scalePart}`;
+    case "scale":
+      return "translate3d(0, 14px, 0) scale(0.95)";
+    case "fade":
+      return "translate3d(0, 0, 0)";
+    case "up":
+    default:
+      return `translate3d(0, ${distance}px, 0)${scalePart}`;
+  }
+}
+
+export function ScrollReveal({
+  children,
+  className,
+  delay = 0,
+  y = 40,
+  distance,
+  duration = 550,
+  variant = "up",
+  subtleScale = false,
+}: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"idle" | "hidden" | "visible">("idle");
+  const [animating, setAnimating] = useState(false);
+
+  const offset = distance ?? y;
 
   useEffect(() => {
     const el = ref.current;
@@ -30,32 +75,47 @@ export function ScrollReveal({ children, className, delay = 0, y = 18 }: ScrollR
     }
 
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.94) {
+    const isAlreadyInView = rect.top < window.innerHeight * 0.94 && rect.bottom > 0;
+    if (isAlreadyInView) {
       setState("visible");
       return;
     }
 
     setState("hidden");
+    setAnimating(true);
 
+    const isTall = rect.height > window.innerHeight * 0.7;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setState("visible");
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                setState("visible");
+              });
+            });
             observer.unobserve(entry.target);
             break;
           }
         }
       },
       {
-        threshold: 0.08,
-        rootMargin: "0px 0px -36px 0px",
+        threshold: isTall ? 0.04 : 0.15,
+        rootMargin: "0px 0px -24px 0px",
       }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (state !== "visible" || !animating) return;
+    const timeout = window.setTimeout(() => {
+      setAnimating(false);
+    }, duration + delay + 80);
+    return () => window.clearTimeout(timeout);
+  }, [state, animating, duration, delay]);
 
   const isHidden = state === "hidden";
 
@@ -64,13 +124,18 @@ export function ScrollReveal({ children, className, delay = 0, y = 18 }: ScrollR
       ref={ref}
       style={{
         transform: isHidden
-          ? `translate3d(0, ${y}px, 0)`
-          : "translate3d(0, 0, 0)",
+          ? getHiddenTransform(variant, offset, subtleScale)
+          : subtleScale
+            ? "translate3d(0, 0, 0) scale(1)"
+            : "translate3d(0, 0, 0)",
+        transitionDuration: `${duration}ms`,
         transitionDelay: state === "visible" && delay > 0 ? `${delay}ms` : "0ms",
+        transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
       }}
       className={cn(
-        "transition-[opacity,transform] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:transition-none",
-        isHidden ? "opacity-0 will-change-[opacity,transform]" : "opacity-100",
+        "transition-[opacity,transform] motion-reduce:transform-none motion-reduce:transition-none",
+        animating && "will-change-[opacity,transform]",
+        isHidden ? "opacity-0" : "opacity-100",
         className
       )}
     >

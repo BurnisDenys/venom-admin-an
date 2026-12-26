@@ -26,7 +26,7 @@ export const CLINIC_INFO: ClinicInfo = {
   email: "venomclinic@gmail.com",
   sourceWebsite: "https://www.venomclinic.com/",
   rating: 4.8,
-  reviewCount: 143,
+  reviewCount: 283,
   workingHours: [
     { days: "Monday – Friday", hours: "09:00 – 17:30" },
     { days: "Saturday", hours: "09:00 – 14:00", note: "Confirm exact closing time before launch" },
@@ -36,7 +36,7 @@ export const CLINIC_INFO: ClinicInfo = {
     "Accurate diagnostics with immediate post-scan consultation",
     "Modern ultrasound & cardiac equipment",
     "Calm, low-wait environment",
-    "4.8★ rating across 143+ reviews",
+    "4.8★ rating across 283+ reviews",
   ],
 };
 

@@ -408,7 +408,7 @@ export function TestimonialsSlider({
                     >
                       <span
                         className={cn(
-                          "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-2 ring-white transition-transform duration-200 [@media(hover:hover)]:group-hover:scale-105",
+                          "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-2 ring-white transition-transform duration-200 group-hover:scale-105",
                           review.avatarBg,
                           review.avatarText
                         )}
@@ -416,8 +416,8 @@ export function TestimonialsSlider({
                         {getInitials(review.authorName)}
                       </span>
                       <div className="min-w-0">
-                        <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-ink transition-colors [@media(hover:hover)]:group-hover:text-brand">
-                          <span className="truncate underline-offset-4 [@media(hover:hover)]:group-hover:underline">
+                        <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-ink transition-colors group-hover:text-brand">
+                          <span className="truncate underline-offset-4 group-hover:underline">
                             {review.authorName}
                           </span>
                           <BadgeCheck

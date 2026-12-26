@@ -35,7 +35,7 @@ export function DoctorCard({
   return (
     <Link
       href={`/doctors/${doctor.slug}`}
-      className="group block focus-visible:outline-none"
+      className="group block transition-transform duration-150 active:scale-[0.985] focus-visible:outline-none"
     >
       <div
         className={cn(
