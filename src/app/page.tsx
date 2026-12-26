@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Star } from "lucide-react";
+import { Check, MoreHorizontal, Star } from "lucide-react";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { DoctorCard } from "@/components/doctors/DoctorCard";
 import { BookingForm } from "@/components/forms/BookingForm";
@@ -135,21 +135,9 @@ export default async function HomePage() {
             </p>
 
             <div className="animate-hero-up-delay-3 mt-5 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-              <Link
-                href="#booking"
-                className="group inline-flex h-12 w-full cursor-pointer items-center justify-center gap-3.5 rounded-full bg-white pl-6 pr-2 text-[0.9375rem] font-medium text-ink shadow-sm whitespace-nowrap transition-[color,background-color,transform] duration-200 hover:bg-[#f2f4f7] active:scale-[0.97] sm:w-auto"
-              >
-                <span>Записатись на прийом</span>
-                <span
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-colors duration-300 group-hover:bg-brand"
-                  aria-hidden="true"
-                >
-                  <span className="relative flex h-4 w-4 items-center justify-center overflow-hidden">
-                    <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[150%]" />
-                    <ArrowRight className="absolute h-4 w-4 -translate-x-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0" />
-                  </span>
-                </span>
-              </Link>
+              <PillLink href="#booking" variant="light" arrow className="w-full sm:w-auto">
+                Записатись на прийом
+              </PillLink>
               <PillLink
                 href="#services"
                 variant="ghost-light"
@@ -239,10 +227,13 @@ export default async function HomePage() {
                   {avatar.initials}
                 </span>
               ))}
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#f1f5f9] text-ink-secondary ring-4 ring-white shadow-xs sm:h-14 sm:w-14">
+                <MoreHorizontal className="h-5 w-5" />
+              </span>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <div className="flex items-center gap-0.5" aria-label="Рейтинг 4.8 з 5">
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <div className="flex items-center gap-0.5" aria-label={`Рейтинг ${clinic.rating} з 5`}>
                 {Array.from({ length: 5 }).map((_, idx) => (
                   <Star
                     key={idx}
@@ -251,8 +242,8 @@ export default async function HomePage() {
                   />
                 ))}
               </div>
-              <span className="text-xs font-medium text-ink sm:text-sm">
-                {clinic.rating}/5 · {clinic.reviewCount}+ відгуків пацієнтів
+              <span className="text-xs font-semibold text-ink tabular-nums sm:text-sm">
+                {clinic.rating}/5
               </span>
             </div>
 
@@ -266,24 +257,12 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-              <PillLink href="/doctors" variant="dark" size="lg" className="w-full sm:w-auto">
+              <PillLink href="/doctors" variant="dark" size="lg" arrow className="w-full sm:w-auto">
                 Наша команда
               </PillLink>
-              <Link
-                href="#reviews"
-                className="group inline-flex h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-border-subtle bg-white px-5 text-[0.9rem] font-medium text-ink shadow-[0_1px_2px_rgba(11,12,15,0.04)] transition-[color,background-color,border-color,box-shadow,transform] duration-200 hover:border-brand/35 hover:bg-brand-soft/45 hover:text-brand active:scale-[0.97] sm:h-auto sm:w-auto sm:py-3.5 sm:pl-6 sm:pr-5 sm:text-[0.95rem]"
-              >
-                <span>Читати відгуки</span>
-                <span
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink transition-colors duration-300 group-hover:bg-brand group-hover:text-white"
-                  aria-hidden="true"
-                >
-                  <span className="relative flex h-3.5 w-3.5 items-center justify-center overflow-hidden">
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[150%]" />
-                    <ArrowRight className="absolute h-3.5 w-3.5 -translate-x-[150%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0" />
-                  </span>
-                </span>
-              </Link>
+              <PillLink href="#reviews" variant="outline" size="lg" className="h-12 w-full px-6 text-[0.9375rem] sm:w-auto">
+                Читати відгуки
+              </PillLink>
             </div>
           </ScrollReveal>
         </section>
@@ -314,7 +293,7 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="shrink-0">
-              <PillLink href="/doctors" variant="dark" size="lg" className="w-full sm:w-auto">
+              <PillLink href="/doctors" variant="dark" size="lg" arrow className="w-full sm:w-auto">
                 Уся команда
               </PillLink>
             </div>
@@ -447,7 +426,7 @@ export default async function HomePage() {
               Залишилися питання? Наша команда радо допоможе.
             </p>
             <div className="mt-8">
-              <PillLink href="/contact" variant="light" size="lg">
+              <PillLink href="/contact" variant="light" size="lg" arrow>
                 Запитати команду
               </PillLink>
             </div>

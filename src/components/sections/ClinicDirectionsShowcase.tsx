@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { MedicalDirectionIcon } from "@/components/services/MedicalDirectionIcon";
-import { PillLink } from "@/components/ui/PillButton";
 import type { Doctor } from "@/lib/types";
 import { CLINIC_DIRECTIONS } from "@/lib/directions";
 import { cn } from "@/lib/utils";
@@ -41,63 +40,57 @@ export function ClinicDirectionsShowcase({
 
   const [scrollIndex, setScrollIndex] = useState(0);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [parallaxOffset, setParallaxOffset] = useState(0);
+  const [topRadius, setTopRadius] = useState(52);
+  const [isPinned, setIsPinned] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
-  const rowRefs = useRef<Array<HTMLAnchorElement | null>>([]);
 
   const activeIndex = hoveredIndex ?? scrollIndex;
 
-  // Scroll-reactive focus on desktop so the side photo card tracks the reader naturally
+  // Desktop sticky scroll-lock: flatten top radius as section reaches viewport top,
+  // then smoothly step through each direction as the user scrolls.
   useEffect(() => {
     if (!directions.length) return;
     let rafId = 0;
 
-    const updateActiveFromScroll = () => {
+    const updateFromScroll = () => {
       rafId = 0;
-      if (window.innerWidth < 1024) return;
-      const nodes = rowRefs.current;
-      if (!nodes.length) return;
-
-      const anchorY = window.innerHeight * 0.44;
-      let closestIdx = 0;
-      let minDist = Number.POSITIVE_INFINITY;
-
-      for (let i = 0; i < nodes.length; i += 1) {
-        const el = nodes[i];
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        const centerY = rect.top + rect.height / 2;
-        const dist = Math.abs(centerY - anchorY);
-        if (dist < minDist) {
-          minDist = dist;
-          closestIdx = i;
-        }
-      }
-
-      setScrollIndex((prev) => (prev === closestIdx ? prev : closestIdx));
-
-      // Subtle GPU-composited parallax for the section glow & sticky preview image
-      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const sectionEl = sectionRef.current;
-      if (!prefersReduced && sectionEl) {
-        const rect = sectionEl.getBoundingClientRect();
-        const total = rect.height + window.innerHeight;
-        if (total > 0) {
-          const progress = Math.min(1, Math.max(0, (window.innerHeight - rect.top) / total));
-          setParallaxOffset((progress - 0.5) * 32);
-        }
-      } else {
-        setParallaxOffset(0);
+      if (!sectionEl) return;
+
+      if (window.innerWidth < 1024) {
+        setTopRadius(32);
+        setIsPinned(false);
+        return;
       }
+
+      const rect = sectionEl.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+
+      // Smoothly remove top border-radius as the blue sheet glides into the top edge
+      const radiusRatio = Math.min(1, Math.max(0, rect.top / 220));
+      const nextRadius = Math.round(radiusRatio * 52);
+      setTopRadius((prev) => (prev === nextRadius ? prev : nextRadius));
+
+      const nextPinned = rect.top <= 4 && rect.bottom >= vh - 4;
+      setIsPinned((prev) => (prev === nextPinned ? prev : nextPinned));
+
+      const scrollable = Math.max(1, rect.height - vh);
+      const progress = Math.min(1, Math.max(0, -rect.top / scrollable));
+      const nextIndex = Math.min(
+        directions.length - 1,
+        Math.floor(progress * directions.length)
+      );
+
+      setScrollIndex((prev) => (prev === nextIndex ? prev : nextIndex));
     };
 
     const onScroll = () => {
       if (!rafId) {
-        rafId = window.requestAnimationFrame(updateActiveFromScroll);
+        rafId = window.requestAnimationFrame(updateFromScroll);
       }
     };
 
-    updateActiveFromScroll();
+    updateFromScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     return () => {
@@ -116,159 +109,187 @@ export function ClinicDirectionsShowcase({
     <section
       ref={sectionRef}
       id="directions"
-      className="relative overflow-x-clip rounded-t-[2rem] bg-[#256ee8] pb-24 pt-16 text-white shadow-[0_-24px_64px_-20px_rgba(5,22,63,0.28)] sm:rounded-t-[2.75rem] sm:pb-32 sm:pt-20 lg:rounded-t-[3.25rem] lg:pb-36 lg:pt-24"
+      className="relative overflow-x-clip lg:h-[calc(100svh+1500px)]"
     >
-      {/* Subtle atmospheric glow with gentle scroll parallax */}
-      <div
-        aria-hidden="true"
-        style={{ transform: `translate3d(0, ${parallaxOffset * 0.9}px, 0)` }}
-        className="pointer-events-none absolute inset-0 rounded-t-[inherit] bg-[radial-gradient(ellipse_75%_55%_at_88%_12%,rgba(255,255,255,0.18),transparent_60%)] will-change-transform"
-      />
       {/* Preserve #services anchor target */}
       <span id="services" className="sr-only" aria-hidden="true" />
 
-      <div className="container-clinic relative">
-        {/* Section Header */}
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-xl">
-            <h2 className="text-[1.95rem] font-normal leading-[1.08] tracking-[-0.03em] text-white sm:text-4xl lg:text-[3.1rem]">
+      <div
+        style={{
+          borderTopLeftRadius: `${topRadius}px`,
+          borderTopRightRadius: `${topRadius}px`,
+        }}
+        className={cn(
+          "relative bg-[#256ee8] pb-20 pt-16 text-white shadow-[0_-24px_64px_-20px_rgba(5,22,63,0.28)] transition-[box-shadow] duration-300 sm:pb-24 sm:pt-20 lg:sticky lg:top-0 lg:flex lg:min-h-[100svh] lg:flex-col lg:justify-center lg:pb-8 lg:pt-[86px]",
+          isPinned && "lg:shadow-none"
+        )}
+      >
+        {/* Subtle atmospheric glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-t-[inherit] bg-[radial-gradient(ellipse_75%_55%_at_88%_12%,rgba(255,255,255,0.16),transparent_60%)]"
+        />
+
+        <div className="container-clinic relative">
+          {/* Section Header */}
+          <div className="max-w-2xl">
+            <h2 className="text-[1.95rem] font-normal leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.45rem]">
               Напрямки клініки.
             </h2>
-            <p className="mt-2.5 max-w-lg text-[0.9rem] leading-relaxed text-white/80 sm:mt-3.5 sm:text-base">
+            <p className="mt-1.5 text-[0.9rem] leading-relaxed text-white/80 lg:text-[0.9375rem]">
               Оберіть потрібний медичний напрямок, щоб переглянути деталі, послуги та спеціалістів.
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-3">
-            <PillLink href="/services" variant="light" size="lg" className="w-full sm:w-auto">
-              Усі послуги та ціни
-            </PillLink>
-          </div>
-        </div>
-
-        {/* Mobile & Tablet: High-contrast clean list */}
-        <div className="mt-7 border-t border-white/30 lg:hidden">
-          {directions.map((dir) => (
-            <Link
-              key={dir.badge}
-              href={`/directions/${dir.slug}`}
-              className="flex items-center justify-between gap-3.5 border-b border-white/30 py-4 transition-colors duration-150 active:bg-white/10 focus-visible:outline-white"
-            >
-              <div className="flex min-w-0 items-center gap-3.5">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/18 text-white ring-1 ring-white/25">
-                  <DirectionIcon slug={dir.slug} className="h-5.5 w-5.5" />
-                </span>
-                <span className="font-display text-[0.95rem] font-semibold uppercase leading-snug tracking-[0.015em] text-white">
-                  {dir.title}
-                </span>
-              </div>
-
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/50 text-white">
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </Link>
-          ))}
-        </div>
-
-        {/* Desktop: Clean Split (Left Directions List + Right Sticky Photo Preview) */}
-        <div className="mt-12 hidden lg:grid lg:grid-cols-12 lg:items-start lg:gap-12">
-          {/* Left Column: Minimal Directions List */}
-          <div className="border-t border-white/20 lg:col-span-7">
-            {directions.map((dir, index) => {
-              const isDesktopActive = index === activeIndex;
-              const directionHref = `/directions/${dir.slug}`;
-
-              return (
-                <Link
-                  key={dir.badge}
-                  ref={(el) => {
-                    rowRefs.current[index] = el;
-                  }}
-                  href={directionHref}
-                  onMouseEnter={() => setHoveredIndex(index)}
-                  onMouseLeave={() => setHoveredIndex(null)}
-                  onFocus={() => setHoveredIndex(index)}
-                  onBlur={() => setHoveredIndex(null)}
-                  className="group flex items-center justify-between gap-4 border-b border-white/20 py-4.5 transition-colors duration-200 focus-visible:outline-white"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-4">
-                    <span
-                      className={cn(
-                        "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors duration-200",
-                        isDesktopActive
-                          ? "bg-white text-brand shadow-sm"
-                          : "bg-white/12 text-white/85 group-hover:bg-white/20 group-hover:text-white"
-                      )}
-                    >
-                      <DirectionIcon slug={dir.slug} className="h-5 w-5" />
-                    </span>
-
-                    <span
-                      className={cn(
-                        "font-display text-[1.15rem] font-medium tracking-[-0.01em] transition-colors duration-200",
-                        isDesktopActive ? "text-white" : "text-white/75 group-hover:text-white"
-                      )}
-                    >
-                      {dir.title}
-                    </span>
-                  </div>
-
-                  <span
-                    className={cn(
-                      "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
-                      isDesktopActive
-                        ? "border-white bg-white text-brand shadow-sm"
-                        : "border-white/25 bg-transparent text-white/80 group-hover:border-white/60 group-hover:bg-white/15 group-hover:text-white"
-                    )}
-                  >
-                    {isDesktopActive ? (
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    )}
+          {/* Mobile & Tablet: Lightweight high-contrast list */}
+          <div className="mt-7 border-t border-white/25 lg:hidden">
+            {directions.map((dir) => (
+              <Link
+                key={dir.badge}
+                href={`/directions/${dir.slug}`}
+                className="flex items-center justify-between gap-3.5 border-b border-white/25 py-4 transition-colors duration-150 active:bg-white/10 focus-visible:outline-white"
+              >
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/18 text-white ring-1 ring-white/25">
+                    <DirectionIcon slug={dir.slug} className="h-5 w-5" />
                   </span>
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Right Column: Sticky Side Photo & Direction Preview Card */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24">
-            <Link
-              href={activeDirectionHref}
-              className="group/card block overflow-hidden rounded-[1.75rem] bg-white/10 p-4 backdrop-blur-md shadow-[0_24px_60px_-20px_rgba(5,22,63,0.42)] transition-colors duration-300 hover:bg-white/[0.14] focus-visible:outline-white"
-            >
-              <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-[#05163f]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  key={active.nicheImage}
-                  src={active.nicheImage}
-                  alt={active.title}
-                  loading="lazy"
-                  decoding="async"
-                  style={{
-                    transform: `translate3d(0, ${parallaxOffset * 0.55}px, 0) scale(1.06)`,
-                  }}
-                  className="h-full w-full object-cover object-center will-change-transform"
-                />
-              </div>
-
-              <div className="mt-4 px-1 pb-1">
-                <h3 className="text-xl font-medium tracking-[-0.02em] text-white">
-                  {active.title}
-                </h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-white/80">
-                  {active.description}
-                </p>
-
-                <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-3.5">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white">
-                    <span>Переглянути напрямок</span>
-                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover/card:translate-x-1" aria-hidden="true" />
+                  <span className="font-display text-[0.95rem] font-semibold uppercase leading-snug tracking-[0.015em] text-white">
+                    {dir.title}
                   </span>
                 </div>
-              </div>
-            </Link>
+
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/50 text-white">
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          {/* Desktop: Smooth Pinned Split (Left Scroll-Driven List + Right Crossfade Preview) */}
+          <div className="mt-5 hidden lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
+            {/* Left Column: Smooth Interactive Directions List — all 8 fit in viewport */}
+            <div className="border-t border-white/20 lg:col-span-7">
+              {directions.map((dir, index) => {
+                const isDesktopActive = index === activeIndex;
+                const directionHref = `/directions/${dir.slug}`;
+
+                return (
+                  <Link
+                    key={dir.badge}
+                    href={directionHref}
+                    onMouseEnter={() => setHoveredIndex(index)}
+                    onMouseLeave={() => setHoveredIndex(null)}
+                    onFocus={() => setHoveredIndex(index)}
+                    onBlur={() => setHoveredIndex(null)}
+                    className={cn(
+                      "group relative flex items-center justify-between gap-4 border-b border-white/20 px-3 py-2 transition-[background-color,transform] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] focus-visible:outline-white",
+                      isDesktopActive ? "rounded-xl bg-white/[0.12] border-b-transparent" : "hover:bg-white/[0.06]"
+                    )}
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                      <span
+                        className={cn(
+                          "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform,box-shadow] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                          isDesktopActive
+                            ? "scale-105 bg-white text-brand shadow-md"
+                            : "scale-100 bg-white/12 text-white/85 group-hover:bg-white/20 group-hover:text-white"
+                        )}
+                      >
+                        <DirectionIcon slug={dir.slug} className="h-[18px] w-[18px]" />
+                      </span>
+
+                      <span
+                        className={cn(
+                          "font-display text-[1.05rem] font-medium tracking-[-0.01em] transition-[color,transform] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                          isDesktopActive
+                            ? "translate-x-1 text-white"
+                            : "translate-x-0 text-white/75 group-hover:text-white"
+                        )}
+                      >
+                        {dir.title}
+                      </span>
+                    </div>
+
+                    <span
+                      className={cn(
+                        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,color,transform,box-shadow] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                        isDesktopActive
+                          ? "scale-105 border-white bg-white text-brand shadow-md"
+                          : "scale-100 border-white/25 bg-transparent text-white/80 group-hover:border-white/60 group-hover:bg-white/15 group-hover:text-white"
+                      )}
+                    >
+                      <ArrowRight
+                        className={cn(
+                          "h-3.5 w-3.5 transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                          isDesktopActive ? "rotate-0" : "-rotate-45"
+                        )}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Right Column: Smooth Crossfade Photo & Direction Preview Card */}
+            <div className="lg:col-span-5">
+              <Link
+                href={activeDirectionHref}
+                className="group/card block overflow-hidden rounded-[1.5rem] bg-white/[0.14] p-3.5 shadow-[0_24px_60px_-20px_rgba(5,22,63,0.38)] ring-1 ring-white/15 transition-colors duration-200 hover:bg-white/[0.18] focus-visible:outline-white"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden rounded-[1rem] bg-[#05163f]">
+                  {directions.map((dir, index) => {
+                    const isVisible = index === activeIndex;
+                    return (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={dir.slug}
+                        src={dir.nicheImage}
+                        alt={dir.title}
+                        loading={index === 0 ? "eager" : "lazy"}
+                        decoding="async"
+                        className={cn(
+                          "absolute inset-0 h-full w-full object-cover object-center transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                          isVisible ? "scale-100 opacity-100" : "scale-[1.04] opacity-0"
+                        )}
+                      />
+                    );
+                  })}
+                </div>
+
+                <div className="mt-3.5 px-1 pb-0.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-lg font-medium tracking-[-0.02em] text-white transition-opacity duration-300">
+                      {active.title}
+                    </h3>
+                    <div className="flex shrink-0 items-center gap-1" aria-hidden="true">
+                      {directions.map((dir, index) => (
+                        <span
+                          key={dir.slug}
+                          className={cn(
+                            "h-1.5 rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                            index === activeIndex ? "w-5 bg-white" : "w-1.5 bg-white/30"
+                          )}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="mt-1.5 line-clamp-2 text-[0.84rem] leading-relaxed text-white/80">
+                    {active.description}
+                  </p>
+
+                  <div className="mt-3 flex items-center justify-between border-t border-white/15 pt-2.5">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white">
+                      <span>Переглянути напрямок</span>
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -42,7 +42,7 @@ export function CtaBanner({
               {description}
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center">
-              <PillLink href={primaryHref} variant="light" size="lg" className="w-full sm:w-auto">
+              <PillLink href={primaryHref} variant="light" size="lg" arrow className="w-full sm:w-auto">
                 {primaryLabel}
               </PillLink>
               {secondaryLabel && secondaryHref ? (
