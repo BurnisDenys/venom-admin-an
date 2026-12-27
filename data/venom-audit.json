@@ -1,0 +1,177 @@
+[
+  {
+    "id": "d9919cc1-f328-4fa3-af32-06e06f947667",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-lung-us",
+    "details": {
+      "title": "УЗД легень",
+      "priceLabel": "Ціна за запитом"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:19:49.148Z"
+  },
+  {
+    "id": "42e76e83-70a7-4d4c-9d07-6dd1a7297612",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798301988087-4e755109.jpg",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:19:48.088Z"
+  },
+  {
+    "id": "11270e0d-9201-4f96-97a9-a192d62b164d",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-joint-us",
+    "details": {
+      "title": "УЗД суглобів",
+      "priceLabel": "Ціна за запитом"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:19:21.561Z"
+  },
+  {
+    "id": "be923a0b-3e41-4cb2-94b9-a81969bdd2ad",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798301960718-5565e03c.jpg",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:19:20.720Z"
+  },
+  {
+    "id": "388ff770-d8a0-46bb-8a4d-c42001d43470",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-thyroid-us",
+    "details": {
+      "title": "УЗД щитоподібної залози",
+      "priceLabel": "Ціна за запитом"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:18:49.935Z"
+  },
+  {
+    "id": "51064fa2-578e-4ed1-a90b-a93085dbcc8c",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798301928423-28eb394b.jpg",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:18:48.425Z"
+  },
+  {
+    "id": "54ea6cf4-1520-4002-921c-377370100458",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-abdominal-us",
+    "details": {
+      "title": "УЗД черевної порожнини",
+      "priceLabel": "Ціна за запитом"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:17:49.548Z"
+  },
+  {
+    "id": "98c98beb-dce8-44b8-926b-7fca9d63f189",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798301868498-c57ef55d.jpg",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:17:48.500Z"
+  },
+  {
+    "id": "cf6c7ed5-cba3-40a4-9d9c-ab7ee701ce9e",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-holter",
+    "details": {
+      "title": "Холтер-моніторинг",
+      "priceLabel": "Ціна за запитом"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:16:22.628Z"
+  },
+  {
+    "id": "6a79c992-a8a9-402c-b299-95e1806237c5",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798301779646-75afccbd.jpg",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T16:16:19.648Z"
+  },
+  {
+    "id": "41ddb1f9-1ee2-47ee-b1a0-2641b9229f71",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-47ba2e3e",
+    "details": {
+      "status": "contacted"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T15:12:31.314Z"
+  },
+  {
+    "id": "0d8caf8c-551e-48b2-913d-b8b85ab2f217",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "login",
+    "entityType": "auth",
+    "entityId": null,
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T15:12:20.376Z"
+  },
+  {
+    "id": "6b26493a-f29e-4b37-a8fd-10fc8e128152",
+    "userId": null,
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "unknown",
+    "action": "login_failed",
+    "entityType": "auth",
+    "entityId": null,
+    "details": {
+      "reason": "invalid_credentials"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-26T15:12:09.264Z"
+  }
+]

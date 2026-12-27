@@ -108,7 +108,13 @@ export default async function DirectionDetailPage({ params }: Props) {
             </div>
 
             <div className="shrink-0">
-              <PillLink href="#direction-booking" variant="light" size="lg" className="w-full sm:w-auto">
+              <PillLink
+                href="#direction-booking"
+                variant="light"
+                size="lg"
+                arrow
+                className="w-full sm:w-auto"
+              >
                 Записатись на консультацію
               </PillLink>
             </div>
@@ -153,17 +159,16 @@ export default async function DirectionDetailPage({ params }: Props) {
               ))}
             </ul>
 
-            <div className="mt-8 flex flex-wrap gap-3">
-              <PillLink href="#direction-booking" variant="primary" size="lg">
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <PillLink href="#direction-booking" variant="primary" size="lg" arrow>
                 Записатись до фахівця
               </PillLink>
-              <PillLink
-                href={`/doctors?specialty=${encodeURIComponent(direction.badge)}`}
-                variant="outline"
-                size="lg"
+              <Link
+                href="/doctors"
+                className="inline-flex items-center px-2 py-2 text-sm font-medium text-ink-body transition-colors hover:text-brand"
               >
-                Усі лікарі напрямку
-              </PillLink>
+                Усі лікарі
+              </Link>
             </div>
           </div>
         </ScrollReveal>
@@ -171,7 +176,10 @@ export default async function DirectionDetailPage({ params }: Props) {
 
       {/* S3: Фахівці напряму */}
       {directionDoctors.length > 0 ? (
-        <section className="border-t border-border-subtle bg-surface-subtle py-14 sm:py-16 md:py-24">
+        <section
+          id="direction-doctors"
+          className="border-t border-border-subtle bg-surface-subtle py-14 sm:py-16 md:py-24"
+        >
           <ScrollReveal className="container-clinic">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -238,15 +246,32 @@ export default async function DirectionDetailPage({ params }: Props) {
         id="direction-booking"
         className="border-t border-border-subtle bg-surface-subtle py-14 sm:py-16 md:py-24"
       >
-        <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
-          <div className="lg:col-span-5">
+        <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
+          <div className="lg:col-span-5 lg:pt-3">
             <p className="eyebrow-dot text-brand">Онлайн-запис</p>
             <h2 className="mt-3 text-2xl font-normal leading-[1.1] tracking-[-0.03em] text-ink sm:text-4xl">
-              Запис на консультацію — {direction.badge.toLowerCase()}.
+              Запишіться на прийом у зручний час
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-ink-body sm:text-base">
-              Залиште заявку, і адміністратор клініки підбере найзручніший час до потрібного спеціаліста.
+            <p className="mt-4 text-sm leading-relaxed text-ink-body sm:text-base">
+              Напрямок «{direction.badge}». Оберіть потрібну послугу та залиште контакти — адміністратор зателефонує протягом години в робочий час і підбере зручний час візиту.
             </p>
+            <ul className="mt-6 space-y-3">
+              {[
+                "Без передоплати онлайн",
+                "Підтвердження запису телефоном",
+                "Консультація та пояснення одразу після огляду",
+              ].map((item) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-3 text-sm font-medium text-ink"
+                >
+                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                    <Check className="h-3.5 w-3.5 stroke-[2.2]" aria-hidden="true" />
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="lg:col-span-7">

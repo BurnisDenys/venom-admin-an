@@ -89,7 +89,7 @@ export function ServiceSelect({
       {open ? (
         <div
           role="listbox"
-          className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-64 origin-top overflow-y-auto rounded-2xl border border-border-subtle/90 bg-white/98 p-1.5 shadow-[0_24px_56px_-18px_rgba(5,22,63,0.24)] backdrop-blur-md animate-[popIn_240ms_cubic-bezier(0.16,1,0.3,1)] [scrollbar-width:thin]"
+          className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-72 origin-top overflow-y-auto rounded-2xl border border-border-subtle/90 bg-white/98 p-1.5 shadow-[0_24px_56px_-18px_rgba(5,22,63,0.24)] backdrop-blur-md animate-[popIn_240ms_cubic-bezier(0.16,1,0.3,1)] [scrollbar-width:thin]"
         >
           {options.map((option) => {
             const isSelected = option.value === value;

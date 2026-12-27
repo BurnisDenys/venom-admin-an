@@ -26,6 +26,30 @@ function getDayOfWeek(isoDate: string): number | null {
   return date.getDay(); // 0 = Sun, 6 = Sat
 }
 
+const EXTRA_CLINIC_SERVICES_UK: Array<{ value: string; label: string }> = [
+  { value: "extra:therapist-consult", label: "Консультація терапевта" },
+  { value: "extra:neurologist-consult", label: "Консультація невролога" },
+  { value: "extra:endocrinologist-consult", label: "Консультація ендокринолога" },
+  { value: "extra:vascular-surgeon-consult", label: "Консультація судинного хірурга" },
+  { value: "extra:traumatologist-consult", label: "Консультація травматолога-ортопеда" },
+  { value: "extra:urologist-consult", label: "Консультація уролога" },
+  { value: "extra:gynecologist-consult", label: "Консультація гінеколога / онкогінеколога" },
+  { value: "extra:oncologist-consult", label: "Консультація онколога" },
+  { value: "extra:leg-vessels-us", label: "УЗД вен і артерій нижніх кінцівок" },
+  { value: "extra:neck-vessels-us", label: "УЗД судин шиї" },
+  { value: "extra:kidney-bladder-us", label: "УЗД нирок і сечового міхура" },
+  { value: "extra:pelvis-us", label: "УЗД органів малого таза" },
+  { value: "extra:breast-us", label: "УЗД молочних залоз" },
+  { value: "extra:prostate-us", label: "УЗД передміхурової залози" },
+  { value: "extra:lymph-nodes-us", label: "УЗД лімфатичних вузлів" },
+  { value: "extra:soft-tissue-us", label: "УЗД м'яких тканин і м'язів" },
+  { value: "extra:liver-elastography", label: "Еластографія печінки" },
+  { value: "extra:dermatoscopy", label: "Дерматоскопія" },
+  { value: "extra:skin-lesion-removal", label: "Видалення новоутворень шкіри" },
+  { value: "extra:us-guided-blockade", label: "Блокади та ін'єкції під контролем УЗД" },
+  { value: "extra:injections", label: "Внутрішньовенні та внутрішньом'язові ін'єкції" },
+];
+
 type BookingFormProps = {
   services: ServiceItem[];
   doctors: Doctor[];
@@ -61,19 +85,32 @@ export function BookingForm({
 
   const minDate = useMemo(() => getTodayIsoDate(), []);
 
-  const serviceOptions = useMemo(
-    () => [
-      {
-        value: "unsure",
-        label: isUk ? "Не знаю, порадьте" : "Not sure, please advise",
-      },
-      ...services.map((service) => ({
-        value: service.id,
-        label: service.title,
-      })),
-    ],
-    [services, isUk]
-  );
+  const serviceOptions = useMemo(() => {
+    const dbOptions = services.map((service) => ({
+      value: service.id,
+      label: service.title,
+    }));
+
+    if (!isUk) {
+      return [
+        { value: "unsure", label: "Not sure, please advise" },
+        ...dbOptions,
+      ];
+    }
+
+    const existingLabels = new Set(
+      dbOptions.map((item) => item.label.trim().toLowerCase())
+    );
+    const extraOptions = EXTRA_CLINIC_SERVICES_UK.filter(
+      (item) => !existingLabels.has(item.label.trim().toLowerCase())
+    );
+
+    return [
+      { value: "unsure", label: "Не знаю, порадьте" },
+      ...dbOptions,
+      ...extraOptions,
+    ];
+  }, [services, isUk]);
 
   const doctorOptions = useMemo(
     () => [
@@ -188,6 +225,8 @@ export function BookingForm({
         : `Not specified (${timeLabel})`;
 
     const isUnsureService = serviceId === "unsure";
+    const isExtraService = serviceId.startsWith("extra:");
+    const selectedOption = serviceOptions.find((opt) => opt.value === serviceId);
 
     setSubmitting(true);
     try {
@@ -197,14 +236,16 @@ export function BookingForm({
         body: JSON.stringify({
           fullName: fullName.trim(),
           phone: phone.trim(),
-          serviceId: isUnsureService ? undefined : serviceId || undefined,
+          serviceId: isUnsureService || isExtraService ? undefined : serviceId || undefined,
           doctorId: doctorId || undefined,
           preferredDate: formattedPreferredDate,
           subject: isUnsureService
             ? isUk
               ? "Не знаю, порадьте послугу"
               : "Not sure, please advise"
-            : undefined,
+            : isExtraService
+              ? selectedOption?.label
+              : undefined,
           source,
           website,
         }),
