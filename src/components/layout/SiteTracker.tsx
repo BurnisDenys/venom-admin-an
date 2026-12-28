@@ -68,6 +68,34 @@ export function SiteTracker() {
       referrer: document.referrer || undefined,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
     });
+    const sendCurrentDuration = () => {
+      if (!lastPathRef.current) return;
+      const durationSec = Math.round((Date.now() - enteredAtRef.current) / 1000);
+      if (durationSec >= 2) {
+        sendTrack({
+          sessionId,
+          visitorId,
+          eventType: "pageview",
+          path: lastPathRef.current,
+          durationSec,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
+        });
+        enteredAtRef.current = Date.now();
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        sendCurrentDuration();
+      }
+    };
+
+    window.addEventListener("pagehide", sendCurrentDuration);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", sendCurrentDuration);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -101,6 +129,7 @@ export function SiteTracker() {
         eventType: "contact_click",
         path: window.location.pathname,
         label: text || href || "Кнопка зв'язку",
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
       });
     };
 

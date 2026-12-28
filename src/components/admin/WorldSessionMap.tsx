@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { Minus, Plus, RotateCcw } from "lucide-react";
+import { useMemo, useState } from "react";
 
 type MapLocation = {
   city: string;
@@ -48,14 +49,24 @@ function resolveCoords(loc: MapLocation): { lat: number; lng: number } | null {
 
 function projectToSvg(lat: number, lng: number): { x: number; y: number } {
   const x = ((lng + 180) / 360) * 1000;
-  const y = ((90 - lat) / 180) * 460;
+  const y = ((90 - lat) / 180) * 480;
   return {
     x: Math.max(12, Math.min(988, x)),
-    y: Math.max(12, Math.min(448, y)),
+    y: Math.max(12, Math.min(468, y)),
   };
 }
 
-export function WorldSessionMap({ locations }: { locations: MapLocation[] }) {
+export function WorldSessionMap({
+  locations,
+  compact = false,
+  selectedCity = null,
+}: {
+  locations: MapLocation[];
+  compact?: boolean;
+  selectedCity?: string | null;
+}) {
+  const [zoom, setZoom] = useState(1);
+
   const pins = useMemo(() => {
     const maxCount = Math.max(1, ...locations.map((l) => l.count));
     return locations
@@ -63,85 +74,150 @@ export function WorldSessionMap({ locations }: { locations: MapLocation[] }) {
         const coords = resolveCoords(loc);
         if (!coords) return null;
         const { x, y } = projectToSvg(coords.lat, coords.lng);
-        const radius = 4.5 + (loc.count / maxCount) * 5.5;
-        return {
-          ...loc,
-          x,
-          y,
-          radius,
-        };
+        const radius = 4.5 + (loc.count / maxCount) * 7.5;
+        return { ...loc, x, y, radius };
       })
       .filter((p): p is NonNullable<typeof p> => p !== null);
   }, [locations]);
 
+  // Center zoom around Europe/Ukraine (550, 125) when zoomed in
+  const vbWidth = 1000 / zoom;
+  const vbHeight = 480 / zoom;
+  const vbX = Math.max(0, Math.min(1000 - vbWidth, 550 - vbWidth / 2));
+  const vbY = Math.max(0, Math.min(480 - vbHeight, 125 - vbHeight / 2));
+
   return (
-    <div className="relative overflow-hidden rounded-xl border border-[#e8ecf4] bg-[#f8faff] p-2">
+    <div className="relative overflow-hidden rounded-2xl border border-[#e6ebf2] bg-[#f8faff]">
       <svg
-        viewBox="0 0 1000 460"
-        className="h-36 w-full select-none"
+        viewBox={`${vbX} ${vbY} ${vbWidth} ${vbHeight}`}
+        className={compact ? "h-40 w-full select-none" : "h-56 w-full select-none"}
         role="img"
-        aria-label="Карта світу за розташуванням сеансів"
+        aria-label="Детальна карта світу за розташуванням сеансів"
       >
-        {/* Subtle latitude/longitude grid */}
-        <g stroke="#e8eef8" strokeWidth="1" strokeDasharray="3 4">
-          <line x1="0" y1="115" x2="1000" y2="115" />
-          <line x1="0" y1="230" x2="1000" y2="230" />
-          <line x1="0" y1="345" x2="1000" y2="345" />
-          <line x1="250" y1="0" x2="250" y2="460" />
-          <line x1="500" y1="0" x2="500" y2="460" />
-          <line x1="750" y1="0" x2="750" y2="460" />
+        {/* Subtle graticule */}
+        <g stroke="#e9eff8" strokeWidth={0.8 / zoom}>
+          {[96, 192, 288, 384].map((y) => (
+            <line key={y} x1="0" y1={y} x2="1000" y2={y} />
+          ))}
+          {[166, 333, 500, 666, 833].map((x) => (
+            <line key={x} x1={x} y1="0" x2={x} y2="480" />
+          ))}
         </g>
 
-        {/* Simplified world continents (equirectangular projection) */}
-        <g fill="#dde6f5" stroke="#cfdcf0" strokeWidth="1.2" strokeLinejoin="round">
-          {/* North America */}
-          <path d="M95,70 L185,55 L265,68 L305,98 L280,145 L245,175 L220,210 L195,215 L175,185 L140,165 L110,125 Z" />
+        {/* Detailed World Landmasses */}
+        <g
+          fill="#dce3ee"
+          stroke="#ffffff"
+          strokeWidth={0.8 / zoom}
+          strokeLinejoin="round"
+        >
+          {/* Alaska & North America */}
+          <path d="M58,82 L88,72 L115,66 L142,58 L175,54 L210,50 L248,56 L278,66 L304,84 L298,104 L282,118 L294,126 L276,144 L262,158 L244,174 L232,190 L218,205 L204,218 L192,216 L186,204 L172,192 L156,184 L144,172 L134,154 L124,138 L112,124 L94,112 L74,104 L54,96 Z" />
+          {/* Central America & Caribbean */}
+          <path d="M218,205 L234,216 L248,228 L244,234 L228,224 L214,214 Z" />
+          <path d="M248,194 L274,196 L282,204 L256,203 Z" />
           {/* Greenland */}
-          <path d="M335,32 L395,28 L415,58 L375,78 L340,62 Z" />
+          <path d="M324,26 L368,20 L408,26 L422,44 L402,66 L372,78 L348,74 L332,56 Z" />
+          {/* Iceland */}
+          <path d="M428,62 L446,60 L448,70 L430,72 Z" />
           {/* South America */}
-          <path d="M245,235 L305,245 L345,285 L335,345 L300,405 L272,425 L258,365 L242,300 Z" />
-          {/* Europe */}
-          <path d="M465,78 L535,62 L585,78 L595,112 L565,132 L525,136 L485,128 L465,108 Z" />
+          <path d="M246,236 L276,234 L306,246 L336,268 L354,292 L346,324 L332,354 L314,382 L296,408 L280,434 L268,426 L264,394 L256,356 L248,318 L242,276 Z" />
           {/* UK & Ireland */}
-          <path d="M452,88 L465,86 L466,102 L453,104 Z" />
+          <path d="M454,88 L466,84 L470,104 L456,108 Z" />
+          <path d="M444,94 L452,92 L453,104 L445,104 Z" />
+          {/* Iberia & Western Europe */}
+          <path d="M458,124 L484,120 L492,134 L476,142 L458,138 Z" />
+          {/* Central & Eastern Europe + Scandinavia */}
+          <path d="M482,118 L496,102 L512,98 L528,104 L536,118 L548,122 L564,120 L578,126 L584,136 L568,142 L548,142 L534,136 L522,140 L512,134 L498,136 L484,132 Z" />
+          {/* Scandinavia */}
+          <path d="M498,84 L516,64 L542,56 L556,64 L546,84 L532,96 L516,96 L504,92 Z" />
+          {/* Italy & Balkans */}
+          <path d="M514,132 L526,144 L530,154 L522,156 L514,142 Z" />
+          <path d="M534,136 L554,140 L558,154 L544,156 L534,146 Z" />
+          {/* Ukraine & European Russia */}
+          <path d="M548,118 L578,112 L596,120 L592,136 L572,140 L552,134 Z" />
           {/* Africa */}
-          <path d="M468,148 L545,145 L595,178 L615,235 L582,315 L545,365 L515,355 L495,285 L465,225 L455,185 Z" />
-          {/* Asia */}
-          <path d="M585,68 L715,52 L845,65 L915,92 L895,142 L850,185 L795,215 L735,215 L685,195 L635,175 L595,142 Z" />
+          <path d="M462,150 L504,146 L544,152 L578,166 L598,194 L622,216 L608,252 L588,284 L574,324 L552,362 L530,372 L514,344 L506,304 L494,268 L478,242 L458,218 L452,184 Z" />
+          {/* Madagascar */}
+          <path d="M598,308 L610,304 L608,334 L596,336 Z" />
+          {/* Middle East */}
+          <path d="M578,150 L622,154 L636,184 L616,204 L592,196 L578,172 Z" />
+          {/* Northern & Central Asia */}
+          <path d="M578,66 L645,54 L725,48 L805,54 L878,66 L932,82 L916,104 L886,118 L862,134 L828,142 L788,144 L742,148 L694,154 L646,152 L606,144 L584,122 L576,94 Z" />
+          {/* India & South Asia */}
+          <path d="M686,154 L732,158 L746,186 L724,226 L706,222 L692,186 Z" />
+          {/* East & Southeast Asia */}
+          <path d="M746,146 L818,142 L862,148 L868,174 L842,196 L818,216 L792,232 L772,218 L760,188 Z" />
           {/* Japan */}
-          <path d="M878,125 L895,115 L902,138 L885,152 Z" />
-          {/* Indonesia / SE Asia islands */}
-          <path d="M775,242 L835,248 L865,265 L805,268 Z" />
-          {/* Australia */}
-          <path d="M795,295 L875,290 L908,332 L892,378 L835,385 L792,355 Z" />
+          <path d="M882,126 L898,116 L904,136 L888,152 L878,146 Z" />
+          {/* Indonesia / Philippines */}
+          <path d="M776,246 L814,252 L818,262 L774,258 Z" />
+          <path d="M824,254 L868,258 L874,270 L828,266 Z" />
+          <path d="M852,212 L864,210 L868,228 L854,230 Z" />
+          {/* Australia & NZ */}
+          <path d="M792,296 L844,288 L888,302 L906,336 L892,374 L854,384 L816,374 L792,344 Z" />
+          <path d="M928,368 L944,358 L948,376 L932,386 Z" />
         </g>
 
-        {/* Active session location dots */}
-        {pins.map((pin) => (
-          <g key={pin.city}>
-            <circle
-              cx={pin.x}
-              cy={pin.y}
-              r={pin.radius * 2.1}
-              fill="#0b63f6"
-              fillOpacity={0.18}
-            />
-            <circle
-              cx={pin.x}
-              cy={pin.y}
-              r={pin.radius}
-              fill="#0b63f6"
-              stroke="#ffffff"
-              strokeWidth="1.8"
-            >
-              <title>{`${pin.city}: ${pin.count}`}</title>
-            </circle>
-          </g>
-        ))}
+        {/* Glowing Session Pins */}
+        {pins.map((pin) => {
+          const isHighlighted = !selectedCity || selectedCity === pin.city;
+          return (
+            <g key={pin.city} opacity={isHighlighted ? 1 : 0.3}>
+              <circle
+                cx={pin.x}
+                cy={pin.y}
+                r={(pin.radius * (selectedCity === pin.city ? 2.8 : 2.2)) / Math.sqrt(zoom)}
+                fill="#0b63f6"
+                fillOpacity={selectedCity === pin.city ? 0.28 : 0.18}
+              />
+              <circle
+                cx={pin.x}
+                cy={pin.y}
+                r={(pin.radius * (selectedCity === pin.city ? 1.2 : 1)) / Math.sqrt(zoom)}
+                fill="#0b63f6"
+                stroke="#ffffff"
+                strokeWidth={1.8 / zoom}
+              >
+                <title>{`${pin.city}: ${pin.count}`}</title>
+              </circle>
+            </g>
+          );
+        })}
       </svg>
 
+      {/* Zoom Controls (matching Wix Realtime style) */}
+      <div className="absolute bottom-2.5 right-2.5 flex flex-col gap-1 rounded-xl border border-[#e4e7ec] bg-white/95 p-1 shadow-xs backdrop-blur-xs">
+        <button
+          type="button"
+          onClick={() => setZoom((z) => Math.min(3.5, Number((z + 0.6).toFixed(1))))}
+          aria-label="Наблизити карту"
+          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-ink-secondary hover:bg-[#f5f6f8] hover:text-ink"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setZoom((z) => Math.max(1, Number((z - 0.6).toFixed(1))))}
+          aria-label="Віддалити карту"
+          className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-ink-secondary hover:bg-[#f5f6f8] hover:text-ink"
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        {zoom > 1 ? (
+          <button
+            type="button"
+            onClick={() => setZoom(1)}
+            aria-label="Скинути масштаб"
+            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg text-ink-secondary hover:bg-[#f5f6f8] hover:text-ink"
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
+        ) : null}
+      </div>
+
       {pins.length === 0 ? (
-        <p className="pb-1 text-center text-[11px] text-ink-muted">
+        <p className="pb-2 text-center text-[11px] text-ink-muted">
           Точки з&apos;являться після перших реальних сеансів
         </p>
       ) : null}

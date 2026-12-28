@@ -953,7 +953,6 @@ export class JsonClinicRepository implements ClinicRepository {
     const leads = store.leads.filter((l) => l.createdAt.slice(0, 10) >= cutoffIso);
     const statusOrder: LeadStatus[] = ["new", "contacted", "scheduled", "completed", "archived"];
     const sourceOrder: LeadSource[] = [
-      "booking_page",
       "home_form",
       "contact_page",
       "floating_drawer",

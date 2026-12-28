@@ -27,9 +27,9 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AdminSearchHit } from "@/app/api/admin/search/route";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { ADMIN_TOAST_EVENT, type AdminToastPayload } from "@/lib/admin-toast";
+import { ADMIN_TOAST_EVENT, showAdminToast, type AdminToastPayload } from "@/lib/admin-toast";
 import { hasPermission, ROLE_LABELS, type AdminPermission } from "@/lib/rbac";
-import type { AdminRole } from "@/lib/types";
+import type { AdminRole, Lead } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type NavGroup = "Робота з пацієнтами" | "Контент сайту" | "Система та доступ";
@@ -125,6 +125,7 @@ export function AdminShell({
   role,
   totpEnabled: initialTotpEnabled,
   clinicShortName = "ВенОм",
+  initialNewLeads = [],
   navBadges,
   children,
 }: {
@@ -133,6 +134,7 @@ export function AdminShell({
   role: AdminRole;
   totpEnabled: boolean;
   clinicShortName?: string;
+  initialNewLeads?: Lead[];
   navBadges?: AdminNavBadges;
   children: ReactNode;
 }) {
@@ -161,8 +163,128 @@ export function AdminShell({
   // Notifications & Toast state
   const [notifOpen, setNotifOpen] = useState(false);
   const notifBoxRef = useRef<HTMLDivElement>(null);
+  const [liveNewLeads, setLiveNewLeads] = useState<Lead[]>(initialNewLeads);
+  const seenLeadIdsRef = useRef<Set<string>>(new Set(initialNewLeads.map((l) => l.id)));
+  const [desktopNotifPerm, setDesktopNotifPerm] = useState<NotificationPermission | "unsupported">(
+    "default"
+  );
   const [toast, setToast] = useState<AdminToastPayload | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setLiveNewLeads(initialNewLeads);
+    for (const l of initialNewLeads) {
+      seenLeadIdsRef.current.add(l.id);
+    }
+  }, [initialNewLeads]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setDesktopNotifPerm("unsupported");
+      return;
+    }
+    setDesktopNotifPerm(Notification.permission);
+  }, []);
+
+  const requestDesktopNotifications = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    try {
+      const perm = await Notification.requestPermission();
+      setDesktopNotifPerm(perm);
+      if (perm === "granted") {
+        showAdminToast("Сповіщення на ноутбук увімкнено");
+        new Notification(`Сповіщення увімкнено — ${clinicShortName}`, {
+          body: "Ви будете миттєво отримувати сповіщення про нові заявки.",
+        });
+      }
+    } catch {
+      // ignore permission errors
+    }
+  };
+
+  useEffect(() => {
+    if (!hasPermission(role, "leads:read")) return;
+    let active = true;
+
+    const playChime = () => {
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch {
+        // ignore audio errors
+      }
+    };
+
+    const pollNewLeads = async () => {
+      try {
+        const res = await fetch("/api/admin/leads?status=new", { cache: "no-store" });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as { leads?: Lead[] };
+        const fresh = data.leads ?? [];
+        setLiveNewLeads(fresh);
+
+        const newlyArrived = fresh.filter((l) => !seenLeadIdsRef.current.has(l.id));
+        if (newlyArrived.length > 0) {
+          for (const item of newlyArrived) {
+            seenLeadIdsRef.current.add(item.id);
+          }
+          const latest = newlyArrived[0];
+          const timeStr = new Intl.DateTimeFormat("uk-UA", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }).format(new Date(latest.createdAt));
+
+          showAdminToast(`У вас нова заявка: ${latest.fullName} · ${timeStr}`);
+          playChime();
+
+          if (
+            typeof window !== "undefined" &&
+            "Notification" in window &&
+            Notification.permission === "granted"
+          ) {
+            const serviceText = latest.serviceName || latest.subject || "Нове звернення";
+            const phoneText =
+              latest.phone && latest.phone !== "—" ? latest.phone : "Без номера";
+            const notif = new Notification(`У вас нова заявка — ${clinicShortName}`, {
+              body: `${latest.fullName} · ${serviceText}\n${phoneText} · ${timeStr}`,
+              tag: `lead-${latest.id}`,
+            });
+            notif.onclick = () => {
+              window.focus();
+              router.push(`/admin/leads?leadId=${latest.id}`);
+              notif.close();
+            };
+          }
+        }
+      } catch {
+        // ignore polling errors
+      }
+    };
+
+    const timer = window.setInterval(pollNewLeads, 8000);
+    const onFocus = () => void pollNewLeads();
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [role, clinicShortName, router]);
 
   useEffect(() => {
     const onToast = (event: Event) => {
@@ -193,8 +315,8 @@ export function AdminShell({
   }, [notifOpen]);
 
   const visibleNav = ADMIN_NAV.filter((item) => hasPermission(role, item.permission));
-  const totalNotifications =
-    (navBadges?.newLeads ?? 0) + (navBadges?.pendingReviews ?? 0);
+  const newLeadsCount = liveNewLeads.length;
+  const totalNotifications = newLeadsCount + (navBadges?.pendingReviews ?? 0);
 
   const isActive = (href: string, exact: boolean) => {
     if (exact) return pathname === href;
@@ -366,17 +488,17 @@ export function AdminShell({
                   const active = isActive(item.href, item.exact);
 
                   let badgeNode: ReactNode = null;
-                  if (navBadges) {
-                    if (item.href === "/admin/leads" && navBadges.newLeads > 0) {
+                  if (navBadges || newLeadsCount > 0) {
+                    if (item.href === "/admin/leads" && newLeadsCount > 0) {
                       badgeNode = (
                         <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
-                          {navBadges.newLeads}
+                          {newLeadsCount}
                         </span>
                       );
-                    } else if (item.href === "/admin/reviews" && navBadges.pendingReviews > 0) {
+                    } else if (item.href === "/admin/reviews" && (navBadges?.pendingReviews ?? 0) > 0) {
                       badgeNode = (
                         <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-amber-950">
-                          {navBadges.pendingReviews}
+                          {navBadges?.pendingReviews}
                         </span>
                       );
                     }
@@ -537,26 +659,65 @@ export function AdminShell({
               </button>
 
               {notifOpen ? (
-                <div className="absolute right-0 top-11 z-50 w-72 rounded-2xl border border-[#e4e7ec] bg-white p-3 shadow-xl">
+                <div className="absolute right-0 top-11 z-50 w-80 rounded-2xl border border-[#e4e7ec] bg-white p-3 shadow-xl animate-[popIn_180ms_cubic-bezier(0.22,1,0.36,1)]">
                   <div className="flex items-center justify-between border-b border-[#f0f2f5] pb-2">
                     <p className="text-xs font-semibold text-ink">Сповіщення</p>
                     <span className="text-[11px] text-ink-muted">
                       {totalNotifications > 0 ? `${totalNotifications} активних` : "Усе чисто"}
                     </span>
                   </div>
-                  <div className="mt-2 space-y-1.5">
-                    {(navBadges?.newLeads ?? 0) > 0 ? (
-                      <Link
-                        href="/admin/leads?status=new"
-                        onClick={() => setNotifOpen(false)}
-                        className="flex items-center justify-between rounded-xl bg-rose-50/80 px-3 py-2 text-xs font-medium text-rose-900 hover:bg-rose-100/80"
-                      >
-                        <span>Нові заявки пацієнтів</span>
-                        <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                          {navBadges?.newLeads}
+
+                  {/* Desktop / Laptop Notification Toggle */}
+                  {desktopNotifPerm !== "unsupported" ? (
+                    <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#f8fafc] px-3 py-2 text-[11px]">
+                      <span className="font-medium text-ink-secondary">На ноутбук:</span>
+                      {desktopNotifPerm === "granted" ? (
+                        <span className="rounded-full bg-[#ecfdf3] px-2 py-0.5 font-semibold text-[#027a48]">
+                          Увімкнено
                         </span>
-                      </Link>
-                    ) : null}
+                      ) : desktopNotifPerm === "denied" ? (
+                        <span className="text-ink-muted">Заблоковано в браузері</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={requestDesktopNotifications}
+                          className="cursor-pointer rounded-full bg-brand px-2.5 py-0.5 font-semibold text-white transition-colors hover:bg-brand-hover"
+                        >
+                          Увімкнути
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
+
+                  <div className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
+                    {liveNewLeads.map((lead) => {
+                      const timeStr = new Intl.DateTimeFormat("uk-UA", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }).format(new Date(lead.createdAt));
+                      return (
+                        <Link
+                          key={lead.id}
+                          href={`/admin/leads?leadId=${lead.id}`}
+                          onClick={() => setNotifOpen(false)}
+                          className="flex items-start justify-between gap-2 rounded-xl bg-[#f5f9ff] px-3 py-2 text-xs transition-colors hover:bg-[#e8f0fe]"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-ink">
+                              Нова заявка · {lead.fullName}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] text-ink-muted">
+                              {lead.serviceName || lead.subject || "Звернення"} ·{" "}
+                              {lead.phone && lead.phone !== "—" ? lead.phone : "Чат"}
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-brand tabular-nums ring-1 ring-[#e4e7ec]">
+                            {timeStr}
+                          </span>
+                        </Link>
+                      );
+                    })}
+
                     {(navBadges?.pendingReviews ?? 0) > 0 ? (
                       <Link
                         href="/admin/reviews"
@@ -569,6 +730,7 @@ export function AdminShell({
                         </span>
                       </Link>
                     ) : null}
+
                     {totalNotifications === 0 ? (
                       <p className="py-4 text-center text-xs text-ink-muted">
                         Нових сповіщень немає

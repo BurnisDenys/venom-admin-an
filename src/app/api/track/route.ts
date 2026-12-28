@@ -12,8 +12,8 @@ type GeoInfo = {
 const IP_GEO_CACHE = new Map<string, { data: GeoInfo; expiresAt: number }>();
 
 const TIMEZONE_FALLBACK: Record<string, GeoInfo> = {
-  "Europe/Kyiv": { city: "Україна (Київський час)", country: "UA", lat: 49.0, lng: 31.0 },
-  "Europe/Kiev": { city: "Україна (Київський час)", country: "UA", lat: 49.0, lng: 31.0 },
+  "Europe/Kyiv": { city: "Україна", country: "UA", lat: 49.0, lng: 31.0 },
+  "Europe/Kiev": { city: "Україна", country: "UA", lat: 49.0, lng: 31.0 },
   "Europe/Warsaw": { city: "Польща", country: "PL", lat: 52.23, lng: 21.01 },
   "Europe/Berlin": { city: "Німеччина", country: "DE", lat: 52.52, lng: 13.4 },
   "Europe/Prague": { city: "Чехія", country: "CZ", lat: 50.08, lng: 14.43 },
@@ -60,7 +60,8 @@ function extractClientIp(request: Request): string | null {
 }
 
 async function lookupPublicIpGeo(ip: string): Promise<GeoInfo | null> {
-  const cached = IP_GEO_CACHE.get(ip);
+  const cacheKey = ip || "__self__";
+  const cached = IP_GEO_CACHE.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.data;
   }
@@ -68,7 +69,10 @@ async function lookupPublicIpGeo(ip: string): Promise<GeoInfo | null> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 1400);
-    const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, {
+    const endpoint = ip
+      ? `https://ipwho.is/${encodeURIComponent(ip)}`
+      : "https://ipwho.is/";
+    const res = await fetch(endpoint, {
       signal: controller.signal,
       cache: "no-store",
     });
@@ -95,7 +99,8 @@ async function lookupPublicIpGeo(ip: string): Promise<GeoInfo | null> {
       lng: typeof json.longitude === "number" ? json.longitude : undefined,
     };
 
-    IP_GEO_CACHE.set(ip, { data: info, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+    const ttlMs = ip ? 24 * 60 * 60 * 1000 : 10 * 60 * 1000;
+    IP_GEO_CACHE.set(cacheKey, { data: info, expiresAt: Date.now() + ttlMs });
     return info;
   } catch {
     return null;
@@ -142,6 +147,9 @@ async function resolveGeo(request: Request, timezone?: string): Promise<GeoInfo>
   if (clientIp && !isPrivateIp(clientIp)) {
     const lookedUp = await lookupPublicIpGeo(clientIp);
     if (lookedUp) return lookedUp;
+  } else {
+    const selfLookedUp = await lookupPublicIpGeo("");
+    if (selfLookedUp) return selfLookedUp;
   }
 
   if (timezone && TIMEZONE_FALLBACK[timezone]) {
@@ -179,6 +187,10 @@ export async function POST(request: Request) {
       : "pageview";
 
     const host = request.headers.get("host");
+    const ua = request.headers.get("user-agent") ?? "";
+    const device: "mobile" | "desktop" = /mobile|android|iphone|ipad|ipod/i.test(ua)
+      ? "mobile"
+      : "desktop";
     const geo = await resolveGeo(request, body.timezone);
 
     await recordSiteEvent({
@@ -191,6 +203,7 @@ export async function POST(request: Request) {
       country: geo.country?.slice(0, 16),
       lat: geo.lat,
       lng: geo.lng,
+      device,
       label: body.label ? String(body.label).slice(0, 120) : undefined,
       durationSec:
         typeof body.durationSec === "number" && body.durationSec > 0

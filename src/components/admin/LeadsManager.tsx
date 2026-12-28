@@ -17,7 +17,6 @@ import {
   RotateCcw,
   Search,
   Send,
-  SlidersHorizontal,
   Stethoscope,
   UserRound,
   X,
@@ -62,15 +61,6 @@ const SOURCE_LABELS: Record<LeadSource, string> = {
   floating_drawer: "Швидкий чат",
   manual_admin: "Вручну",
 };
-
-type SourceFilterValue = "all" | "chat" | "form" | "manual";
-
-const SOURCE_FILTER_OPTIONS: Array<{ value: SourceFilterValue; label: string }> = [
-  { value: "all", label: "Усі джерела" },
-  { value: "chat", label: "Швидкий чат" },
-  { value: "form", label: "Форма" },
-  { value: "manual", label: "Вручну" },
-];
 
 const STATUS_BADGE_STYLES: Record<LeadStatus, string> = {
   new: "bg-[#e8f0fe] text-[#0b63f6]",
@@ -130,17 +120,6 @@ function getServiceDisplay(lead: Lead): string {
   const subj = lead.subject?.trim();
   if (subj && subj !== "Швидкий чат") return subj;
   return "Не обрано";
-}
-
-function matchesSourceFilter(lead: Lead, filter: SourceFilterValue): boolean {
-  if (filter === "all") return true;
-  if (filter === "chat") return lead.source === "floating_drawer";
-  if (filter === "manual") return lead.source === "manual_admin";
-  return (
-    lead.source === "booking_page" ||
-    lead.source === "home_form" ||
-    lead.source === "contact_page"
-  );
 }
 
 function formatTimeOnly(iso: string): string {
@@ -239,10 +218,7 @@ export function LeadsManager({
   const router = useRouter();
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "all">(initialStatusFilter);
-  const [sourceFilter, setSourceFilter] = useState<SourceFilterValue>("all");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
-  const [filterOpen, setFilterOpen] = useState(false);
-  const filterPopoverRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -317,20 +293,9 @@ export function LeadsManager({
   }, []);
 
   useEffect(() => {
-    const onOutsideClick = (e: MouseEvent) => {
-      if (filterPopoverRef.current && !filterPopoverRef.current.contains(e.target as Node)) {
-        setFilterOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onOutsideClick);
-    return () => document.removeEventListener("mousedown", onOutsideClick);
-  }, []);
-
-  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         closeLeadDrawer();
-        setFilterOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -526,7 +491,6 @@ export function LeadsManager({
     const q = query.trim().toLowerCase();
     const list = leads.filter((lead) => {
       if (statusFilter !== "all" && lead.status !== statusFilter) return false;
-      if (!matchesSourceFilter(lead, sourceFilter)) return false;
       if (q) {
         const hay = [
           lead.fullName,
@@ -549,7 +513,7 @@ export function LeadsManager({
       const tb = new Date(b.createdAt).getTime();
       return sortOrder === "desc" ? tb - ta : ta - tb;
     });
-  }, [leads, query, sourceFilter, statusFilter, sortOrder]);
+  }, [leads, query, statusFilter, sortOrder]);
 
   const selectedLead = useMemo(
     () => (selectedLeadId ? leads.find((l) => l.id === selectedLeadId) ?? null : null),
@@ -836,55 +800,8 @@ export function LeadsManager({
             })}
           </div>
 
-          {/* Filter, Search & Export */}
+          {/* Search & Export */}
           <div className="flex flex-wrap items-center gap-2">
-            <div ref={filterPopoverRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setFilterOpen((v) => !v)}
-                className={cn(
-                  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors",
-                  sourceFilter !== "all"
-                    ? "border-[#0b63f6]/40 bg-[#e8f0fe] text-[#0b63f6]"
-                    : "border-[#e4e7ec] bg-white text-[#3b3f46] hover:bg-[#f5f6f8]"
-                )}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>
-                  {sourceFilter === "all"
-                    ? "Фільтрувати"
-                    : SOURCE_FILTER_OPTIONS.find((o) => o.value === sourceFilter)?.label}
-                </span>
-              </button>
-
-              {filterOpen ? (
-                <div className="absolute left-0 top-11 z-40 w-52 origin-top-left rounded-2xl border border-[#e4e7ec] bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(11,12,15,0.16)] animate-[popIn_180ms_cubic-bezier(0.22,1,0.36,1)]">
-                  <p className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wide text-[#6b7280]">
-                    Джерело
-                  </p>
-                  {SOURCE_FILTER_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        setSourceFilter(opt.value);
-                        setFilterOpen(false);
-                      }}
-                      className={cn(
-                        "flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-xs transition-colors",
-                        sourceFilter === opt.value
-                          ? "bg-[#e8f0fe] font-semibold text-[#0b63f6]"
-                          : "text-[#3b3f46] hover:bg-[#f5f6f8]"
-                      )}
-                    >
-                      <span>{opt.label}</span>
-                      {sourceFilter === opt.value ? <Check className="h-3.5 w-3.5" /> : null}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9aa0a8]"

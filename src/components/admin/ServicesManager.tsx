@@ -240,6 +240,40 @@ export function ServicesManager({
     setFeedback({ type: "ok", text: `Видалено послугу «${service.title}».` });
   };
 
+  const handleToggleFeatured = async (service: ServiceItem) => {
+    const nextFeatured = !service.featured;
+    setServices((prev) =>
+      prev.map((s) => (s.id === service.id ? { ...s, featured: nextFeatured } : s))
+    );
+    const res = await fetch(`/api/admin/services/${service.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ featured: nextFeatured }),
+    });
+    if (!res.ok) {
+      await refresh();
+      return;
+    }
+    showAdminToast(nextFeatured ? "Додано у вибрані послуги" : "Прибрано з вибраних");
+  };
+
+  const handleToggleActive = async (service: ServiceItem) => {
+    const nextActive = service.active === false;
+    setServices((prev) =>
+      prev.map((s) => (s.id === service.id ? { ...s, active: nextActive } : s))
+    );
+    const res = await fetch(`/api/admin/services/${service.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: nextActive }),
+    });
+    if (!res.ok) {
+      await refresh();
+      return;
+    }
+    showAdminToast(nextActive ? "Послуга активна на сайті" : "Послугу приховано");
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -382,7 +416,10 @@ export function ServicesManager({
                             <div className="flex flex-wrap items-center gap-1.5">
                               <p className="font-semibold text-ink">{srv.title}</p>
                               {srv.featured ? (
-                                <Star className="h-3.5 w-3.5 fill-brand text-brand" aria-label="Обрана" />
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+                                  <Star className="h-3 w-3 fill-amber-500 text-amber-500" aria-label="Обрана" />
+                                  Вибрана
+                                </span>
                               ) : null}
                               {srv.active === false ? (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
@@ -407,7 +444,51 @@ export function ServicesManager({
                         {srv.durationMin ? `${srv.durationMin} хв` : "—"}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFeatured(srv)}
+                            title={
+                              srv.featured
+                                ? "Прибрати з вибраних послуг"
+                                : "Показувати у вибраних послугах"
+                            }
+                            aria-label={`Вибрана послуга ${srv.title}`}
+                            className={cn(
+                              "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors",
+                              srv.featured
+                                ? "border-amber-300 bg-amber-50 text-amber-600"
+                                : "border-[#e4e7ec] text-ink-secondary hover:bg-surface-muted"
+                            )}
+                          >
+                            <Star
+                              className={cn(
+                                "h-3.5 w-3.5",
+                                srv.featured && "fill-amber-500 text-amber-500"
+                              )}
+                            />
+                          </button>
+
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={srv.active !== false}
+                            aria-label={`Активність послуги ${srv.title}`}
+                            title={srv.active !== false ? "Активна на сайті" : "Прихована на сайті"}
+                            onClick={() => handleToggleActive(srv)}
+                            className={cn(
+                              "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors",
+                              srv.active !== false ? "bg-brand" : "bg-slate-200"
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform",
+                                srv.active !== false ? "translate-x-4.5" : "translate-x-1"
+                              )}
+                            />
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => openEdit(srv)}
@@ -750,28 +831,6 @@ export function ServicesManager({
                   </div>
                 </div>
                 ) : null}
-              </div>
-
-              <div className="flex flex-wrap gap-4">
-                <label className="inline-flex items-center gap-2 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    checked={form.featured}
-                    onChange={(e) => setForm({ ...form, featured: e.target.checked })}
-                    className="h-4 w-4 rounded accent-brand"
-                  />
-                  Показувати у вибраних послугах на головній
-                </label>
-
-                <label className="inline-flex items-center gap-2 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    checked={form.active}
-                    onChange={(e) => setForm({ ...form, active: e.target.checked })}
-                    className="h-4 w-4 rounded accent-brand"
-                  />
-                  Активна послуга (видима на сайті)
-                </label>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

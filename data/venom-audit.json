@@ -1,5 +1,17 @@
 [
   {
+    "id": "77d8eaf7-ac1b-440c-85d5-3b1f77896025",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "clinic_update",
+    "entityType": "clinic",
+    "entityId": "default",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:24:36.503Z"
+  },
+  {
     "id": "227bac87-094e-4e21-888e-cf61f7aa45e1",
     "userId": "env-admin",
     "userEmail": "admin@venomclinic.com",

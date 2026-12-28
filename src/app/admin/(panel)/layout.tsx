@@ -22,7 +22,8 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
     repo.listBlogPosts({ publishedOnly: false }).catch(() => []),
   ]);
 
-  const newLeads = leads.filter((l) => l.status === "new").length;
+  const newLeadItems = leads.filter((l) => l.status === "new");
+  const newLeads = newLeadItems.length;
   const inWorkLeads = leads.filter((l) => l.status === "contacted").length;
   const pendingReviews = reviews.filter((r) => r.status === "pending").length;
 
@@ -33,6 +34,7 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
       role={session.role}
       totpEnabled={session.totpEnabled}
       clinicShortName={clinic.shortName}
+      initialNewLeads={newLeadItems}
       navBadges={{
         newLeads,
         inWorkLeads,

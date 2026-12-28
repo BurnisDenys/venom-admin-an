@@ -178,6 +178,7 @@ export type SiteEvent = {
   country?: string;
   lat?: number;
   lng?: number;
+  device?: "mobile" | "desktop";
   label?: string;
   durationSec?: number;
   createdAt: string;

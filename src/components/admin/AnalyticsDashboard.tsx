@@ -524,96 +524,9 @@ export function AnalyticsDashboard({
         </Link>
       </div>
 
-      {/* HIGH PRIORITY: SLA Queue (larger) + Recent Leads */}
+      {/* Recent Leads */}
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* Prominent SLA Queue */}
-        <div className="rounded-2xl border border-[#e4e7ec] bg-white p-6 lg:col-span-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                <Clock className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="text-base font-semibold text-ink">Потребують дзвінка (SLA)</h2>
-                <p className="text-xs text-ink-muted">
-                  Нові заявки без відповіді понад 1 годину
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/admin/leads?status=new"
-              className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100"
-            >
-              {slaLeads.length} нових →
-            </Link>
-          </div>
-
-          {slaLeads.length === 0 ? (
-            <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-emerald-50/70 p-4 text-emerald-800">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                <span>Усі прострочені заявки опрацьовані вчасно.</span>
-              </div>
-              {canViewLeads ? (
-                <Link
-                  href="/admin/leads?status=new"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
-                >
-                  Переглянути чергу нових заявок ({analytics.newLeads}) →
-                </Link>
-              ) : null}
-            </div>
-          ) : (
-            <ul className="mt-4 space-y-2.5">
-              {slaLeads.slice(0, 5).map((lead) => (
-                <li
-                  key={lead.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/35 px-4 py-3"
-                >
-                  <Link
-                    href={`/admin/leads?leadId=${lead.id}`}
-                    className="min-w-0 flex-1 group"
-                  >
-                    <p className="truncate text-sm font-semibold text-ink group-hover:text-brand">
-                      {canViewPii ? lead.fullName : "Заявка пацієнта"}
-                    </p>
-                    <p className="truncate text-xs text-ink-muted">
-                      {canViewPii ? lead.phone : formatShortDate(lead.createdAt)} ·{" "}
-                      {lead.serviceName || "Консультація"}
-                    </p>
-                  </Link>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {canViewPii ? (
-                      <button
-                        type="button"
-                        onClick={() => handleCopyPhone(lead.id, lead.phone)}
-                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#e4e7ec] bg-white text-ink-secondary hover:border-brand/50 hover:text-brand"
-                        title="Скопіювати телефон"
-                      >
-                        {copiedId === lead.id ? (
-                          <Check className="h-3.5 w-3.5 text-success" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    ) : null}
-                    {canViewLeads ? (
-                      <Link
-                        href={`/admin/leads?leadId=${lead.id}`}
-                        className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand ring-1 ring-[#e4e7ec] transition-colors hover:bg-brand-soft"
-                      >
-                        Відкрити
-                      </Link>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Recent Leads (High Priority) */}
-        <div className="rounded-2xl border border-[#e4e7ec] bg-white p-6 lg:col-span-7">
+        <div className="rounded-2xl border border-[#e4e7ec] bg-white p-6 lg:col-span-12">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-ink">
