@@ -11,6 +11,7 @@ import {
   MousePointerClick,
   Users,
 } from "lucide-react";
+import { WorldSessionMap } from "@/components/admin/WorldSessionMap";
 import type { AnalyticsPeriodDays, AnalyticsSummary } from "@/lib/db";
 import type { SiteTrafficAnalytics } from "@/lib/site-analytics";
 import { cn } from "@/lib/utils";
@@ -242,16 +243,20 @@ export function DetailedAnalyticsView({
             </div>
           </div>
 
-          {/* 3. Сеанси за розташуванням */}
+          {/* 3. Сеанси за розташуванням + карта світу */}
           <div className="rounded-2xl border border-[#e4e7ec] bg-[#fcfcfd] p-4">
             <p className="text-sm font-semibold text-ink">Сеанси за розташуванням</p>
-            <p className="mt-0.5 text-xs text-ink-muted">Географія звернень та візитів</p>
+            <p className="mt-0.5 text-xs text-ink-muted">Реальна географія відвідувачів</p>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-3">
+              <WorldSessionMap locations={traffic.locations} />
+            </div>
+
+            <div className="mt-3.5 space-y-2.5">
               {traffic.locations.length === 0 ? (
-                <div className="flex items-center gap-2 rounded-xl border border-dashed border-[#e4e7ec] p-4 text-xs text-ink-muted">
+                <div className="flex items-center gap-2 rounded-xl border border-dashed border-[#e4e7ec] p-3 text-xs text-ink-muted">
                   <MapPin className="h-4 w-4 text-brand" />
-                  <span>Дрогобич / Львівська область — очікуються сеанси</span>
+                  <span>Дані про розташування з&apos;являться після нових візитів</span>
                 </div>
               ) : (
                 traffic.locations.map((loc) => (
@@ -263,7 +268,7 @@ export function DetailedAnalyticsView({
                       </span>
                       <span className="tabular-nums font-semibold text-ink">{loc.count}</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#e8ecf4]">
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#e8ecf4]">
                       <div
                         className="h-full rounded-full bg-[#3d86ff]"
                         style={{ width: `${Math.max(6, (loc.count / maxCity) * 100)}%` }}

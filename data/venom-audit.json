@@ -1,5 +1,275 @@
 [
   {
+    "id": "227bac87-094e-4e21-888e-cf61f7aa45e1",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-46896625",
+    "details": {
+      "status": "scheduled"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:12:27.644Z"
+  },
+  {
+    "id": "96117b47-75a0-459f-a988-8bf25d4723de",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-0c90299f",
+    "details": {
+      "status": "scheduled"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:12:21.111Z"
+  },
+  {
+    "id": "7399e605-b34d-459b-a68b-3a57e8cbf6eb",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-1bfcb38d",
+    "details": {
+      "status": "rejected"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:12:06.658Z"
+  },
+  {
+    "id": "b35d6c35-337a-4b9d-b63e-7b0a690de35b",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-lung-us",
+    "details": {
+      "title": "УЗД легень",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:11:07.316Z"
+  },
+  {
+    "id": "54854651-54d5-4061-9a92-b5b567dea3cb",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-joint-us",
+    "details": {
+      "title": "УЗД суглобів",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:11:00.083Z"
+  },
+  {
+    "id": "4b85e72f-3aa4-4e7b-afd4-720bef3f544e",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-thyroid-us",
+    "details": {
+      "title": "УЗД щитоподібної залози",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:10:54.243Z"
+  },
+  {
+    "id": "0305f52f-74c1-4ff3-9591-653c05eac4ff",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-abdominal-us",
+    "details": {
+      "title": "УЗД черевної порожнини",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:10:49.409Z"
+  },
+  {
+    "id": "a7e10cb3-25fb-4b85-bc74-24fbc2c6cc11",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-phlebology-consult",
+    "details": {
+      "title": "Консультація флеболога",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:10:40.479Z"
+  },
+  {
+    "id": "0a08ae20-4918-442b-8172-bdefc8479082",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798467039682-d32870dd.jpg",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:10:39.684Z"
+  },
+  {
+    "id": "b13d8ac0-05b3-4abe-af75-7b281ba60174",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-cardiology-consult",
+    "details": {
+      "title": "Консультація кардіолога",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:10:30.158Z"
+  },
+  {
+    "id": "58ae5391-2f7c-4107-a7d4-b43465cad8d8",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798467029256-eecff366.jpg",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:10:29.258Z"
+  },
+  {
+    "id": "2f70b782-e610-436b-8cfb-1554743b8e31",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-holter",
+    "details": {
+      "title": "Холтер-моніторинг",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:10:18.543Z"
+  },
+  {
+    "id": "925dfb05-bbb1-4d3b-b6c1-069eeeb306f4",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-ecg",
+    "details": {
+      "title": "ЕКГ",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:10:12.924Z"
+  },
+  {
+    "id": "29b63cea-850f-46bf-89c3-9d6d02ae3180",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-echo",
+    "details": {
+      "title": "Ехокардіографія",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:10:08.179Z"
+  },
+  {
+    "id": "5ef094db-de65-4401-ad1f-6d9ca5cd33d5",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-vascular-us",
+    "details": {
+      "title": "УЗД судин",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:09:58.734Z"
+  },
+  {
+    "id": "434e2ff5-8de2-46ae-8e14-380029c03ae8",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798466996876-77feb81f.jpg",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T14:09:56.878Z"
+  },
+  {
+    "id": "d4e55cb2-1d48-4c1c-8245-aabf84fa4ebb",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-e270e414",
+    "details": {
+      "status": "scheduled"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T13:39:22.348Z"
+  },
+  {
+    "id": "bd8f859f-0ddd-42d3-b8ab-e218dda85a9f",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-0c90299f",
+    "details": {
+      "status": "contacted"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T13:38:37.123Z"
+  },
+  {
+    "id": "f6e42698-8cb7-489f-ba19-64c164b29914",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-46896625",
+    "details": {
+      "status": "contacted"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T13:38:33.954Z"
+  },
+  {
     "id": "dd24f17d-f010-4b34-9fd8-13b4bfdb40d1",
     "userId": "env-admin",
     "userEmail": "admin@venomclinic.com",

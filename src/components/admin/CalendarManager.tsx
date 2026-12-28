@@ -119,10 +119,16 @@ export function CalendarManager({
   const [formDoctorId, setFormDoctorId] = useState("");
   const [formDate, setFormDate] = useState(todayIso);
   const [formTime, setFormTime] = useState("");
+  const [formPrice, setFormPrice] = useState<string>(() => {
+    const initialPrice = parseServicePrice(services[0]?.priceLabel);
+    return initialPrice > 0 ? String(initialPrice) : "";
+  });
   const [formNotes, setFormNotes] = useState("");
   const [availableSlots, setAvailableSlots] = useState<SlotOption[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [savingAppt, setSavingAppt] = useState(false);
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [priceDraft, setPriceDraft] = useState("");
 
   const selectedService = useMemo(
     () => services.find((s) => s.id === formServiceId) ?? null,
@@ -140,6 +146,10 @@ export function CalendarManager({
       setFormDoctorId("");
     }
   }, [formDoctorId, filteredDoctors]);
+
+  useEffect(() => {
+    setFormPrice(autoPrice > 0 ? String(autoPrice) : "");
+  }, [formServiceId, autoPrice]);
 
   const monthGrid = useMemo(() => buildMonthGrid(month), [month]);
 
@@ -233,7 +243,7 @@ export function CalendarManager({
           date: formDate,
           startTime: formTime,
           durationMin: autoDuration,
-          priceUah: autoPrice,
+          priceUah: Math.max(0, Number(formPrice) || 0),
           notes: formNotes.trim() || undefined,
         }),
       });
@@ -273,6 +283,20 @@ export function CalendarManager({
     const data = (await res.json()) as { appointment: CalendarAppointment };
     setAppointments((prev) => prev.map((a) => (a.id === id ? data.appointment : a)));
     setToast(status === "completed" ? "Візит завершено." : "Статус оновлено.");
+  };
+
+  const handleSaveInlinePrice = async (id: string) => {
+    const parsed = Math.max(0, Math.round(Number(priceDraft) || 0));
+    const res = await fetch(`/api/admin/calendar/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ priceUah: parsed }),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { appointment: CalendarAppointment };
+    setAppointments((prev) => prev.map((a) => (a.id === id ? data.appointment : a)));
+    setEditingPriceId(null);
+    setToast("Вартість збережено.");
   };
 
   const handleDeleteAppointment = async (id: string) => {
@@ -465,14 +489,58 @@ export function CalendarManager({
                       <p className="mt-0.5 text-[11px] text-[#6b7280]">{appt.phone}</p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteAppointment(appt.id)}
-                      title="Видалити запис"
-                      className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#9aa0a8] hover:bg-[#fef2f2] hover:text-[#f24a58]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {editingPriceId === appt.id ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void handleSaveInlinePrice(appt.id);
+                          }}
+                          className="flex items-center gap-1"
+                        >
+                          <input
+                            type="number"
+                            min="0"
+                            autoFocus
+                            value={priceDraft}
+                            onChange={(e) => setPriceDraft(e.target.value)}
+                            placeholder="грн"
+                            className="h-7 w-20 rounded-lg border border-[#0b63f6] px-2 text-xs font-semibold outline-none tabular-nums"
+                          />
+                          <button
+                            type="submit"
+                            className="h-7 cursor-pointer rounded-lg bg-[#0b63f6] px-2 text-[11px] font-semibold text-white"
+                          >
+                            OK
+                          </button>
+                        </form>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingPriceId(appt.id);
+                            setPriceDraft(appt.priceUah > 0 ? String(appt.priceUah) : "");
+                          }}
+                          title="Змінити вартість"
+                          className={cn(
+                            "cursor-pointer rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-colors",
+                            appt.priceUah > 0
+                              ? "bg-[#f5f6f8] text-[#0b0c0f] hover:bg-[#e8f0fe] hover:text-[#0b63f6]"
+                              : "bg-[#fff4e5] text-[#b54708] hover:bg-[#ffe8cc]"
+                          )}
+                        >
+                          {appt.priceUah > 0 ? `${appt.priceUah} грн` : "Вказати ціну"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAppointment(appt.id)}
+                        title="Видалити запис"
+                        className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#9aa0a8] hover:bg-[#fef2f2] hover:text-[#f24a58]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {appt.notes ? (
@@ -561,30 +629,41 @@ export function CalendarManager({
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Послуга</label>
-                <select
-                  value={formServiceId}
-                  onChange={(e) => setFormServiceId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-[#0b63f6]"
-                >
-                  {services.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
-                {selectedService ? (
-                  <p className="mt-1.5 text-[11px] text-[#6b7280]">
-                    Тривалість: <strong className="text-[#0b0c0f]">{autoDuration} хв</strong> ·
-                    Вартість:{" "}
-                    <strong className="text-[#0b0c0f]">
-                      {autoPrice > 0 ? `${autoPrice} грн` : selectedService.priceLabel}
-                    </strong>{" "}
-                    (підтягується автоматично)
-                  </p>
-                ) : null}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Послуга</label>
+                  <select
+                    value={formServiceId}
+                    onChange={(e) => setFormServiceId(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-[#0b63f6]"
+                  >
+                    {services.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
+                    Вартість (грн)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formPrice}
+                    onChange={(e) => setFormPrice(e.target.value)}
+                    placeholder="650"
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-[#0b63f6]"
+                  />
+                </div>
               </div>
+              {selectedService ? (
+                <p className="-mt-2 text-[11px] text-[#6b7280]">
+                  Тривалість: <strong className="text-[#0b0c0f]">{autoDuration} хв</strong>
+                  {autoPrice === 0 ? " · У послузі не вказано фіксовану ціну — введіть вручну" : ""}
+                </p>
+              ) : null}
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>

@@ -66,6 +66,7 @@ export function SiteTracker() {
       eventType: "pageview",
       path: pathname,
       referrer: document.referrer || undefined,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
     });
   }, [pathname]);
 

@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth-guard";
 import { deleteExpense } from "@/lib/calendar-store";
@@ -13,5 +14,6 @@ export async function DELETE(_request: Request, { params }: Context) {
   if (!deleted) {
     return NextResponse.json({ error: "Витрату не знайдено." }, { status: 404 });
   }
+  revalidatePath("/admin/analytics");
   return NextResponse.json({ ok: true });
 }

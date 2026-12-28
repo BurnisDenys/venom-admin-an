@@ -2,7 +2,11 @@ import { redirect } from "next/navigation";
 import { DetailedAnalyticsView } from "@/components/admin/DetailedAnalyticsView";
 import { FinanceAnalyticsSection } from "@/components/admin/FinanceAnalyticsSection";
 import { getAdminSession } from "@/lib/auth";
-import { listAppointments, listExpenses } from "@/lib/calendar-store";
+import {
+  enrichAppointmentsWithServicePrices,
+  listAppointments,
+  listExpenses,
+} from "@/lib/calendar-store";
 import { getRepository } from "@/lib/db";
 import { getDefaultRouteForRole, hasPermission } from "@/lib/rbac";
 import { computeSiteTrafficAnalytics } from "@/lib/site-analytics";
@@ -21,13 +25,15 @@ export default async function AdminDetailedAnalyticsPage() {
   const initialMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   const repo = getRepository();
-  const [analytics, events, appointments, expenses] = await Promise.all([
+  const [analytics, events, rawAppointments, expenses, { services }] = await Promise.all([
     repo.getAnalytics(14),
     listSiteEvents(28),
     listAppointments({ month: initialMonth }),
     listExpenses(initialMonth),
+    repo.getServices(),
   ]);
 
+  const appointments = enrichAppointmentsWithServicePrices(rawAppointments, services);
   const traffic = computeSiteTrafficAnalytics(events, 14);
 
   return (

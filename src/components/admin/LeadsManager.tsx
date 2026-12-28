@@ -152,17 +152,6 @@ function formatTimeOnly(iso: string): string {
   }).format(d);
 }
 
-function getRelativeLabel(iso: string, nowMs: number): string | null {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const diffMin = Math.floor((nowMs - d.getTime()) / 60_000);
-  if (diffMin < 0) return null;
-  if (diffMin < 1) return "щойно";
-  if (diffMin < 60) return `${diffMin} хв тому`;
-  const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `${diffHours} год тому`;
-  return null;
-}
 
 function parsePreferredDateParts(preferredDate?: string): {
   date: string;
@@ -197,26 +186,40 @@ function formatActivityDisplay(
   const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diffDays = Math.round((startOfToday - startOfTarget) / 86_400_000);
   const time = formatTimeOnly(iso);
-  const relative = getRelativeLabel(iso, nowMs);
 
   if (diffDays === 0) {
-    if (relative === "щойно") return { primary: "Щойно", secondary: time };
-    return {
-      primary: `Сьогодні, ${time}`,
-      secondary: relative,
-    };
+    const diffMin = Math.max(0, Math.floor((nowMs - d.getTime()) / 60_000));
+    if (diffMin < 1) return { primary: "Щойно", secondary: null };
+    if (diffMin < 60) return { primary: `${diffMin} хв тому`, secondary: null };
+    const diffHours = Math.floor(diffMin / 60);
+    return { primary: `${diffHours} год тому`, secondary: null };
   }
+
   if (diffDays === 1) {
     return { primary: `Вчора, ${time}`, secondary: null };
   }
 
-  const dateLabel = new Intl.DateTimeFormat("uk-UA", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(d);
+  if (diffDays > 1 && diffDays < 7) {
+    const weekday = new Intl.DateTimeFormat("uk-UA", { weekday: "long" }).format(d);
+    const capitalized = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+    return { primary: `${capitalized}, ${time}`, secondary: null };
+  }
 
-  return { primary: dateLabel, secondary: time };
+  if (diffDays >= 7 && diffDays < 30) {
+    const weeks = Math.floor(diffDays / 7);
+    const label = weeks === 1 ? "тиждень тому" : `${weeks} тижні тому`;
+    return { primary: label.charAt(0).toUpperCase() + label.slice(1), secondary: null };
+  }
+
+  if (diffDays >= 30 && diffDays < 365) {
+    const months = Math.floor(diffDays / 30);
+    const label = months === 1 ? "місяць тому" : `${months} міс. тому`;
+    return { primary: label.charAt(0).toUpperCase() + label.slice(1), secondary: null };
+  }
+
+  const years = Math.max(1, Math.floor(diffDays / 365));
+  const label = years === 1 ? "рік тому" : `${years} р. тому`;
+  return { primary: label.charAt(0).toUpperCase() + label.slice(1), secondary: null };
 }
 
 export function LeadsManager({
@@ -263,6 +266,7 @@ export function LeadsManager({
   const [confirmDoctorId, setConfirmDoctorId] = useState("");
   const [confirmDate, setConfirmDate] = useState("");
   const [confirmTime, setConfirmTime] = useState("");
+  const [confirmPrice, setConfirmPrice] = useState("");
   const [confirmSlots, setConfirmSlots] = useState<
     Array<{ time: string; available: boolean; reason: "booked" | "google" | "past" | null }>
   >([]);
@@ -561,7 +565,11 @@ export function LeadsManager({
     [doctors, confirmService]
   );
   const confirmDuration = confirmService?.durationMin ?? 30;
-  const confirmPrice = parseServicePrice(confirmService?.priceLabel);
+  const confirmAutoPrice = parseServicePrice(confirmService?.priceLabel);
+
+  useEffect(() => {
+    setConfirmPrice(confirmAutoPrice > 0 ? String(confirmAutoPrice) : "");
+  }, [confirmServiceId, confirmAutoPrice]);
 
   useEffect(() => {
     if (confirmDoctorId && !confirmFilteredDoctors.some((d) => d.id === confirmDoctorId)) {
@@ -639,7 +647,7 @@ export function LeadsManager({
           date: confirmDate,
           startTime: confirmTime,
           durationMin: confirmDuration,
-          priceUah: confirmPrice,
+          priceUah: Math.max(0, Number(confirmPrice) || 0),
           notes: selectedLead.message || undefined,
           leadId: selectedLead.id,
         }),
@@ -913,12 +921,11 @@ export function LeadsManager({
           </div>
         ) : (
           <div className="overflow-x-auto rounded-b-2xl">
-            <table className="w-full min-w-[840px] text-left">
+            <table className="w-full min-w-[740px] text-left">
               <thead>
                 <tr className="border-b border-[#eef0f3] bg-[#fafbfc] text-[12px] font-medium text-[#6b7280]">
                   <th className="w-16 py-3 pl-5 pr-2" aria-label="Аватар" />
                   <th className="px-3 py-3 font-medium">Ім&apos;я</th>
-                  <th className="px-3 py-3 font-medium">Ел. пошта</th>
                   <th className="px-3 py-3 font-medium">Телефон</th>
                   <th className="px-3 py-3 font-medium">Джерело</th>
                   <th className="px-3 py-3 font-medium">Послуга</th>
@@ -972,7 +979,9 @@ export function LeadsManager({
                       {/* Name */}
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-[#0b0c0f]">{lead.fullName}</span>
+                          <span className="whitespace-nowrap font-medium text-[#0b0c0f]">
+                            {lead.fullName}
+                          </span>
                           {lead.status === "new" ? (
                             <span
                               className="h-2 w-2 shrink-0 rounded-full bg-[#0b63f6]"
@@ -980,11 +989,6 @@ export function LeadsManager({
                             />
                           ) : null}
                         </div>
-                      </td>
-
-                      {/* Email */}
-                      <td className="px-3 py-3 text-[#475467]">
-                        {lead.email ? lead.email : <span className="text-[#9aa0a8]">—</span>}
                       </td>
 
                       {/* Phone + Copy */}
@@ -1013,7 +1017,7 @@ export function LeadsManager({
                       </td>
 
                       {/* Source */}
-                      <td className="px-3 py-3">
+                      <td className="whitespace-nowrap px-3 py-3">
                         <span className="inline-flex items-center gap-1.5 text-xs text-[#475467]">
                           {lead.source === "floating_drawer" ? (
                             <MessageSquare className="h-3.5 w-3.5 text-[#0b63f6]" />
@@ -1053,20 +1057,13 @@ export function LeadsManager({
                       </td>
 
                       {/* Activity Date & Time */}
-                      <td className="whitespace-nowrap px-3 py-3 text-xs tabular-nums">
-                        {(() => {
-                          const ts = formatActivityDisplay(lead.createdAt, nowMs);
-                          return (
-                            <div>
-                              <p className="font-medium text-[#0b0c0f]">{ts.primary}</p>
-                              {ts.secondary ? (
-                                <p className="mt-0.5 text-[11px] text-[#6b7280]">
-                                  {ts.secondary}
-                                </p>
-                              ) : null}
-                            </div>
-                          );
-                        })()}
+                      <td
+                        className="whitespace-nowrap px-3 py-3 text-xs text-[#475467] tabular-nums"
+                        title={new Date(lead.createdAt).toLocaleString("uk-UA")}
+                      >
+                        <span className="font-medium text-[#0b0c0f]">
+                          {formatActivityDisplay(lead.createdAt, nowMs).primary}
+                        </span>
                       </td>
 
                       {/* Action Button */}
@@ -1447,29 +1444,41 @@ export function LeadsManager({
             </p>
 
             <form onSubmit={handleConfirmToCalendar} className="mt-4 space-y-3.5">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Послуга</label>
-                <select
-                  value={confirmServiceId}
-                  onChange={(e) => setConfirmServiceId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-[#0b63f6]"
-                >
-                  {services.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
-                {confirmService ? (
-                  <p className="mt-1 text-[11px] text-[#6b7280]">
-                    Тривалість: <strong className="text-[#0b0c0f]">{confirmDuration} хв</strong> ·
-                    Вартість:{" "}
-                    <strong className="text-[#0b0c0f]">
-                      {confirmPrice > 0 ? `${confirmPrice} грн` : confirmService.priceLabel}
-                    </strong>
-                  </p>
-                ) : null}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Послуга</label>
+                  <select
+                    value={confirmServiceId}
+                    onChange={(e) => setConfirmServiceId(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-[#0b63f6]"
+                  >
+                    {services.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
+                    Вартість (грн)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={confirmPrice}
+                    onChange={(e) => setConfirmPrice(e.target.value)}
+                    placeholder="650"
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-[#0b63f6]"
+                  />
+                </div>
               </div>
+              {confirmService ? (
+                <p className="-mt-2 text-[11px] text-[#6b7280]">
+                  Тривалість: <strong className="text-[#0b0c0f]">{confirmDuration} хв</strong>
+                  {confirmAutoPrice === 0 ? " · Введіть вартість вручну для обліку доходу" : ""}
+                </p>
+              ) : null}
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>

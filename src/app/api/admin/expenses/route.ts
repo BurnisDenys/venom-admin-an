@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminApi } from "@/lib/auth-guard";
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
     }
 
     const expense = await createExpense(parsed.data);
+    revalidatePath("/admin/analytics");
     return NextResponse.json({ expense }, { status: 201 });
   } catch (err) {
     console.error("POST /api/admin/expenses failed:", err);

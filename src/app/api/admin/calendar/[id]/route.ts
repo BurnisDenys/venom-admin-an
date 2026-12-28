@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminApi } from "@/lib/auth-guard";
@@ -33,6 +34,8 @@ export async function PATCH(request: Request, { params }: Context) {
     if (!appointment) {
       return NextResponse.json({ error: "Запис не знайдено." }, { status: 404 });
     }
+    revalidatePath("/admin/calendar");
+    revalidatePath("/admin/analytics");
     return NextResponse.json({ appointment });
   } catch (err) {
     console.error("PATCH /api/admin/calendar/[id] failed:", err);
@@ -49,5 +52,7 @@ export async function DELETE(_request: Request, { params }: Context) {
   if (!deleted) {
     return NextResponse.json({ error: "Запис не знайдено." }, { status: 404 });
   }
+  revalidatePath("/admin/calendar");
+  revalidatePath("/admin/analytics");
   return NextResponse.json({ ok: true });
 }

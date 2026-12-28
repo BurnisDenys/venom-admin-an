@@ -175,6 +175,9 @@ export type SiteEvent = {
   path: string;
   referrerSource: TrafficSource;
   city: string;
+  country?: string;
+  lat?: number;
+  lng?: number;
   label?: string;
   durationSec?: number;
   createdAt: string;

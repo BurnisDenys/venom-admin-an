@@ -49,8 +49,8 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Головна", icon: Home, exact: true, permission: "analytics:read", group: "Робота з пацієнтами" },
   { href: "/admin/leads", label: "Вхідні", icon: Inbox, exact: false, permission: "leads:read", group: "Робота з пацієнтами" },
   { href: "/admin/calendar", label: "Календар", icon: CalendarDays, exact: false, permission: "leads:read", group: "Робота з пацієнтами" },
-  { href: "/admin/reviews", label: "Відгуки", icon: MessageSquareQuote, exact: false, permission: "reviews:read", group: "Робота з пацієнтами" },
   { href: "/admin/analytics", label: "Аналітика", icon: BarChart3, exact: false, permission: "analytics:read", group: "Робота з пацієнтами" },
+  { href: "/admin/reviews", label: "Відгуки", icon: MessageSquareQuote, exact: false, permission: "reviews:read", group: "Контент сайту" },
   {
     href: "/admin/doctors",
     label: "Лікарі та сертифікати",

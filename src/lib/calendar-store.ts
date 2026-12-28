@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { readFile, writeFile } from "fs/promises";
+import { readFile, rename, writeFile } from "fs/promises";
 import path from "path";
 import { getPool, isPostgresConfigured } from "@/lib/db/pg-pool";
 import {
@@ -14,9 +14,18 @@ import type {
   ClinicStore,
   ExpenseCategory,
   MonthlyExpense,
+  ServiceItem,
 } from "@/lib/types";
 
 const STORE_PATH = path.join(process.cwd(), "data", "venom-store.json");
+
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function withStoreLock<T>(fn: () => Promise<T>): Promise<T> {
+  const next = writeQueue.then(fn, fn);
+  writeQueue = next.catch(() => undefined);
+  return next;
+}
 
 let pgReadyPromise: Promise<void> | null = null;
 
@@ -75,7 +84,27 @@ async function readJsonStore(): Promise<ClinicStore | null> {
 }
 
 async function writeJsonStore(store: ClinicStore): Promise<void> {
-  await writeFile(STORE_PATH, JSON.stringify(store, null, 2), "utf8");
+  const tmpPath = `${STORE_PATH}.${randomUUID().slice(0, 8)}.tmp`;
+  await writeFile(tmpPath, JSON.stringify(store, null, 2), "utf8");
+  await rename(tmpPath, STORE_PATH);
+}
+
+export function enrichAppointmentsWithServicePrices(
+  appointments: CalendarAppointment[],
+  services: ServiceItem[]
+): CalendarAppointment[] {
+  const byId = new Map(services.map((s) => [s.id, s]));
+  const byTitle = new Map(services.map((s) => [s.title.trim().toLowerCase(), s]));
+
+  return appointments.map((appt) => {
+    if (appt.priceUah > 0) return appt;
+    const matched =
+      (appt.serviceId ? byId.get(appt.serviceId) : undefined) ??
+      byTitle.get(appt.serviceName.trim().toLowerCase());
+    if (!matched) return appt;
+    const fallbackPrice = parsePriceUah(matched.priceLabel);
+    return fallbackPrice > 0 ? { ...appt, priceUah: fallbackPrice } : appt;
+  });
 }
 
 export function parsePriceUah(priceLabel?: string): number {
@@ -346,12 +375,14 @@ export async function createAppointment(input: {
     return appt;
   }
 
-  const store = await readJsonStore();
-  if (store) {
-    store.appointments = [...(store.appointments ?? []), appt];
-    await writeJsonStore(store);
-  }
-  return appt;
+  return withStoreLock(async () => {
+    const store = await readJsonStore();
+    if (store) {
+      store.appointments = [...(store.appointments ?? []), appt];
+      await writeJsonStore(store);
+    }
+    return appt;
+  });
 }
 
 export async function updateAppointment(
@@ -418,12 +449,14 @@ export async function updateAppointment(
     return updated;
   }
 
-  const store = await readJsonStore();
-  if (store) {
-    store.appointments = (store.appointments ?? []).map((a) => (a.id === id ? updated : a));
-    await writeJsonStore(store);
-  }
-  return updated;
+  return withStoreLock(async () => {
+    const store = await readJsonStore();
+    if (store) {
+      store.appointments = (store.appointments ?? []).map((a) => (a.id === id ? updated : a));
+      await writeJsonStore(store);
+    }
+    return updated;
+  });
 }
 
 export async function deleteAppointment(id: string): Promise<boolean> {
@@ -442,12 +475,14 @@ export async function deleteAppointment(id: string): Promise<boolean> {
     return (res.rowCount ?? 0) > 0;
   }
 
-  const store = await readJsonStore();
-  if (!store) return false;
-  const before = store.appointments?.length ?? 0;
-  store.appointments = (store.appointments ?? []).filter((a) => a.id !== id);
-  await writeJsonStore(store);
-  return (store.appointments?.length ?? 0) < before;
+  return withStoreLock(async () => {
+    const store = await readJsonStore();
+    if (!store) return false;
+    const before = store.appointments?.length ?? 0;
+    store.appointments = (store.appointments ?? []).filter((a) => a.id !== id);
+    await writeJsonStore(store);
+    return (store.appointments?.length ?? 0) < before;
+  });
 }
 
 export async function listExpenses(month?: string): Promise<MonthlyExpense[]> {
@@ -520,12 +555,14 @@ export async function createExpense(input: {
     return expense;
   }
 
-  const store = await readJsonStore();
-  if (store) {
-    store.expenses = [...(store.expenses ?? []), expense];
-    await writeJsonStore(store);
-  }
-  return expense;
+  return withStoreLock(async () => {
+    const store = await readJsonStore();
+    if (store) {
+      store.expenses = [...(store.expenses ?? []), expense];
+      await writeJsonStore(store);
+    }
+    return expense;
+  });
 }
 
 export async function deleteExpense(id: string): Promise<boolean> {
@@ -536,12 +573,14 @@ export async function deleteExpense(id: string): Promise<boolean> {
     return (res.rowCount ?? 0) > 0;
   }
 
-  const store = await readJsonStore();
-  if (!store) return false;
-  const before = store.expenses?.length ?? 0;
-  store.expenses = (store.expenses ?? []).filter((e) => e.id !== id);
-  await writeJsonStore(store);
-  return (store.expenses?.length ?? 0) < before;
+  return withStoreLock(async () => {
+    const store = await readJsonStore();
+    if (!store) return false;
+    const before = store.expenses?.length ?? 0;
+    store.expenses = (store.expenses ?? []).filter((e) => e.id !== id);
+    await writeJsonStore(store);
+    return (store.expenses?.length ?? 0) < before;
+  });
 }
 
 export function computeFinanceSummary(

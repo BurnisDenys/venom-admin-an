@@ -16,7 +16,7 @@ export type SiteTrafficAnalytics = {
   contactClicks: KpiWithTrend;
   sessionsByDay: { date: string; label: string; sessions: number; visitors: number }[];
   trafficSources: { source: TrafficSource; label: string; count: number; pct: number }[];
-  locations: { city: string; count: number }[];
+  locations: { city: string; count: number; lat?: number; lng?: number }[];
   topPages: { path: string; count: number }[];
   topClicks: { label: string; count: number }[];
   engagement: {
@@ -92,6 +92,7 @@ export function computeSiteTrafficAnalytics(
 
   const sourceSessions = new Map<TrafficSource, Set<string>>();
   const citySessions = new Map<string, Set<string>>();
+  const cityCoords = new Map<string, { lat: number; lng: number }>();
   const pageViews = new Map<string, number>();
   const clickLabels = new Map<string, number>();
   const sessionPageCount = new Map<string, number>();
@@ -115,10 +116,13 @@ export function computeSiteTrafficAnalytics(
     srcSet.add(e.sessionId);
     sourceSessions.set(e.referrerSource, srcSet);
 
-    const cityName = e.city || "Дрогобич";
+    const cityName = e.city || "Невизначено";
     const citySet = citySessions.get(cityName) ?? new Set<string>();
     citySet.add(e.sessionId);
     citySessions.set(cityName, citySet);
+    if (typeof e.lat === "number" && typeof e.lng === "number" && !cityCoords.has(cityName)) {
+      cityCoords.set(cityName, { lat: e.lat, lng: e.lng });
+    }
 
     if (e.eventType === "pageview") {
       pageViews.set(e.path, (pageViews.get(e.path) ?? 0) + 1);
@@ -167,9 +171,17 @@ export function computeSiteTrafficAnalytics(
     .sort((a, b) => b.count - a.count);
 
   const locations = Array.from(citySessions.entries())
-    .map(([city, set]) => ({ city, count: set.size }))
+    .map(([city, set]) => {
+      const coords = cityCoords.get(city);
+      return {
+        city,
+        count: set.size,
+        lat: coords?.lat,
+        lng: coords?.lng,
+      };
+    })
     .sort((a, b) => b.count - a.count)
-    .slice(0, 6);
+    .slice(0, 8);
 
   const topPages = Array.from(pageViews.entries())
     .map(([path, count]) => ({ path, count }))

@@ -1,9 +1,11 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminApi } from "@/lib/auth-guard";
 import {
   computeFinanceSummary,
   createAppointment,
+  enrichAppointmentsWithServicePrices,
   listAppointments,
   listExpenses,
   parsePriceUah,
@@ -39,10 +41,14 @@ export async function GET(request: Request) {
   const rawMonth = url.searchParams.get("month");
   const month = rawMonth && /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : defaultMonth;
 
-  const [appointments, expenses] = await Promise.all([
+  const repo = getRepository();
+  const [rawAppointments, expenses, { services }] = await Promise.all([
     listAppointments({ month }),
     listExpenses(month),
+    repo.getServices(),
   ]);
+
+  const appointments = enrichAppointmentsWithServicePrices(rawAppointments, services);
 
   return NextResponse.json({
     month,
@@ -98,12 +104,14 @@ export async function POST(request: Request) {
       date: parsed.data.date,
       startTime: parsed.data.startTime,
       durationMin,
-      priceUah,
+      priceUah: priceUah > 0 ? priceUah : parsePriceUah(service?.priceLabel),
       status: parsed.data.status ?? "scheduled",
       notes: parsed.data.notes || undefined,
       leadId: parsed.data.leadId || undefined,
     });
 
+    revalidatePath("/admin/calendar");
+    revalidatePath("/admin/analytics");
     return NextResponse.json({ appointment }, { status: 201 });
   } catch (err) {
     console.error("POST /api/admin/calendar failed:", err);

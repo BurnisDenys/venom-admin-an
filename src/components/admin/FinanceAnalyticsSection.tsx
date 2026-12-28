@@ -65,6 +65,11 @@ export function FinanceAnalyticsSection({
   const [savingExp, setSavingExp] = useState(false);
 
   useEffect(() => {
+    void loadMonth(month);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 2400);
     return () => clearTimeout(t);
