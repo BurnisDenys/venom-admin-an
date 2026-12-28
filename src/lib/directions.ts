@@ -173,3 +173,118 @@ export const DIRECTION_BY_SLUG = new Map<string, DirectionConfig>(
 export const DIRECTION_BY_BADGE = new Map<string, DirectionConfig>(
   CLINIC_DIRECTIONS.map((d) => [d.badge, d])
 );
+
+const NON_CLINICAL_BADGES = new Set(["Адміністрація", "Медсестринство"]);
+
+export function getMatchingBadgesForService(
+  serviceTitle?: string,
+  serviceCategory?: string
+): string[] | null {
+  const title = (serviceTitle ?? "").trim().toLowerCase();
+
+  if (title.includes("ін'єкц") || title.includes("ін’єкц") || title.includes("injection")) {
+    return ["Медсестринство"];
+  }
+  if (
+    title.includes("кардіо") ||
+    title.includes("ехо") ||
+    title.includes("екг") ||
+    title.includes("холтер") ||
+    title.includes("серц") ||
+    title.includes("echo") ||
+    title.includes("ecg") ||
+    title.includes("holter") ||
+    title.includes("cardio")
+  ) {
+    return ["Кардіологія"];
+  }
+  if (
+    title.includes("флеболог") ||
+    title.includes("судин") ||
+    title.includes("вен") ||
+    title.includes("артер") ||
+    title.includes("vascular") ||
+    title.includes("phlebolog")
+  ) {
+    return ["Судинна хірургія"];
+  }
+  if (
+    title.includes("травматолог") ||
+    title.includes("ортопед") ||
+    title.includes("суглоб") ||
+    title.includes("блокад") ||
+    title.includes("joint") ||
+    title.includes("traumat")
+  ) {
+    return ["Травматологія"];
+  }
+  if (
+    title.includes("уролог") ||
+    title.includes("нирок") ||
+    title.includes("сечов") ||
+    title.includes("передміхур") ||
+    title.includes("urolog") ||
+    title.includes("kidney") ||
+    title.includes("prostate")
+  ) {
+    return ["Урологія"];
+  }
+  if (
+    title.includes("гінеколог") ||
+    title.includes("малого таза") ||
+    title.includes("gynecol") ||
+    title.includes("pelvis")
+  ) {
+    return ["Онкогінекологія"];
+  }
+  if (
+    title.includes("онколог") ||
+    title.includes("дерматоскоп") ||
+    title.includes("новоутвор") ||
+    title.includes("шкір") ||
+    title.includes("oncolog") ||
+    title.includes("skin")
+  ) {
+    return ["Онкологія", "Судинна хірургія"];
+  }
+  if (title.includes("терапевт") || title.includes("therapist")) {
+    return ["Терапія"];
+  }
+  if (title.includes("невролог") || title.includes("neurolog")) {
+    return ["Неврологія"];
+  }
+  if (title.includes("ендокринолог") || title.includes("endocrin")) {
+    return ["Ендокринологія"];
+  }
+  if (title.includes("щитопод") || title.includes("thyroid")) {
+    return ["УЗД діагностика", "Ендокринологія"];
+  }
+  if (
+    title.includes("узд") ||
+    title.includes("еластограф") ||
+    title.includes("ultrasound") ||
+    title.includes("scan")
+  ) {
+    return ["УЗД діагностика"];
+  }
+
+  if (serviceCategory === "ultrasound-diagnostics") return ["УЗД діагностика"];
+  if (serviceCategory === "cardiovascular-phlebology") {
+    return ["Кардіологія", "Судинна хірургія"];
+  }
+  return null;
+}
+
+export function filterDoctorsForService<T extends { specialtyBadge: string }>(
+  doctors: T[],
+  serviceTitle?: string,
+  serviceCategory?: string
+): T[] {
+  const clinicalDoctors = doctors.filter((d) => !NON_CLINICAL_BADGES.has(d.specialtyBadge));
+  const badges = getMatchingBadgesForService(serviceTitle, serviceCategory);
+  if (!badges || badges.length === 0) return clinicalDoctors;
+
+  const allowed = new Set(badges);
+  const matched = doctors.filter((d) => allowed.has(d.specialtyBadge));
+  return matched.length > 0 ? matched : clinicalDoctors;
+}

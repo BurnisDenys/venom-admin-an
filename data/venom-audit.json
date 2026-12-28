@@ -1,5 +1,87 @@
 [
   {
+    "id": "dd24f17d-f010-4b34-9fd8-13b4bfdb40d1",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-e270e414",
+    "details": {
+      "status": "contacted"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T13:05:28.500Z"
+  },
+  {
+    "id": "770cbece-5972-442a-b4f1-0c0bdb899e18",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-47ba2e3e",
+    "details": {
+      "status": "archived"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T12:32:02.428Z"
+  },
+  {
+    "id": "404cdc4a-f5e1-41f7-8db2-c6e28aaeae6f",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-5613657e",
+    "details": {
+      "status": "contacted"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T12:31:44.823Z"
+  },
+  {
+    "id": "d05f6e78-a25e-4ca9-bbb4-f246ef760a55",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-5613657e",
+    "details": {
+      "status": "contacted"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T12:26:42.853Z"
+  },
+  {
+    "id": "e05896c4-79c0-4aa6-8dc6-036239125bac",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "login",
+    "entityType": "auth",
+    "entityId": null,
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T11:52:12.928Z"
+  },
+  {
+    "id": "44dcf7c1-6634-4986-b8bb-b97598043dcc",
+    "userId": null,
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "unknown",
+    "action": "login_failed",
+    "entityType": "auth",
+    "entityId": null,
+    "details": {
+      "reason": "invalid_credentials"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-28T11:51:56.485Z"
+  },
+  {
     "id": "d9919cc1-f328-4fa3-af32-06e06f947667",
     "userId": "env-admin",
     "userEmail": "admin@venomclinic.com",

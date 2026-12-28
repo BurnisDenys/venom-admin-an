@@ -157,7 +157,7 @@ export default async function ServiceDetailPage({ params }: Props) {
               </dl>
 
               <div className="mt-6 border-t border-border-subtle pt-5">
-                <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-brand">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-brand">
                   Ключові переваги
                 </p>
                 <ul className="mt-3.5 space-y-2.5">

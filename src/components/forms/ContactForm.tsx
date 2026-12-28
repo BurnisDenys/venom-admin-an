@@ -1,14 +1,15 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Confetti } from "@/components/ui/Confetti";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { PillButton } from "@/components/ui/PillButton";
 import { ServiceSelect } from "@/components/ui/ServiceSelect";
-import { TimeSlotToggle, type TimeSlot } from "@/components/ui/TimeSlotToggle";
+import { TimeSlotPicker, type AvailableSlot } from "@/components/ui/TimeSlotPicker";
 import { validatePhoneInput } from "@/lib/form-validation";
-import type { ServiceItem } from "@/lib/types";
+import { filterDoctorsForService } from "@/lib/directions";
+import type { Doctor, ServiceItem } from "@/lib/types";
 
 function getTodayIsoDate(): string {
   const now = new Date();
@@ -25,7 +26,13 @@ function getDayOfWeek(isoDate: string): number | null {
   return new Date(parts[0], parts[1] - 1, parts[2]).getDay();
 }
 
-export function ContactForm({ services = [] }: { services?: ServiceItem[] }) {
+export function ContactForm({
+  services = [],
+  doctors = [],
+}: {
+  services?: ServiceItem[];
+  doctors?: Doctor[];
+}) {
   const minDate = useMemo(() => getTodayIsoDate(), []);
 
   const serviceOptions = useMemo(
@@ -42,8 +49,11 @@ export function ContactForm({ services = [] }: { services?: ServiceItem[] }) {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("+380");
   const [serviceId, setServiceId] = useState(services[0]?.id || "unsure");
+  const [doctorId, setDoctorId] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
-  const [preferredTime, setPreferredTime] = useState<TimeSlot>("morning");
+  const [selectedHour, setSelectedHour] = useState("");
+  const [availableSlots, setAvailableSlots] = useState<AvailableSlot[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState("");
   const [touched, setTouched] = useState<{ phone?: boolean }>({});
@@ -52,9 +62,78 @@ export function ContactForm({ services = [] }: { services?: ServiceItem[] }) {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
+  const selectedServiceItem = useMemo(
+    () => services.find((s) => s.id === serviceId),
+    [services, serviceId]
+  );
+
+  const filteredDoctors = useMemo(
+    () =>
+      filterDoctorsForService(
+        doctors,
+        serviceId === "unsure" ? "" : selectedServiceItem?.title,
+        selectedServiceItem?.category
+      ),
+    [doctors, serviceId, selectedServiceItem]
+  );
+
+  const doctorOptions = useMemo(
+    () => [
+      { value: "", label: "Перший доступний спеціаліст" },
+      ...filteredDoctors.map((doctor) => ({
+        value: doctor.id,
+        label: doctor.fullName,
+        meta: doctor.specialtyBadge,
+      })),
+    ],
+    [filteredDoctors]
+  );
+
+  useEffect(() => {
+    if (doctorId && !filteredDoctors.some((d) => d.id === doctorId)) {
+      setDoctorId("");
+    }
+  }, [doctorId, filteredDoctors]);
+
   const selectedDay = getDayOfWeek(preferredDate);
   const isSaturday = selectedDay === 6;
   const isSunday = selectedDay === 0;
+
+  const selectedServiceDuration = useMemo(() => {
+    const svc = services.find((s) => s.id === serviceId);
+    return svc?.durationMin ?? 30;
+  }, [services, serviceId]);
+
+  useEffect(() => {
+    if (!preferredDate || isSunday) {
+      setAvailableSlots([]);
+      setSelectedHour("");
+      return;
+    }
+    let active = true;
+    setLoadingSlots(true);
+    fetch(
+      `/api/calendar/slots?date=${encodeURIComponent(preferredDate)}&duration=${encodeURIComponent(String(selectedServiceDuration))}`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { slots?: AvailableSlot[] } | null) => {
+        if (!active) return;
+        const list = data?.slots ?? [];
+        setAvailableSlots(list);
+        setSelectedHour((prev) =>
+          list.some((s) => s.time === prev && s.available) ? prev : ""
+        );
+      })
+      .catch(() => {
+        if (active) setAvailableSlots([]);
+      })
+      .finally(() => {
+        if (active) setLoadingSlots(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [preferredDate, isSunday, selectedServiceDuration]);
 
   const phoneError =
     touched.phone || (phone.trim().length > 0 && phone.trim() !== "+380")
@@ -82,9 +161,7 @@ export function ContactForm({ services = [] }: { services?: ServiceItem[] }) {
     }
 
     setPreferredDate(nextDate);
-    if (day === 6 && preferredTime === "afternoon") {
-      setPreferredTime("morning");
-    }
+    setSelectedHour("");
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -105,10 +182,11 @@ export function ContactForm({ services = [] }: { services?: ServiceItem[] }) {
       return;
     }
 
-    const timeLabel = preferredTime === "morning" ? "зранку" : "після обіду";
     const formattedPreferredDate = preferredDate
-      ? `${preferredDate} (${timeLabel})`
-      : `Не вказано (${timeLabel})`;
+      ? selectedHour
+        ? `${preferredDate} (${selectedHour})`
+        : preferredDate
+      : "Не вказано";
 
     const isUnsureService = serviceId === "unsure";
 
@@ -121,6 +199,7 @@ export function ContactForm({ services = [] }: { services?: ServiceItem[] }) {
           fullName: fullName.trim(),
           phone: phone.trim(),
           serviceId: isUnsureService ? undefined : serviceId || undefined,
+          doctorId: doctorId || undefined,
           subject: isUnsureService ? "Не знаю, порадьте послугу" : undefined,
           preferredDate: formattedPreferredDate,
           message: message.trim() || undefined,
@@ -168,8 +247,10 @@ export function ContactForm({ services = [] }: { services?: ServiceItem[] }) {
                 setFullName("");
                 setPhone("+380");
                 setServiceId(services[0]?.id || "unsure");
+                setDoctorId("");
                 setPreferredDate("");
-                setPreferredTime("morning");
+                setSelectedHour("");
+                setAvailableSlots([]);
                 setDateError(null);
                 setMessage("");
               }}
@@ -282,17 +363,34 @@ export function ContactForm({ services = [] }: { services?: ServiceItem[] }) {
         </div>
 
         <div>
-          <TimeSlotToggle
-            value={preferredTime}
-            onChange={setPreferredTime}
-            disabledAfternoon={isSaturday}
+          <TimeSlotPicker
+            hasDate={Boolean(preferredDate && !isSunday)}
+            loading={loadingSlots}
+            slots={availableSlots}
+            value={selectedHour}
+            onChange={setSelectedHour}
+            isUk
           />
         </div>
 
         {isSaturday ? (
-          <p className="text-xs text-ink-muted">
-            У суботу працюємо 09:00–14:00 (доступний запис лише зранку).
-          </p>
+          <p className="text-xs text-ink-muted">У суботу працюємо 09:00–14:00.</p>
+        ) : null}
+
+        {doctors.length > 0 ? (
+          <div>
+            <label htmlFor="contact-doctor" className="mb-1.5 block text-xs font-semibold text-ink">
+              Лікар <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
+            </label>
+            <ServiceSelect
+              id="contact-doctor"
+              value={doctorId}
+              options={doctorOptions}
+              onChange={setDoctorId}
+              placeholder="Перший доступний спеціаліст"
+              ariaLabel="Оберіть лікаря"
+            />
+          </div>
         ) : null}
 
         <div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { DoctorCard } from "@/components/doctors/DoctorCard";
 import { ServiceCard } from "@/components/services/ServiceCard";
@@ -80,44 +80,23 @@ export default async function DirectionDetailPage({ params }: Props) {
             decoding="async"
             className="h-full w-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(12,22,48,0.22)_0%,rgba(12,22,48,0.52)_52%,rgba(7,18,46,0.9)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(12,22,48,0.16)_0%,rgba(12,22,48,0.38)_54%,rgba(7,18,46,0.86)_100%)]" />
         </div>
 
-        <div className="container-clinic relative flex min-h-[380px] flex-col justify-between pb-10 pt-8 sm:min-h-[470px] sm:pb-14 sm:pt-12 lg:min-h-[520px] lg:pb-16">
-          <div>
-            <Link
-              href="/#directions"
-              className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-white/25 sm:text-sm"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Усі напрямки</span>
-            </Link>
-          </div>
-
-          <div className="mt-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
+        <div className="container-clinic relative flex min-h-[380px] flex-col justify-end pb-9 pt-20 sm:min-h-[490px] sm:pb-16 sm:pt-24 lg:min-h-[560px] lg:pb-20">
+          <div className="flex flex-col gap-4 sm:gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
-                Напрямок клініки · {direction.badge}
+              <span className="animate-hero-up inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
+                Напрямок клініки
               </span>
-              <h1 className="mt-4 text-[2rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[3.75rem]">
+              <h1 className="animate-hero-up-delay-1 mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
                 {direction.title}
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/85 sm:mt-4 sm:text-base">
-                {direction.shortDescription}
-              </p>
             </div>
 
-            <div className="shrink-0">
-              <PillLink
-                href="#direction-booking"
-                variant="light"
-                size="lg"
-                arrow
-                className="w-full sm:w-auto"
-              >
-                Записатись на консультацію
-              </PillLink>
-            </div>
+            <p className="animate-hero-up-delay-2 max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
+              {direction.shortDescription}
+            </p>
           </div>
         </div>
       </section>

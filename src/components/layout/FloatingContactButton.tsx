@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Clock, MessageCircle, X } from "lucide-react";
+import { ArrowRight, Clock, MessageCircle, RotateCcw, X } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -10,6 +10,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { CLINIC_INFO } from "@/lib/clinic-seed-data";
+import { validatePhoneInput } from "@/lib/form-validation";
 import type { LeadMessage } from "@/lib/types";
 
 type ChatMessage = {
@@ -19,7 +20,9 @@ type ChatMessage = {
   time: string;
 };
 
-const STORAGE_KEY = "venom_quick_chat_state_v2";
+type ChatStep = "question" | "phone" | "name" | "service" | "done";
+
+const STORAGE_KEY = "venom_quick_chat_state_v5";
 
 function formatTime(iso?: string): string {
   const date = iso ? new Date(iso) : new Date();
@@ -31,27 +34,24 @@ function formatTime(iso?: string): string {
 
 export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" }) {
   const isUk = locale === "uk";
+
+  const welcomeMessage: ChatMessage = {
+    id: "welcome",
+    sender: "clinic",
+    text: isUk
+      ? "Вітаємо! Напишіть ваше запитання або коментар — адміністратор відповість найближчим часом."
+      : "Hello! Write your question or comment below and our team will reply shortly.",
+    time: "",
+  };
+
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [leadId, setLeadId] = useState<string | null>(null);
-  const [hasContact, setHasContact] = useState(false);
-  const [contactDismissed, setContactDismissed] = useState(false);
-  const [contactInput, setContactInput] = useState("");
-  const [savingContact, setSavingContact] = useState(false);
-
+  const [step, setStep] = useState<ChatStep>("question");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [
-    {
-      id: "welcome",
-      sender: "clinic",
-      text: isUk
-        ? "Вітаємо! Напишіть ваше запитання або повідомлення — адміністратор відповість вам найближчим часом."
-        : "Hello! Write your message below and our team will respond shortly.",
-      time: "",
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([welcomeMessage]);
 
   const titleId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -74,15 +74,11 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
       if (raw) {
         const parsed = JSON.parse(raw) as {
           leadId?: string | null;
-          hasContact?: boolean;
-          contactDismissed?: boolean;
+          step?: ChatStep;
           messages?: ChatMessage[];
         };
         if (parsed.leadId) setLeadId(parsed.leadId);
-        if (typeof parsed.hasContact === "boolean") setHasContact(parsed.hasContact);
-        if (typeof parsed.contactDismissed === "boolean") {
-          setContactDismissed(parsed.contactDismissed);
-        }
+        if (parsed.step) setStep(parsed.step);
         if (Array.isArray(parsed.messages) && parsed.messages.length > 0) {
           setMessages(parsed.messages);
         }
@@ -94,41 +90,25 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ leadId, hasContact, contactDismissed, messages })
-      );
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ leadId, step, messages }));
     } catch {
       // Ignore storage errors
     }
-  }, [leadId, hasContact, contactDismissed, messages]);
+  }, [leadId, step, messages]);
 
-  // Poll for admin replies when chat is open and leadId exists
+  // Poll for admin replies when chat is open and onboarding flow is done
   useEffect(() => {
-    if (!open || !leadId) return;
+    if (!open || !leadId || step !== "done") return;
     let active = true;
 
     const syncMessages = async () => {
       try {
         const res = await fetch(`/api/leads/chat?leadId=${encodeURIComponent(leadId)}`);
         if (!res.ok || !active) return;
-        const data = (await res.json()) as {
-          messages?: LeadMessage[];
-          hasContact?: boolean;
-        };
-        if (typeof data.hasContact === "boolean") {
-          setHasContact(data.hasContact);
-        }
+        const data = (await res.json()) as { messages?: LeadMessage[] };
         if (Array.isArray(data.messages) && data.messages.length > 0) {
           const synced: ChatMessage[] = [
-            {
-              id: "welcome",
-              sender: "clinic",
-              text: isUk
-                ? "Вітаємо! Напишіть ваше запитання або повідомлення — адміністратор відповість вам найближчим часом."
-                : "Hello! Write your message below and our team will respond shortly.",
-              time: "",
-            },
+            welcomeMessage,
             ...data.messages.map((m) => ({
               id: m.id,
               sender: (m.sender === "patient" ? "user" : "clinic") as "clinic" | "user",
@@ -143,13 +123,13 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
       }
     };
 
-    void syncMessages();
     const timer = window.setInterval(syncMessages, 5000);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, [open, leadId, isUk]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, leadId, step, isUk]);
 
   useEffect(() => {
     if (!open) return;
@@ -195,11 +175,61 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
     triggerRef.current?.focus();
   };
 
+  const handleResetChat = () => {
+    setLeadId(null);
+    setStep("question");
+    setMessages([welcomeMessage]);
+    setDraft("");
+    setError(null);
+  };
+
+  const pushClinicReply = (text: string) => {
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sender: "clinic",
+        text,
+        time: formatTime(),
+      },
+    ]);
+  };
+
+  const handleSkipStep = () => {
+    setError(null);
+    if (step === "name") {
+      setStep("service");
+      pushClinicReply(
+        isUk
+          ? "Добре. Яка саме послуга вас цікавить? Можете написати текстом або пропустити."
+          : "No problem. Which service are you interested in? Write it or skip."
+      );
+    } else if (step === "service") {
+      setStep("done");
+      pushClinicReply(
+        isUk
+          ? "Дякуємо! Усе передано адміністратору — ми зв'яжемося з вами найближчим часом."
+          : "Thank you! Your request has been sent — our team will contact you shortly."
+      );
+    }
+    inputRef.current?.focus();
+  };
+
   const sendMessage = async () => {
     const text = draft.trim();
     if (!text || sending) return;
 
     setError(null);
+
+    // Step 2: Validate phone number before sending
+    if (step === "phone") {
+      const phoneError = validatePhoneInput(text, locale);
+      if (phoneError) {
+        setError(phoneError);
+        return;
+      }
+    }
+
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       sender: "user",
@@ -212,7 +242,7 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
     setSending(true);
 
     try {
-      if (!leadId) {
+      if (step === "question" || !leadId) {
         const response = await fetch("/api/leads", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -225,7 +255,6 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
         const data = (await response.json().catch(() => null)) as {
           id?: string;
           error?: string;
-          autoReplyMessage?: string;
         } | null;
 
         if (!response.ok || !data?.id) {
@@ -238,21 +267,55 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
         }
 
         setLeadId(data.id);
-        const replyText =
-          data.autoReplyMessage?.trim() ||
-          (isUk
-            ? "Повідомлення отримано! Якщо ви плануєте вийти з сайту, залиште нижче телефон, Telegram або email для зворотного зв'язку."
-            : "Message received! Leave your phone or email below so we can follow up if you leave the site.");
+        setStep("phone");
+        pushClinicReply(
+          isUk
+            ? "Добре! Надішліть, будь ласка, ваш номер телефону, щоб ми могли з вами зв'язатися."
+            : "Great! Please share your phone number so we can reach you."
+        );
+      } else if (step === "phone") {
+        const response = await fetch("/api/leads/chat", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ leadId, contact: text }),
+        });
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        if (!response.ok) {
+          throw new Error(data?.error || "Не вдалося зберегти номер телефону.");
+        }
 
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `c-${Date.now()}`,
-            sender: "clinic",
-            text: replyText,
-            time: formatTime(),
-          },
-        ]);
+        setStep("name");
+        pushClinicReply(
+          isUk
+            ? "Дякуємо! За бажанням напишіть ваше ім'я та прізвище (або пропустіть)."
+            : "Thank you! Optionally share your full name (or skip)."
+        );
+      } else if (step === "name") {
+        await fetch("/api/leads/chat", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ leadId, fullName: text }),
+        });
+
+        setStep("service");
+        pushClinicReply(
+          isUk
+            ? "Приємно познайомитися! Яка послуга вас цікавить? Напишіть текстом (або пропустіть)."
+            : "Nice to meet you! Which service interests you? Write it (or skip)."
+        );
+      } else if (step === "service") {
+        await fetch("/api/leads/chat", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ leadId, subject: text }),
+        });
+
+        setStep("done");
+        pushClinicReply(
+          isUk
+            ? "Дякуємо! Усе передано адміністратору — ми зв'яжемося з вами найближчим часом. Якщо є ще запитання — пишіть."
+            : "Thank you! Everything has been sent to our team — we will reach out soon."
+        );
       } else {
         const response = await fetch("/api/leads/chat", {
           method: "POST",
@@ -284,50 +347,6 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
     }
   };
 
-  const handleSaveContact = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const contact = contactInput.trim();
-    if (!leadId || contact.length < 3 || savingContact) return;
-
-    setError(null);
-    setSavingContact(true);
-    try {
-      const response = await fetch("/api/leads/chat", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ leadId, contact }),
-      });
-      const data = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) {
-        throw new Error(data?.error || "Не вдалося зберегти контакт.");
-      }
-
-      setHasContact(true);
-      setContactInput("");
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `u-contact-${Date.now()}`,
-          sender: "user",
-          text: `Контакт для відповіді: ${contact}`,
-          time: formatTime(),
-        },
-        {
-          id: `c-contact-${Date.now()}`,
-          sender: "clinic",
-          text: isUk
-            ? "Дякуємо! Ми зберегли ваш контакт і обов'язково зв'яжемося з вами."
-            : "Thank you! We saved your contact and will reach out shortly.",
-          time: formatTime(),
-        },
-      ]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Не вдалося зберегти контакт.");
-    } finally {
-      setSavingContact(false);
-    }
-  };
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void sendMessage();
@@ -340,7 +359,20 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
     }
   };
 
-  const showContactPrompt = Boolean(leadId) && !hasContact && !contactDismissed;
+  const placeholder =
+    step === "phone"
+      ? "+380 67 000 00 00"
+      : step === "name"
+        ? isUk
+          ? "Ваше ім'я та прізвище..."
+          : "Your full name..."
+        : step === "service"
+          ? isUk
+            ? "Наприклад: УЗД судин, ЕКГ..."
+            : "e.g. Vascular ultrasound, ECG..."
+          : isUk
+            ? "Напишіть повідомлення..."
+            : "Write a message...";
 
   return (
     <>
@@ -387,6 +419,7 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
             <div className="flex justify-center bg-white pt-2 sm:hidden" aria-hidden="true">
               <span className="h-1 w-10 rounded-full bg-border-subtle" />
             </div>
+
             {/* Chat Header */}
             <div className="flex items-center justify-between gap-3 border-b border-border-subtle/70 bg-white px-5 py-4">
               <div className="flex items-center gap-3">
@@ -404,20 +437,39 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleClose}
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#f4f5f7] text-ink-secondary transition-colors hover:bg-[#e8edf5] hover:text-ink"
-                aria-label={isUk ? "Закрити" : "Close"}
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-1">
+                {leadId ? (
+                  <button
+                    type="button"
+                    onClick={handleResetChat}
+                    title={isUk ? "Новий чат" : "New chat"}
+                    aria-label={isUk ? "Новий чат" : "New chat"}
+                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#f4f5f7] text-ink-secondary transition-colors hover:bg-[#e8edf5] hover:text-ink"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#f4f5f7] text-ink-secondary transition-colors hover:bg-[#e8edf5] hover:text-ink"
+                  aria-label={isUk ? "Закрити" : "Close"}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             {/* Chat Messages */}
             <div className="flex-1 space-y-3 overflow-y-auto bg-[#f6f8fb] px-4 py-4">
-              {messages.map((msg) => {
+              {messages.map((msg, index) => {
                 const isUser = msg.sender === "user";
+                const isLastClinicPrompt =
+                  !isUser &&
+                  index === messages.length - 1 &&
+                  !sending &&
+                  (step === "name" || step === "service");
+
                 return (
                   <div
                     key={msg.id}
@@ -434,6 +486,15 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
                     >
                       <p className="whitespace-pre-wrap break-words">{msg.text}</p>
                     </div>
+                    {isLastClinicPrompt ? (
+                      <button
+                        type="button"
+                        onClick={handleSkipStep}
+                        className="mt-1.5 inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-white px-3 py-1 text-xs font-medium text-ink-secondary shadow-xs transition-colors hover:border-brand/40 hover:bg-brand-soft/50 hover:text-brand"
+                      >
+                        {isUk ? "Пропустити" : "Skip"}
+                      </button>
+                    ) : null}
                     {msg.time ? (
                       <span className="mt-1 px-1 text-[10px] text-ink-muted">{msg.time}</span>
                     ) : null}
@@ -451,47 +512,6 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
 
               <div ref={listEndRef} />
             </div>
-
-            {/* Optional Follow-up Contact Bar (appears after first message so admin can reach them if they leave) */}
-            {showContactPrompt ? (
-              <form
-                onSubmit={handleSaveContact}
-                className="border-t border-brand/15 bg-brand-soft/60 px-3.5 py-2.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-medium text-ink">
-                    {isUk
-                      ? "Залиште контакт для відповіді, якщо закриєте сайт:"
-                      : "Leave a contact so we can reply if you leave:"}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setContactDismissed(true)}
-                    aria-label="Приховати"
-                    className="cursor-pointer rounded-full p-0.5 text-ink-muted hover:text-ink"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div className="mt-1.5 flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={contactInput}
-                    onChange={(e) => setContactInput(e.target.value)}
-                    placeholder={isUk ? "Телефон, @telegram або email" : "Phone, @telegram or email"}
-                    className="h-9 flex-1 rounded-xl border border-border-subtle bg-white px-3 text-base text-ink placeholder:text-ink-placeholder focus:border-brand focus:outline-none sm:h-8 sm:text-xs"
-                  />
-                  <button
-                    type="submit"
-                    disabled={savingContact || contactInput.trim().length < 3}
-                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl bg-brand px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                    <span>{isUk ? "Зберегти" : "Save"}</span>
-                  </button>
-                </div>
-              </form>
-            ) : null}
 
             {/* Error Banner */}
             {error ? (
@@ -512,10 +532,14 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
                 <textarea
                   ref={inputRef}
                   rows={1}
+                  inputMode={step === "phone" ? "tel" : "text"}
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    if (error) setError(null);
+                  }}
                   onKeyDown={handleTextareaKeyDown}
-                  placeholder={isUk ? "Напишіть повідомлення..." : "Write a message..."}
+                  placeholder={placeholder}
                   aria-label={isUk ? "Повідомлення" : "Message"}
                   className="max-h-28 min-h-[44px] flex-1 resize-none rounded-2xl border border-border-subtle/60 bg-[#f4f5f7] px-4 py-2.5 text-base text-ink placeholder:text-ink-placeholder focus:border-brand focus:bg-white focus:outline-none sm:min-h-[42px] sm:text-sm"
                 />
@@ -537,6 +561,7 @@ export function FloatingContactButton({ locale = "uk" }: { locale?: "en" | "uk" 
                   </span>
                 </button>
               </div>
+
               <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
                 <Clock className="h-3 w-3" aria-hidden="true" />
                 <span>

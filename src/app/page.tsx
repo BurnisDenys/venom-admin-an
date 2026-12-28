@@ -207,7 +207,7 @@ export default async function HomePage() {
               doctors={localizedDoctors}
               source="home_form"
               locale="uk"
-              showDoctorSelect={false}
+              showDoctorSelect
             />
           </ScrollReveal>
         </div>

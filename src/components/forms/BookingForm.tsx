@@ -1,13 +1,14 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Confetti } from "@/components/ui/Confetti";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { PillButton } from "@/components/ui/PillButton";
 import { ServiceSelect } from "@/components/ui/ServiceSelect";
-import { TimeSlotToggle, type TimeSlot } from "@/components/ui/TimeSlotToggle";
+import { TimeSlotPicker, type AvailableSlot } from "@/components/ui/TimeSlotPicker";
 import { validatePhoneInput } from "@/lib/form-validation";
+import { filterDoctorsForService } from "@/lib/directions";
 import type { Doctor, LeadSource, ServiceItem } from "@/lib/types";
 
 function getTodayIsoDate(): string {
@@ -112,27 +113,15 @@ export function BookingForm({
     ];
   }, [services, isUk]);
 
-  const doctorOptions = useMemo(
-    () => [
-      {
-        value: "",
-        label: isUk ? "Перший доступний спеціаліст" : "First available specialist",
-      },
-      ...doctors.map((doctor) => ({
-        value: doctor.id,
-        label: doctor.fullName,
-        meta: doctor.specialtyBadge,
-      })),
-    ],
-    [doctors, isUk]
-  );
-
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("+380");
   const [serviceId, setServiceId] = useState(defaultServiceId || services[0]?.id || "unsure");
   const [doctorId, setDoctorId] = useState(defaultDoctorId);
   const [preferredDate, setPreferredDate] = useState("");
-  const [preferredTime, setPreferredTime] = useState<TimeSlot>("morning");
+  const [selectedHour, setSelectedHour] = useState("");
+  const [availableSlots, setAvailableSlots] = useState<AvailableSlot[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [message, setMessage] = useState("");
   const [website, setWebsite] = useState("");
   const [touched, setTouched] = useState<{ phone?: boolean }>({});
   const [dateError, setDateError] = useState<string | null>(null);
@@ -140,9 +129,94 @@ export function BookingForm({
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
+  const selectedServiceItem = useMemo(
+    () => services.find((s) => s.id === serviceId),
+    [services, serviceId]
+  );
+  const selectedServiceTitle = useMemo(() => {
+    if (serviceId === "unsure") return "";
+    return (
+      selectedServiceItem?.title ??
+      serviceOptions.find((opt) => opt.value === serviceId)?.label ??
+      ""
+    );
+  }, [serviceId, selectedServiceItem, serviceOptions]);
+
+  const filteredDoctors = useMemo(
+    () => filterDoctorsForService(doctors, selectedServiceTitle, selectedServiceItem?.category),
+    [doctors, selectedServiceTitle, selectedServiceItem?.category]
+  );
+
+  const doctorOptions = useMemo(
+    () => [
+      {
+        value: "",
+        label: isUk ? "Перший доступний спеціаліст" : "First available specialist",
+      },
+      ...filteredDoctors.map((doctor) => ({
+        value: doctor.id,
+        label: doctor.fullName,
+        meta: doctor.specialtyBadge,
+      })),
+    ],
+    [filteredDoctors, isUk]
+  );
+
+  useEffect(() => {
+    if (doctorId && !filteredDoctors.some((d) => d.id === doctorId)) {
+      setDoctorId("");
+    }
+  }, [doctorId, filteredDoctors]);
+
   const selectedDay = getDayOfWeek(preferredDate);
   const isSaturday = selectedDay === 6;
   const isSunday = selectedDay === 0;
+
+  const selectedServiceDuration = useMemo(() => {
+    const svc = services.find((s) => s.id === serviceId);
+    return svc?.durationMin ?? 30;
+  }, [services, serviceId]);
+
+  useEffect(() => {
+    if (!preferredDate || isSunday) {
+      setAvailableSlots([]);
+      setSelectedHour("");
+      return;
+    }
+    let active = true;
+    setLoadingSlots(true);
+    fetch(
+      `/api/calendar/slots?date=${encodeURIComponent(preferredDate)}&duration=${encodeURIComponent(String(selectedServiceDuration))}`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          data: {
+            slots?: Array<{
+              time: string;
+              available: boolean;
+              reason: "booked" | "google" | "past" | null;
+            }>;
+          } | null
+        ) => {
+          if (!active) return;
+          const list = data?.slots ?? [];
+          setAvailableSlots(list);
+          setSelectedHour((prev) =>
+            list.some((s) => s.time === prev && s.available) ? prev : ""
+          );
+        }
+      )
+      .catch(() => {
+        if (active) setAvailableSlots([]);
+      })
+      .finally(() => {
+        if (active) setLoadingSlots(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [preferredDate, isSunday, selectedServiceDuration]);
 
   const phoneError =
     touched.phone || (phone.trim().length > 0 && phone.trim() !== "+380")
@@ -178,9 +252,7 @@ export function BookingForm({
     }
 
     setPreferredDate(nextDate);
-    if (day === 6 && preferredTime === "afternoon") {
-      setPreferredTime("morning");
-    }
+    setSelectedHour("");
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -209,20 +281,13 @@ export function BookingForm({
       return;
     }
 
-    const timeLabel =
-      preferredTime === "morning"
-        ? isUk
-          ? "зранку"
-          : "morning"
-        : isUk
-          ? "після обіду"
-          : "afternoon";
-
     const formattedPreferredDate = preferredDate
-      ? `${preferredDate} (${timeLabel})`
+      ? selectedHour
+        ? `${preferredDate} (${selectedHour})`
+        : preferredDate
       : isUk
-        ? `Не вказано (${timeLabel})`
-        : `Not specified (${timeLabel})`;
+        ? "Не вказано"
+        : "Not specified";
 
     const isUnsureService = serviceId === "unsure";
     const isExtraService = serviceId.startsWith("extra:");
@@ -246,6 +311,7 @@ export function BookingForm({
             : isExtraService
               ? selectedOption?.label
               : undefined,
+          message: message.trim() || undefined,
           source,
           website,
         }),
@@ -313,7 +379,9 @@ export function BookingForm({
                 setFullName("");
                 setPhone("+380");
                 setPreferredDate("");
-                setPreferredTime("morning");
+                setSelectedHour("");
+                setAvailableSlots([]);
+                setMessage("");
                 setDateError(null);
               }}
             >
@@ -437,19 +505,21 @@ export function BookingForm({
           </div>
         </div>
 
-        {/* Time of day preference */}
+        {/* Live available hour picker */}
         <div>
-          <TimeSlotToggle
-            value={preferredTime}
-            onChange={setPreferredTime}
-            disabledAfternoon={isSaturday}
+          <TimeSlotPicker
+            hasDate={Boolean(preferredDate && !isSunday)}
+            loading={loadingSlots}
+            slots={availableSlots}
+            value={selectedHour}
+            onChange={setSelectedHour}
             isUk={isUk}
           />
           {isSaturday ? (
             <p className="mt-1.5 text-xs text-ink-muted">
               {isUk
-                ? "У суботу працюємо 09:00–14:00 (доступний запис лише зранку)."
-                : "On Saturdays we are open 09:00–14:00 (morning only)."}
+                ? "У суботу працюємо 09:00–14:00."
+                : "On Saturdays we are open 09:00–14:00."}
             </p>
           ) : null}
         </div>
@@ -475,6 +545,30 @@ export function BookingForm({
             />
           </div>
         ) : null}
+
+        <div>
+          <label
+            htmlFor={`booking-message-${source}`}
+            className="mb-1.5 block text-[0.8125rem] font-medium text-ink"
+          >
+            {isUk ? "Коментар або запитання" : "Comment or question"}{" "}
+            <span className="font-normal text-ink-muted">
+              {isUk ? "(необов'язково)" : "(optional)"}
+            </span>
+          </label>
+          <textarea
+            id={`booking-message-${source}`}
+            rows={3}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder={
+              isUk
+                ? "Напишіть побажання або запитання..."
+                : "Share any questions or preferences..."
+            }
+            className="w-full resize-none rounded-xl border border-border-subtle/80 bg-white px-4 py-3 text-base text-ink shadow-[0_1px_2px_rgba(11,12,15,0.03)] placeholder:text-ink-placeholder transition-[border-color,box-shadow] duration-200 hover:border-brand/40 focus:border-brand focus:ring-4 focus:ring-brand/10 focus:outline-none sm:text-sm"
+          />
+        </div>
 
         {error ? (
           <p

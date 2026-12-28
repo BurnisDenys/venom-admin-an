@@ -1,14 +1,45 @@
 "use client";
 
-import { Archive, Bot, Check, Copy, Download, History, MessageSquareText, Plus, RefreshCw, RotateCcw, Search, Send, X } from "lucide-react";
+import {
+  Archive,
+  ArrowDownUp,
+  Bot,
+  Calendar,
+  CalendarPlus,
+  Check,
+  Copy,
+  Download,
+  Globe,
+  MessageSquare,
+  MessageSquareText,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Send,
+  SlidersHorizontal,
+  Stethoscope,
+  UserRound,
+  X,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { PillButton } from "@/components/ui/PillButton";
-import type { AuditLogEntry, AutoReplySettings, Doctor, Lead, LeadMessage, LeadSource, LeadStatus, ServiceItem } from "@/lib/types";
-import { cn, formatShortDate, getInitials } from "@/lib/utils";
+import { filterDoctorsForService } from "@/lib/directions";
+import type {
+  AuditLogEntry,
+  AutoReplySettings,
+  Doctor,
+  Lead,
+  LeadMessage,
+  LeadSource,
+  LeadStatus,
+  ServiceItem,
+} from "@/lib/types";
+import { cn, getInitials } from "@/lib/utils";
 
 const STATUS_TABS: Array<{ value: LeadStatus | "all"; label: string }> = [
-  { value: "all", label: "Усі" },
+  { value: "all", label: "Усі заявки" },
   { value: "new", label: "Нові" },
   { value: "contacted", label: "В роботі" },
   { value: "scheduled", label: "Записані" },
@@ -16,35 +47,182 @@ const STATUS_TABS: Array<{ value: LeadStatus | "all"; label: string }> = [
   { value: "archived", label: "Архів" },
 ];
 
+const STATUS_LABELS: Record<LeadStatus, string> = {
+  new: "Нова",
+  contacted: "В роботі",
+  scheduled: "Записаний",
+  completed: "Завершена",
+  archived: "Архів",
+};
+
 const SOURCE_LABELS: Record<LeadSource, string> = {
-  booking_page: "Сторінка запису",
-  home_form: "Форма на головній",
-  contact_page: "Сторінка контактів",
-  floating_drawer: "Швидкий віджет",
-  manual_admin: "Додано вручну",
+  booking_page: "Форма",
+  home_form: "Форма",
+  contact_page: "Форма",
+  floating_drawer: "Швидкий чат",
+  manual_admin: "Вручну",
 };
 
-const STATUS_STYLES: Record<LeadStatus, string> = {
-  new: "bg-brand-soft text-brand ring-1 ring-brand/25",
-  contacted: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
-  scheduled: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
-  completed: "bg-slate-100 text-slate-700 ring-1 ring-slate-200",
-  archived: "bg-slate-100 text-slate-400 ring-1 ring-slate-200",
+type SourceFilterValue = "all" | "chat" | "form" | "manual";
+
+const SOURCE_FILTER_OPTIONS: Array<{ value: SourceFilterValue; label: string }> = [
+  { value: "all", label: "Усі джерела" },
+  { value: "chat", label: "Швидкий чат" },
+  { value: "form", label: "Форма" },
+  { value: "manual", label: "Вручну" },
+];
+
+const STATUS_BADGE_STYLES: Record<LeadStatus, string> = {
+  new: "bg-[#e8f0fe] text-[#0b63f6]",
+  contacted: "bg-[#fff4e5] text-[#b54708]",
+  scheduled: "bg-[#e8f8f0] text-[#067647]",
+  completed: "bg-[#f2f4f7] text-[#475467]",
+  archived: "bg-[#f5f6f8] text-[#6b7280]",
 };
 
-const ROW_STYLES: Record<LeadStatus, string> = {
-  new: "border-l-4 border-l-brand bg-blue-50/35 hover:bg-blue-50/60",
-  contacted: "border-l-4 border-l-amber-400 bg-amber-50/25 hover:bg-amber-50/45",
-  scheduled: "border-l-4 border-l-emerald-500 bg-emerald-50/25 hover:bg-emerald-50/45",
-  completed: "border-l-4 border-l-slate-300 hover:bg-[#f9fafb]/80",
-  archived: "border-l-4 border-l-slate-200 bg-slate-50/60 opacity-75 hover:opacity-100",
+const STATUS_DOT_STYLES: Record<LeadStatus, string> = {
+  new: "bg-[#0b63f6]",
+  contacted: "bg-[#f79009]",
+  scheduled: "bg-[#12b76a]",
+  completed: "bg-[#98a2b3]",
+  archived: "bg-[#cbd5e1]",
 };
+
+const AVATAR_TONES = [
+  "bg-[#efe3b8] text-[#6b5310]",
+  "bg-[#dfefcb] text-[#3b5c1a]",
+  "bg-[#dceaf7] text-[#244f7a]",
+  "bg-[#f3d9e6] text-[#7a2c53]",
+  "bg-[#f6dccc] text-[#7d3e1f]",
+  "bg-[#e4def7] text-[#4a3980]",
+];
+
+const CHANNEL_LABELS: Record<LeadMessage["channel"], string> = {
+  web: "Чат",
+  email: "Email",
+  phone: "Дзвінок",
+  messenger: "Месенджер",
+  note: "Нотатка",
+};
+
+function getAvatarTone(key: string): string {
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) % AVATAR_TONES.length;
+  }
+  return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
+}
+
+function isCallablePhone(phone: string | undefined): boolean {
+  if (!phone) return false;
+  const trimmed = phone.trim();
+  if (!trimmed || trimmed === "—") return false;
+  return trimmed.replace(/\D/g, "").length >= 6;
+}
+
+function formatDisplayPhone(phone: string | undefined): string {
+  if (!phone || !phone.trim() || phone.trim() === "—") return "—";
+  return phone.trim();
+}
+
+function getServiceDisplay(lead: Lead): string {
+  if (lead.serviceName?.trim()) return lead.serviceName.trim();
+  const subj = lead.subject?.trim();
+  if (subj && subj !== "Швидкий чат") return subj;
+  return "Не обрано";
+}
+
+function matchesSourceFilter(lead: Lead, filter: SourceFilterValue): boolean {
+  if (filter === "all") return true;
+  if (filter === "chat") return lead.source === "floating_drawer";
+  if (filter === "manual") return lead.source === "manual_admin";
+  return (
+    lead.source === "booking_page" ||
+    lead.source === "home_form" ||
+    lead.source === "contact_page"
+  );
+}
+
+function formatTimeOnly(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("uk-UA", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+}
+
+function getRelativeLabel(iso: string, nowMs: number): string | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const diffMin = Math.floor((nowMs - d.getTime()) / 60_000);
+  if (diffMin < 0) return null;
+  if (diffMin < 1) return "щойно";
+  if (diffMin < 60) return `${diffMin} хв тому`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours} год тому`;
+  return null;
+}
+
+function parsePreferredDateParts(preferredDate?: string): {
+  date: string;
+  time: string;
+} {
+  const now = new Date();
+  const fallbackDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  if (!preferredDate) return { date: fallbackDate, time: "" };
+  const dateMatch = preferredDate.match(/\d{4}-\d{2}-\d{2}/);
+  const timeMatch = preferredDate.match(/\b(\d{2}:\d{2})\b/);
+  return {
+    date: dateMatch ? dateMatch[0] : fallbackDate,
+    time: timeMatch ? timeMatch[1] : "",
+  };
+}
+
+function parseServicePrice(priceLabel?: string): number {
+  if (!priceLabel) return 0;
+  const match = priceLabel.replace(/\s+/g, "").match(/\d+/);
+  return match ? Number(match[0]) : 0;
+}
+
+function formatActivityDisplay(
+  iso: string,
+  nowMs: number
+): { primary: string; secondary: string | null } {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { primary: iso, secondary: null };
+
+  const now = new Date(nowMs);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((startOfToday - startOfTarget) / 86_400_000);
+  const time = formatTimeOnly(iso);
+  const relative = getRelativeLabel(iso, nowMs);
+
+  if (diffDays === 0) {
+    if (relative === "щойно") return { primary: "Щойно", secondary: time };
+    return {
+      primary: `Сьогодні, ${time}`,
+      secondary: relative,
+    };
+  }
+  if (diffDays === 1) {
+    return { primary: `Вчора, ${time}`, secondary: null };
+  }
+
+  const dateLabel = new Intl.DateTimeFormat("uk-UA", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(d);
+
+  return { primary: dateLabel, secondary: time };
+}
 
 export function LeadsManager({
   initialLeads,
   services = [],
   doctors = [],
-  initialAuditLogs = [],
   initialStatusFilter = "all",
   initialLeadId = null,
 }: {
@@ -57,16 +235,51 @@ export function LeadsManager({
 }) {
   const router = useRouter();
   const [leads, setLeads] = useState<Lead[]>(initialLeads);
-  const [auditLogs] = useState<AuditLogEntry[]>(initialAuditLogs);
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "all">(initialStatusFilter);
-  const [sourceFilter, setSourceFilter] = useState<LeadSource | "all">("all");
+  const [sourceFilter, setSourceFilter] = useState<SourceFilterValue>("all");
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterPopoverRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
-  const [activeLeadId, setActiveLeadId] = useState<string | null>(initialLeadId);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  // Slide-over chat drawer (kept mounted briefly for smooth close animation)
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(initialLeadId);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(Boolean(initialLeadId));
+  const [chatMessages, setChatMessages] = useState<LeadMessage[]>([]);
+  const [loadingChat, setLoadingChat] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Confirm to Calendar modal state
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmServiceId, setConfirmServiceId] = useState("");
+  const [confirmDoctorId, setConfirmDoctorId] = useState("");
+  const [confirmDate, setConfirmDate] = useState("");
+  const [confirmTime, setConfirmTime] = useState("");
+  const [confirmSlots, setConfirmSlots] = useState<
+    Array<{ time: string; available: boolean; reason: "booked" | "google" | "past" | null }>
+  >([]);
+  const [loadingConfirmSlots, setLoadingConfirmSlots] = useState(false);
+  const [confirmingToCal, setConfirmingToCal] = useState(false);
+
+  const openLeadDrawer = (leadId: string) => {
+    setSelectedLeadId(leadId);
+    requestAnimationFrame(() => setDrawerOpen(true));
+  };
+
+  const closeLeadDrawer = () => {
+    setDrawerOpen(false);
+    setTimeout(() => {
+      setSelectedLeadId(null);
+    }, 260);
+  };
 
   // Manual create lead modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -79,17 +292,7 @@ export function LeadsManager({
   const [newMessage, setNewMessage] = useState("");
   const [creating, setCreating] = useState(false);
 
-  // Inbox Chat & Auto-reply state
-  const [viewMode, setViewMode] = useState<"chats" | "table">(initialLeadId ? "chats" : "chats");
-  const [selectedChatId, setSelectedChatId] = useState<string | null>(
-    initialLeadId ?? initialLeads[0]?.id ?? null
-  );
-  const [chatMessages, setChatMessages] = useState<LeadMessage[]>([]);
-  const [loadingChat, setLoadingChat] = useState(false);
-  const [replyText, setReplyText] = useState("");
-  const [replyChannel, setReplyChannel] = useState<"note" | "phone" | "messenger" | "email">("note");
-  const [sendingReply, setSendingReply] = useState(false);
-
+  // Auto-reply modal
   const [autoReplyOpen, setAutoReplyOpen] = useState(false);
   const [autoReply, setAutoReply] = useState<AutoReplySettings>({
     enabled: true,
@@ -110,25 +313,56 @@ export function LeadsManager({
   }, []);
 
   useEffect(() => {
-    if (!selectedChatId) {
+    const onOutsideClick = (e: MouseEvent) => {
+      if (filterPopoverRef.current && !filterPopoverRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutsideClick);
+    return () => document.removeEventListener("mousedown", onOutsideClick);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeLeadDrawer();
+        setFilterOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const tick = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(tick);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedLeadId) {
       setChatMessages([]);
       return;
     }
-    setLoadingChat(true);
-    fetch(`/api/admin/leads/${selectedChatId}/messages`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { messages?: LeadMessage[] } | null) => {
-        setChatMessages(data?.messages ?? []);
-      })
-      .finally(() => setLoadingChat(false));
+    const currentLead = leads.find((l) => l.id === selectedLeadId);
+    if (currentLead?.source === "floating_drawer") {
+      setLoadingChat(true);
+      fetch(`/api/admin/leads/${selectedLeadId}/messages`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { messages?: LeadMessage[] } | null) => {
+          setChatMessages(data?.messages ?? []);
+        })
+        .finally(() => setLoadingChat(false));
+    } else {
+      setChatMessages([]);
+      setLoadingChat(false);
+    }
 
-    // Automatically mark viewed "new" lead as "contacted" so notification badge clears
-    const currentLead = leads.find((l) => l.id === selectedChatId);
+    // Automatically mark viewed "new" lead as "contacted" so badge clears
     if (currentLead && currentLead.status === "new") {
       setLeads((prev) =>
-        prev.map((l) => (l.id === selectedChatId ? { ...l, status: "contacted" } : l))
+        prev.map((l) => (l.id === selectedLeadId ? { ...l, status: "contacted" } : l))
       );
-      fetch(`/api/admin/leads/${selectedChatId}`, {
+      fetch(`/api/admin/leads/${selectedLeadId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "contacted" }),
@@ -139,17 +373,54 @@ export function LeadsManager({
         .catch(() => undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedChatId]);
+  }, [selectedLeadId]);
+
+  useEffect(() => {
+    if (selectedLeadId && !loadingChat && chatMessages.length > 0) {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [selectedLeadId, chatMessages.length, loadingChat]);
+
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessage(null), 2600);
+    return () => clearTimeout(t);
+  }, [message]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      fetch("/api/admin/leads")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { leads?: Lead[] } | null) => {
+          if (data?.leads) setLeads(data.leads);
+        })
+        .catch(() => undefined);
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const refreshLeads = async () => {
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/admin/leads");
+      if (res.ok) {
+        const data = (await res.json()) as { leads: Lead[] };
+        setLeads(data.leads);
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const handleSendChatReply = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedChatId || !replyText.trim()) return;
+    if (!selectedLeadId || !replyText.trim()) return;
     setSendingReply(true);
     try {
-      const res = await fetch(`/api/admin/leads/${selectedChatId}/messages`, {
+      const res = await fetch(`/api/admin/leads/${selectedLeadId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: replyText.trim(), channel: replyChannel }),
+        body: JSON.stringify({ body: replyText.trim(), channel: "web" }),
       });
       const data = (await res.json().catch(() => null)) as { messages?: LeadMessage[] } | null;
       if (res.ok && data?.messages) {
@@ -157,7 +428,7 @@ export function LeadsManager({
         setReplyText("");
         setLeads((prev) =>
           prev.map((l) =>
-            l.id === selectedChatId && l.status === "new" ? { ...l, status: "contacted" } : l
+            l.id === selectedLeadId && l.status === "new" ? { ...l, status: "contacted" } : l
           )
         );
         router.refresh();
@@ -183,7 +454,7 @@ export function LeadsManager({
       if (res.ok && data?.settings) {
         setAutoReply(data.settings);
         setAutoReplyOpen(false);
-        setMessage("Налаштування автовідповіді збережено.");
+        setMessage("Автовідповідь збережено.");
       } else if (data?.error) {
         setMessage(data.error);
       }
@@ -191,31 +462,6 @@ export function LeadsManager({
       setSavingAutoReply(false);
     }
   };
-
-  const refreshLeads = async () => {
-    setRefreshing(true);
-    try {
-      const res = await fetch("/api/admin/leads");
-      if (res.ok) {
-        const data = (await res.json()) as { leads: Lead[] };
-        setLeads(data.leads);
-      }
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      fetch("/api/admin/leads")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data: { leads?: Lead[] } | null) => {
-          if (data?.leads) setLeads(data.leads);
-        })
-        .catch(() => undefined);
-    }, 30_000);
-    return () => clearInterval(timer);
-  }, []);
 
   const handleCreateManualLead = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -240,6 +486,7 @@ export function LeadsManager({
         throw new Error(data?.error || "Не вдалося створити заявку.");
       }
       setLeads((prev) => [data.lead!, ...prev]);
+      openLeadDrawer(data.lead.id);
       setCreateOpen(false);
       setNewName("");
       setNewPhone("");
@@ -248,7 +495,7 @@ export function LeadsManager({
       setNewDoctorId("");
       setNewDate("");
       setNewMessage("");
-      setMessage("Заявку додано в базу даних.");
+      setMessage("Заявку додано.");
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Помилка створення.");
     } finally {
@@ -273,9 +520,9 @@ export function LeadsManager({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return leads.filter((lead) => {
+    const list = leads.filter((lead) => {
       if (statusFilter !== "all" && lead.status !== statusFilter) return false;
-      if (sourceFilter !== "all" && lead.source !== sourceFilter) return false;
+      if (!matchesSourceFilter(lead, sourceFilter)) return false;
       if (q) {
         const hay = [
           lead.fullName,
@@ -283,9 +530,8 @@ export function LeadsManager({
           lead.email,
           lead.serviceName,
           lead.doctorName,
-          lead.subject,
           lead.message,
-          lead.notes,
+          SOURCE_LABELS[lead.source],
         ]
           .filter(Boolean)
           .join(" ")
@@ -294,12 +540,129 @@ export function LeadsManager({
       }
       return true;
     });
-  }, [leads, query, sourceFilter, statusFilter]);
+    return [...list].sort((a, b) => {
+      const ta = new Date(a.createdAt).getTime();
+      const tb = new Date(b.createdAt).getTime();
+      return sortOrder === "desc" ? tb - ta : ta - tb;
+    });
+  }, [leads, query, sourceFilter, statusFilter, sortOrder]);
 
-  const activeLead = useMemo(
-    () => (activeLeadId ? leads.find((l) => l.id === activeLeadId) ?? null : null),
-    [activeLeadId, leads]
+  const selectedLead = useMemo(
+    () => (selectedLeadId ? leads.find((l) => l.id === selectedLeadId) ?? null : null),
+    [leads, selectedLeadId]
   );
+
+  const confirmService = useMemo(
+    () => services.find((s) => s.id === confirmServiceId) ?? null,
+    [services, confirmServiceId]
+  );
+  const confirmFilteredDoctors = useMemo(
+    () => filterDoctorsForService(doctors, confirmService?.title, confirmService?.category),
+    [doctors, confirmService]
+  );
+  const confirmDuration = confirmService?.durationMin ?? 30;
+  const confirmPrice = parseServicePrice(confirmService?.priceLabel);
+
+  useEffect(() => {
+    if (confirmDoctorId && !confirmFilteredDoctors.some((d) => d.id === confirmDoctorId)) {
+      setConfirmDoctorId("");
+    }
+  }, [confirmDoctorId, confirmFilteredDoctors]);
+
+  useEffect(() => {
+    if (!confirmOpen || !confirmDate) return;
+    let active = true;
+    setLoadingConfirmSlots(true);
+    fetch(
+      `/api/calendar/slots?date=${encodeURIComponent(confirmDate)}&duration=${encodeURIComponent(String(confirmDuration))}`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          data: {
+            slots?: Array<{
+              time: string;
+              available: boolean;
+              reason: "booked" | "google" | "past" | null;
+            }>;
+          } | null
+        ) => {
+          if (!active) return;
+          const list = data?.slots ?? [];
+          setConfirmSlots(list);
+          setConfirmTime((prev) => {
+            if (prev && list.some((s) => s.time === prev && s.available)) return prev;
+            return list.find((s) => s.available)?.time ?? "";
+          });
+        }
+      )
+      .finally(() => {
+        if (active) setLoadingConfirmSlots(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [confirmOpen, confirmDate, confirmDuration]);
+
+  const openConfirmCalendarModal = (lead: Lead) => {
+    const parsed = parsePreferredDateParts(lead.preferredDate);
+    const matchedByName =
+      !lead.serviceId && lead.subject && lead.subject !== "Швидкий чат"
+        ? services.find(
+            (s) => s.title.trim().toLowerCase() === lead.subject!.trim().toLowerCase()
+          )?.id
+        : undefined;
+    setConfirmServiceId(lead.serviceId || matchedByName || services[0]?.id || "");
+    setConfirmDoctorId(lead.doctorId || "");
+    setConfirmDate(parsed.date);
+    setConfirmTime(parsed.time);
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmToCalendar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedLead || !confirmTime) {
+      setMessage("Оберіть доступний час.");
+      return;
+    }
+    setConfirmingToCal(true);
+    try {
+      const res = await fetch("/api/admin/calendar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patientName: selectedLead.fullName,
+          phone: isCallablePhone(selectedLead.phone) ? selectedLead.phone : "Не вказано",
+          email: selectedLead.email || undefined,
+          serviceId: confirmServiceId || undefined,
+          doctorId: confirmDoctorId || undefined,
+          date: confirmDate,
+          startTime: confirmTime,
+          durationMin: confirmDuration,
+          priceUah: confirmPrice,
+          notes: selectedLead.message || undefined,
+          leadId: selectedLead.id,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        appointment?: { googleEventId?: string };
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        setMessage(data?.error || "Не вдалося додати у календар.");
+        return;
+      }
+      await updateLead(selectedLead.id, { status: "scheduled" });
+      setConfirmOpen(false);
+      setMessage(
+        data?.appointment?.googleEventId
+          ? "Додано в календар та Google Calendar."
+          : "Підтверджено та додано в календар."
+      );
+    } finally {
+      setConfirmingToCal(false);
+    }
+  };
 
   const updateLead = async (id: string, payload: { status?: LeadStatus; notes?: string }) => {
     setSavingId(id);
@@ -322,19 +685,17 @@ export function LeadsManager({
   };
 
   const handleCopyPhone = async (id: string, phone: string) => {
+    if (!isCallablePhone(phone)) return;
     await navigator.clipboard.writeText(phone);
     setCopiedId(id);
+    setMessage("Номер скопійовано.");
     setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
   };
 
   const archiveLead = async (lead: Lead) => {
     const nextStatus: LeadStatus = lead.status === "archived" ? "new" : "archived";
     await updateLead(lead.id, { status: nextStatus });
-    setMessage(
-      nextStatus === "archived"
-        ? `Заявку від ${lead.fullName} переміщено в архів.`
-        : `Заявку від ${lead.fullName} відновлено з архіву.`
-    );
+    setMessage(nextStatus === "archived" ? "Переміщено в архів." : "Відновлено з архіву.");
   };
 
   const exportCsv = () => {
@@ -343,13 +704,12 @@ export function LeadsManager({
       "Пацієнт",
       "Телефон",
       "Email",
+      "Джерело",
       "Послуга",
       "Лікар",
-      "Джерело",
-      "Статус",
       "Бажана дата",
-      "Повідомлення",
-      "Нотатки менеджера",
+      "Статус",
+      "Коментар",
     ];
     const rows = filtered.map((lead) =>
       [
@@ -357,13 +717,12 @@ export function LeadsManager({
         lead.fullName,
         lead.phone,
         lead.email ?? "",
-        lead.serviceName ?? lead.subject ?? "",
-        lead.doctorName ?? "",
         SOURCE_LABELS[lead.source] ?? lead.source,
-        STATUS_TABS.find((t) => t.value === lead.status)?.label ?? lead.status,
+        getServiceDisplay(lead),
+        lead.doctorName ?? "",
         lead.preferredDate ?? "",
+        STATUS_LABELS[lead.status] ?? lead.status,
         lead.message ?? "",
-        lead.notes ?? "",
       ]
         .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
         .join(",")
@@ -380,486 +739,352 @@ export function LeadsManager({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">Заявки пацієнтів</h1>
-            <p className="text-sm text-ink-muted">
-              Обробка записів на прийом, статуси та внутрішні нотатки адміністраторів.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 self-start whitespace-nowrap rounded-full bg-brand px-5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-brand-hover sm:self-auto"
-          >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Додати заявку</span>
-          </button>
+    <div className="space-y-4">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#0b0c0f]">
+            Заявки пацієнтів
+          </h1>
+          {(statusCounts.new ?? 0) > 0 ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e8f0fe] px-2.5 py-0.5 text-xs font-semibold text-[#0b63f6]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0b63f6]" />
+              {statusCounts.new} нових
+            </span>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full border border-[#e4e7ec] bg-white p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode("chats")}
-              className={cn(
-                "cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                viewMode === "chats" ? "bg-ink text-white" : "text-ink-secondary hover:text-ink"
-              )}
-            >
-              Діалоги
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("table")}
-              className={cn(
-                "cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                viewMode === "table" ? "bg-ink text-white" : "text-ink-secondary hover:text-ink"
-              )}
-            >
-              Таблиця
-            </button>
-          </div>
+          {message ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f8f0] px-2.5 py-1 text-xs font-medium text-[#067647]">
+              <Check className="h-3.5 w-3.5" />
+              {message}
+            </span>
+          ) : null}
 
           <button
             type="button"
             onClick={() => setAutoReplyOpen(true)}
-            className="inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-[#e4e7ec] bg-white px-3.5 text-xs font-semibold text-ink hover:border-brand hover:text-brand"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#e4e7ec] bg-white px-3.5 text-xs font-medium text-[#3b3f46] transition-colors hover:border-[#0b63f6]/40 hover:text-[#0b63f6]"
           >
-            <Bot className="h-3.5 w-3.5 text-brand" />
-            <span>Автовідповідь ({autoReply.enabled ? "Увімк." : "Вимк."})</span>
+            <Bot className="h-3.5 w-3.5 text-[#0b63f6]" />
+            <span>Автовідповідь</span>
           </button>
 
           <button
             type="button"
             onClick={refreshLeads}
             disabled={refreshing}
-            className="inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-[#e4e7ec] bg-white px-3.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-50"
+            title="Оновити"
+            aria-label="Оновити список"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#e4e7ec] bg-white text-[#475467] transition-colors hover:bg-[#f5f6f8] disabled:opacity-50"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
-            <span>Оновити</span>
           </button>
 
           <button
             type="button"
-            onClick={exportCsv}
-            className="inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-[#e4e7ec] bg-white px-3.5 text-xs font-semibold text-ink hover:bg-surface-muted"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#0b0c0f] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#22262e]"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Експорт CSV ({filtered.length})</span>
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Створити</span>
           </button>
         </div>
       </div>
 
-      {/* Quick Counter Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {STATUS_TABS.map((tab) => {
-          const count = statusCounts[tab.value] ?? 0;
-          const active = statusFilter === tab.value;
-          return (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => setStatusFilter(tab.value)}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                active
-                  ? "border-brand bg-brand text-white"
-                  : "border-[#e4e7ec] bg-white text-ink-secondary hover:bg-surface-muted hover:text-ink"
-              )}
-            >
-              <span>{tab.label}</span>
-              <span
+      {/* Main Clean Table Card (Wix Contacts-inspired) */}
+      <div className="rounded-2xl border border-[#e4e7ec] bg-white shadow-[0_1px_2px_rgba(11,12,15,0.03)]">
+        {/* Table Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eef0f3] px-4 py-3 sm:px-5">
+          {/* Status Tabs: All / New / etc. */}
+          <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {STATUS_TABS.map((tab) => {
+              const count = statusCounts[tab.value] ?? 0;
+              const active = statusFilter === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.value)}
+                  className={cn(
+                    "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                    active
+                      ? "border-[#0b0c0f] bg-[#0b0c0f] font-semibold text-white"
+                      : "border-transparent bg-[#f5f6f8] text-[#475467] hover:bg-[#ebedf0] hover:text-[#0b0c0f]"
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-px text-[11px] tabular-nums",
+                      active ? "bg-white/20 text-white" : "text-[#6b7280]"
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Filter, Search & Export */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div ref={filterPopoverRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setFilterOpen((v) => !v)}
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums",
-                  active ? "bg-white/20 text-white" : "bg-surface-muted text-ink-muted"
+                  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors",
+                  sourceFilter !== "all"
+                    ? "border-[#0b63f6]/40 bg-[#e8f0fe] text-[#0b63f6]"
+                    : "border-[#e4e7ec] bg-white text-[#3b3f46] hover:bg-[#f5f6f8]"
                 )}
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>
+                  {sourceFilter === "all"
+                    ? "Фільтрувати"
+                    : SOURCE_FILTER_OPTIONS.find((o) => o.value === sourceFilter)?.label}
+                </span>
+              </button>
 
-      {/* Filters */}
-      <div className="grid gap-3 rounded-2xl border border-[#e4e7ec] bg-white p-4 sm:grid-cols-12">
-        <div className="relative sm:col-span-8">
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Пошук за ім'ям, телефоном, послугою або нотаткою..."
-            className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white pl-10 pr-3.5 text-sm outline-none focus:border-brand"
-          />
-        </div>
-
-        <select
-          value={sourceFilter}
-          onChange={(e) => setSourceFilter(e.target.value as LeadSource | "all")}
-          aria-label="Фільтр за джерелом"
-          className="h-10 rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-brand sm:col-span-4"
-        >
-          <option value="all">Усі джерела</option>
-          <option value="booking_page">Сторінка запису</option>
-          <option value="home_form">Форма на головній</option>
-          <option value="contact_page">Сторінка контактів</option>
-          <option value="floating_drawer">Швидкий віджет</option>
-          <option value="manual_admin">Додано вручну</option>
-        </select>
-      </div>
-
-      {message ? (
-        <p className="text-xs font-medium text-brand">{message}</p>
-      ) : null}
-
-      {/* Two-pane Chat / Inbox View */}
-      {viewMode === "chats" ? (
-        <div className="grid min-h-[540px] overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white lg:grid-cols-12">
-          {/* Left: Conversation list */}
-          <div className="border-b border-[#e4e7ec] lg:col-span-4 lg:border-b-0 lg:border-r">
-            <div className="max-h-[540px] divide-y divide-[#f2f4f7] overflow-y-auto">
-              {filtered.length === 0 ? (
-                <div className="p-8 text-center text-xs text-ink-muted">
-                  Повідомлень не знайдено.
-                </div>
-              ) : (
-                filtered.map((lead) => {
-                  const isSelected = lead.id === selectedChatId;
-                  return (
+              {filterOpen ? (
+                <div className="absolute left-0 top-11 z-40 w-52 origin-top-left rounded-2xl border border-[#e4e7ec] bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(11,12,15,0.16)] animate-[popIn_180ms_cubic-bezier(0.22,1,0.36,1)]">
+                  <p className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wide text-[#6b7280]">
+                    Джерело
+                  </p>
+                  {SOURCE_FILTER_OPTIONS.map((opt) => (
                     <button
-                      key={lead.id}
+                      key={opt.value}
                       type="button"
-                      onClick={() => setSelectedChatId(lead.id)}
+                      onClick={() => {
+                        setSourceFilter(opt.value);
+                        setFilterOpen(false);
+                      }}
                       className={cn(
-                        "flex w-full cursor-pointer items-start gap-3 px-4 py-3.5 text-left transition-colors",
-                        isSelected ? "bg-brand-soft/45" : "hover:bg-[#f9fafb]"
+                        "flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-xs transition-colors",
+                        sourceFilter === opt.value
+                          ? "bg-[#e8f0fe] font-semibold text-[#0b63f6]"
+                          : "text-[#3b3f46] hover:bg-[#f5f6f8]"
                       )}
                     >
-                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand">
-                        {getInitials(lead.fullName)}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-semibold text-ink">
-                            {lead.fullName}
-                          </span>
-                          <span className="shrink-0 text-[11px] text-ink-muted">
-                            {formatShortDate(lead.createdAt)}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-ink-secondary">
-                          {lead.serviceName || lead.subject || SOURCE_LABELS[lead.source]}
-                        </p>
-                        <div className="mt-1.5 flex items-center gap-2">
-                          <span
-                            className={cn(
-                              "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                              STATUS_STYLES[lead.status]
-                            )}
-                          >
-                            {STATUS_TABS.find((t) => t.value === lead.status)?.label ?? lead.status}
-                          </span>
-                        </div>
-                      </div>
+                      <span>{opt.label}</span>
+                      {sourceFilter === opt.value ? <Check className="h-3.5 w-3.5" /> : null}
                     </button>
-                  );
-                })
-              )}
+                  ))}
+                </div>
+              ) : null}
             </div>
-          </div>
 
-          {/* Right: Active Conversation */}
-          <div className="flex flex-col lg:col-span-8">
-            {(() => {
-              const current = filtered.find((l) => l.id === selectedChatId) ?? filtered[0];
-              if (!current) {
-                return (
-                  <div className="flex flex-1 items-center justify-center p-10 text-sm text-ink-muted">
-                    Оберіть діалог зі списку зліва.
-                  </div>
-                );
-              }
-              return (
-                <>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e7ec] bg-[#fcfcfd] px-5 py-3.5">
-                    <div>
-                      <h3 className="text-base font-semibold text-ink">{current.fullName}</h3>
-                      <p className="text-xs text-ink-muted">
-                        {current.phone}
-                        {current.email ? ` · ${current.email}` : ""} ·{" "}
-                        {SOURCE_LABELS[current.source]}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={current.status}
-                        onChange={(e) =>
-                          updateLead(current.id, { status: e.target.value as LeadStatus })
-                        }
-                        className={cn(
-                          "h-8 rounded-full px-3 text-xs font-semibold outline-none",
-                          STATUS_STYLES[current.status]
-                        )}
-                      >
-                        {STATUS_TABS.filter((t) => t.value !== "all").map((t) => (
-                          <option key={t.value} value={t.value}>
-                            {t.label}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyPhone(current.id, current.phone)}
-                        className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-[#e4e7ec] bg-white px-3 text-xs font-medium text-ink hover:border-brand"
-                      >
-                        <Copy className="h-3 w-3" />
-                        {copiedId === current.id ? "Скопійовано" : "Телефон"}
-                      </button>
-                    </div>
-                  </div>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9aa0a8]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Пошук..."
+                className="h-9 w-48 rounded-full border border-[#e4e7ec] bg-white pl-8.5 pr-3 text-xs text-[#0b0c0f] placeholder:text-[#9aa0a8] outline-none transition-colors focus:border-[#0b63f6] sm:w-56"
+              />
+            </div>
 
-                  {/* Thread messages */}
-                  <div className="flex-1 space-y-3 overflow-y-auto bg-[#f9fafb] p-5 max-h-[360px]">
-                    <div className="rounded-2xl border border-[#e4e7ec] bg-white p-3.5 text-xs text-ink-secondary">
-                      <p className="font-semibold text-ink">
-                        Первинна заявка ({formatShortDate(current.createdAt)})
-                      </p>
-                      <p className="mt-1">
-                        {current.message || current.subject || "Запис через форму на сайті"}
-                      </p>
-                      {current.serviceName ? (
-                        <p className="mt-1 text-brand">Послуга: {current.serviceName}</p>
-                      ) : null}
-                      {current.doctorName ? (
-                        <p className="text-ink-muted">Лікар: {current.doctorName}</p>
-                      ) : null}
-                    </div>
-
-                    {loadingChat ? (
-                      <p className="text-center text-xs text-ink-muted">Завантаження історії...</p>
-                    ) : (
-                      chatMessages.map((m) => (
-                        <div
-                          key={m.id}
-                          className={cn(
-                            "flex flex-col max-w-[82%] rounded-2xl px-4 py-2.5 text-xs",
-                            m.sender === "patient"
-                              ? "self-start border border-[#e4e7ec] bg-white text-ink"
-                              : m.sender === "auto"
-                                ? "ml-auto border border-brand/20 bg-brand-soft/60 text-brand-navy"
-                                : "ml-auto bg-ink text-white"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-3 text-[10px] opacity-75">
-                            <span className="font-semibold">{m.authorName}</span>
-                            <span>{m.channel}</span>
-                          </div>
-                          <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed">
-                            {m.body}
-                          </p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  {/* Reply Composer */}
-                  <form
-                    onSubmit={handleSendChatReply}
-                    className="flex flex-wrap items-center gap-2 border-t border-[#e4e7ec] bg-white p-3.5"
-                  >
-                    <select
-                      value={replyChannel}
-                      onChange={(e) =>
-                        setReplyChannel(
-                          e.target.value as "note" | "phone" | "messenger" | "email"
-                        )
-                      }
-                      className="h-9 rounded-xl border border-[#e4e7ec] bg-[#f9fafb] px-2.5 text-xs font-medium text-ink outline-none"
-                    >
-                      <option value="note">Нотатка</option>
-                      <option value="phone">Дзвінок</option>
-                      <option value="messenger">Viber / Telegram</option>
-                      <option value="email">Email</option>
-                    </select>
-                    <input
-                      type="text"
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      placeholder="Напишіть відповідь або занотуйте результат розмови..."
-                      className="h-9 min-w-[200px] flex-1 rounded-xl border border-[#e4e7ec] px-3 text-xs outline-none focus:border-brand"
-                    />
-                    <button
-                      type="submit"
-                      disabled={sendingReply || !replyText.trim()}
-                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                      Надіслати
-                    </button>
-                  </form>
-                </>
-              );
-            })()}
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#e4e7ec] bg-white px-3.5 text-xs font-medium text-[#3b3f46] transition-colors hover:bg-[#f5f6f8]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Експорт</span>
+            </button>
           </div>
         </div>
-      ) : (
-        /* Table */
-      <div className="overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white">
+
+        {/* Clean Contacts-style Table */}
         {filtered.length === 0 ? (
-          <div className="p-10 text-center text-sm text-ink-muted">
-            Заявок за обраними критеріями не знайдено.
+          <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f5f6f8] text-[#9aa0a8]">
+              <Search className="h-4 w-4" />
+            </div>
+            <p className="mt-3 text-sm font-medium text-[#3b3f46]">Заявок не знайдено</p>
+            <p className="mt-1 text-xs text-[#6b7280]">Спробуйте змінити фільтр або пошуковий запит</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
+          <div className="overflow-x-auto rounded-b-2xl">
+            <table className="w-full min-w-[840px] text-left">
               <thead>
-                <tr className="border-b border-[#e4e7ec] bg-[#f9fafb] text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  <th className="px-4 py-3">Пацієнт</th>
-                  <th className="px-4 py-3">Запит / Лікар</th>
-                  <th className="px-4 py-3">Джерело</th>
-                  <th className="px-4 py-3">Статус</th>
-                  <th className="px-4 py-3">Нотатки менеджера</th>
-                  <th className="px-4 py-3 text-right">Дії</th>
+                <tr className="border-b border-[#eef0f3] bg-[#fafbfc] text-[12px] font-medium text-[#6b7280]">
+                  <th className="w-16 py-3 pl-5 pr-2" aria-label="Аватар" />
+                  <th className="px-3 py-3 font-medium">Ім&apos;я</th>
+                  <th className="px-3 py-3 font-medium">Ел. пошта</th>
+                  <th className="px-3 py-3 font-medium">Телефон</th>
+                  <th className="px-3 py-3 font-medium">Джерело</th>
+                  <th className="px-3 py-3 font-medium">Послуга</th>
+                  <th className="px-3 py-3 font-medium">Статус</th>
+                  <th className="px-3 py-3 font-medium">
+                    <button
+                      type="button"
+                      onClick={() => setSortOrder((prev) => (prev === "desc" ? "asc" : "desc"))}
+                      className="inline-flex cursor-pointer items-center gap-1 font-medium text-[#6b7280] hover:text-[#0b0c0f]"
+                    >
+                      <span>Активність</span>
+                      <ArrowDownUp className="h-3 w-3" />
+                    </button>
+                  </th>
+                  <th className="py-3 pl-3 pr-5 text-right font-medium" aria-label="Дії" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e4e7ec]">
+              <tbody className="divide-y divide-[#f0f2f5] text-[13px]">
                 {filtered.map((lead) => {
-                  const draftValue = noteDrafts[lead.id] ?? lead.notes;
+                  const isSelected = selectedLeadId === lead.id;
+                  const callable = isCallablePhone(lead.phone);
+                  const displayPhone = formatDisplayPhone(lead.phone);
+                  const sourceLabel = SOURCE_LABELS[lead.source] ?? lead.source;
+                  const serviceLabel = getServiceDisplay(lead);
+
                   return (
-                    <tr key={lead.id} className={cn("align-top transition-colors", ROW_STYLES[lead.status])}>
-                      <td className="px-4 py-3.5">
-                        <p className="inline-flex items-center gap-2 font-semibold text-ink">
-                          {lead.status === "new" ? (
-                            <span className="h-2 w-2 shrink-0 rounded-full bg-brand" title="Нова (не переглянута)" />
-                          ) : null}
-                          <span>{lead.fullName}</span>
-                        </p>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-body">
-                          <span>{lead.phone}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyPhone(lead.id, lead.phone)}
-                            title="Скопіювати телефон"
-                            className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded text-ink-muted hover:bg-white hover:text-brand"
-                          >
-                            {copiedId === lead.id ? (
-                              <Check className="h-3 w-3 text-success" />
-                            ) : (
-                              <Copy className="h-3 w-3" />
-                            )}
-                          </button>
-                        </div>
-                        {lead.email ? (
-                          <p className="text-xs text-ink-muted">{lead.email}</p>
-                        ) : null}
-                        <p className="mt-1 text-[11px] text-ink-muted">
-                          {formatShortDate(lead.createdAt)}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <p className="font-medium text-ink">
-                          {lead.serviceName || lead.subject || "Загальний запит"}
-                        </p>
-                        {lead.doctorName ? (
-                          <p className="text-xs text-brand">Лікар: {lead.doctorName}</p>
-                        ) : null}
-                        {lead.preferredDate ? (
-                          <p className="text-xs text-ink-muted">Бажано: {lead.preferredDate}</p>
-                        ) : null}
-                        {lead.message ? (
-                          <p className="mt-1 line-clamp-2 max-w-xs text-xs text-ink-body">
-                            {lead.message}
-                          </p>
-                        ) : null}
-                      </td>
-
-                      <td className="px-4 py-3.5 text-xs text-ink-muted">
-                        {SOURCE_LABELS[lead.source] ?? lead.source}
-                      </td>
-
-                      <td className="px-4 py-3.5">
-                        <select
-                          aria-label={`Статус для ${lead.fullName}`}
-                          value={lead.status}
-                          disabled={savingId === lead.id}
-                          onChange={(e) =>
-                            updateLead(lead.id, { status: e.target.value as LeadStatus })
-                          }
-                          className={`rounded-full px-3 py-1 text-xs font-semibold outline-none ${STATUS_STYLES[lead.status]}`}
+                    <tr
+                      key={lead.id}
+                      onClick={() => openLeadDrawer(lead.id)}
+                      className={cn(
+                        "group cursor-pointer transition-colors duration-150",
+                        isSelected
+                          ? "bg-[#f2f7ff]"
+                          : lead.status === "new"
+                            ? "bg-[#f8fbff]/70 hover:bg-[#f1f6ff]"
+                            : "bg-white hover:bg-[#f8f9fb]"
+                      )}
+                    >
+                      {/* Avatar */}
+                      <td className="py-3 pl-5 pr-2">
+                        <span
+                          className={cn(
+                            "inline-flex h-10 w-10 items-center justify-center rounded-full text-xs font-semibold",
+                            getAvatarTone(lead.fullName || lead.id)
+                          )}
                         >
-                          {STATUS_TABS.filter((opt) => opt.value !== "all").map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                          {getInitials(lead.fullName)}
+                        </span>
                       </td>
 
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-start gap-2">
-                          <textarea
-                            rows={2}
-                            value={draftValue}
-                            onChange={(e) =>
-                              setNoteDrafts((prev) => ({
-                                ...prev,
-                                [lead.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="Додати нотатку менеджера..."
-                            className="w-48 rounded-lg border border-[#e4e7ec] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-brand"
-                          />
-                          {draftValue !== lead.notes ? (
+                      {/* Name */}
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-[#0b0c0f]">{lead.fullName}</span>
+                          {lead.status === "new" ? (
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full bg-[#0b63f6]"
+                              title="Нова заявка"
+                            />
+                          ) : null}
+                        </div>
+                      </td>
+
+                      {/* Email */}
+                      <td className="px-3 py-3 text-[#475467]">
+                        {lead.email ? lead.email : <span className="text-[#9aa0a8]">—</span>}
+                      </td>
+
+                      {/* Phone + Copy */}
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-1.5 text-[#0b0c0f]">
+                          <span className={cn(!callable && "text-[#9aa0a8]")}>{displayPhone}</span>
+                          {callable ? (
                             <button
                               type="button"
-                              disabled={savingId === lead.id}
-                              onClick={() => updateLead(lead.id, { notes: draftValue })}
-                              className="rounded-lg bg-brand px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopyPhone(lead.id, lead.phone);
+                              }}
+                              title="Скопіювати номер телефону"
+                              aria-label={`Скопіювати номер ${lead.phone}`}
+                              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[#9aa0a8] transition-colors hover:bg-[#e8f0fe] hover:text-[#0b63f6]"
                             >
-                              Зберегти
+                              {copiedId === lead.id ? (
+                                <Check className="h-3.5 w-3.5 text-[#12b76a]" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
                             </button>
                           ) : null}
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1">
+                      {/* Source */}
+                      <td className="px-3 py-3">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[#475467]">
+                          {lead.source === "floating_drawer" ? (
+                            <MessageSquare className="h-3.5 w-3.5 text-[#0b63f6]" />
+                          ) : (
+                            <Globe className="h-3.5 w-3.5 text-[#6b7280]" />
+                          )}
+                          {sourceLabel}
+                        </span>
+                      </td>
+
+                      {/* Service */}
+                      <td className="max-w-[200px] truncate px-3 py-3 text-xs">
+                        <span
+                          className={
+                            serviceLabel !== "Не обрано"
+                              ? "font-medium text-[#0b0c0f]"
+                              : "text-[#9aa0a8]"
+                          }
+                        >
+                          {serviceLabel}
+                        </span>
+                      </td>
+
+                      {/* Status */}
+                      <td className="px-3 py-3">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                            STATUS_BADGE_STYLES[lead.status]
+                          )}
+                        >
+                          <span
+                            className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT_STYLES[lead.status])}
+                          />
+                          {STATUS_LABELS[lead.status]}
+                        </span>
+                      </td>
+
+                      {/* Activity Date & Time */}
+                      <td className="whitespace-nowrap px-3 py-3 text-xs tabular-nums">
+                        {(() => {
+                          const ts = formatActivityDisplay(lead.createdAt, nowMs);
+                          return (
+                            <div>
+                              <p className="font-medium text-[#0b0c0f]">{ts.primary}</p>
+                              {ts.secondary ? (
+                                <p className="mt-0.5 text-[11px] text-[#6b7280]">
+                                  {ts.secondary}
+                                </p>
+                              ) : null}
+                            </div>
+                          );
+                        })()}
+                      </td>
+
+                      {/* Action Button */}
+                      <td className="py-3 pl-3 pr-5 text-right">
+                        {lead.status !== "archived" && lead.status !== "completed" ? (
                           <button
                             type="button"
-                            onClick={() => setActiveLeadId(lead.id)}
-                            aria-label={`Деталі заявки ${lead.fullName}`}
-                            title="Деталі та нотатки"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-soft hover:text-brand"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedLeadId(lead.id);
+                              openConfirmCalendarModal(lead);
+                            }}
+                            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#0b63f6] px-3 text-xs font-semibold text-white transition-all duration-200 hover:bg-[#0646d4]"
                           >
-                            <MessageSquareText className="h-4 w-4" />
+                            <CalendarPlus className="h-3.5 w-3.5" />
+                            <span>В календар</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => archiveLead(lead)}
-                            aria-label={
-                              lead.status === "archived"
-                                ? `Відновити заявку ${lead.fullName}`
-                                : `Архівувати заявку ${lead.fullName}`
-                            }
-                            title={lead.status === "archived" ? "Відновити з архіву" : "В архів (без видалення)"}
-                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:bg-amber-50 hover:text-amber-700"
-                          >
-                            {lead.status === "archived" ? (
-                              <RotateCcw className="h-4 w-4" />
-                            ) : (
-                              <Archive className="h-4 w-4" />
-                            )}
-                          </button>
-                        </div>
+                        ) : null}
                       </td>
                     </tr>
                   );
@@ -869,23 +1094,487 @@ export function LeadsManager({
           </div>
         )}
       </div>
-      )}
+
+      {/* Right Slide-Over Drawer: Lead Info + Chat / Notes */}
+      {selectedLead ? (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          {/* Backdrop */}
+          <button
+            type="button"
+            aria-label="Закрити панель"
+            onClick={closeLeadDrawer}
+            className={cn(
+              "absolute inset-0 bg-[#05163f]/25 backdrop-blur-[1px] transition-opacity duration-250 ease-out",
+              drawerOpen ? "opacity-100" : "opacity-0"
+            )}
+          />
+
+          {/* Drawer Panel */}
+          <aside
+            className={cn(
+              "relative z-10 flex h-full w-full max-w-[460px] flex-col border-l border-[#e4e7ec] bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              drawerOpen ? "translate-x-0" : "translate-x-full"
+            )}
+          >
+            {/* Drawer Header */}
+            <div className="flex items-start justify-between gap-3 border-b border-[#eef0f3] px-5 py-4">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span
+                  className={cn(
+                    "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
+                    getAvatarTone(selectedLead.fullName || selectedLead.id)
+                  )}
+                >
+                  {getInitials(selectedLead.fullName)}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-semibold text-[#0b0c0f]">
+                    {selectedLead.fullName}
+                  </h2>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#475467]">
+                    <span>{formatDisplayPhone(selectedLead.phone)}</span>
+                    {isCallablePhone(selectedLead.phone) ? (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyPhone(selectedLead.id, selectedLead.phone)}
+                        title="Скопіювати номер"
+                        className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[#6b7280] transition-colors hover:bg-[#e8f0fe] hover:text-[#0b63f6]"
+                      >
+                        {copiedId === selectedLead.id ? (
+                          <Check className="h-3 w-3 text-[#12b76a]" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[#6b7280] tabular-nums">
+                    {(() => {
+                      const ts = formatActivityDisplay(selectedLead.createdAt, nowMs);
+                      return ts.secondary ? `${ts.primary} · ${ts.secondary}` : ts.primary;
+                    })()}
+                  </p>
+                  {selectedLead.email ? (
+                    <p className="truncate text-xs text-[#6b7280]">{selectedLead.email}</p>
+                  ) : null}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeLeadDrawer}
+                aria-label="Закрити"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#6b7280] transition-colors hover:bg-[#f2f4f7] hover:text-[#0b0c0f]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Compact Status + Confirm to Calendar + Archive Row */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eef0f3] bg-[#fafbfc] px-5 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[#6b7280]">Статус:</span>
+                <select
+                  value={selectedLead.status}
+                  disabled={savingId === selectedLead.id}
+                  onChange={(e) =>
+                    updateLead(selectedLead.id, { status: e.target.value as LeadStatus })
+                  }
+                  aria-label="Статус заявки"
+                  className={cn(
+                    "h-7 cursor-pointer rounded-full px-2.5 text-xs font-semibold outline-none",
+                    STATUS_BADGE_STYLES[selectedLead.status]
+                  )}
+                >
+                  {(["new", "contacted", "scheduled", "completed", "archived"] as LeadStatus[]).map(
+                    (st) => (
+                      <option key={st} value={st}>
+                        {STATUS_LABELS[st]}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {selectedLead.status !== "archived" && selectedLead.status !== "completed" ? (
+                  <button
+                    type="button"
+                    onClick={() => openConfirmCalendarModal(selectedLead)}
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#0b63f6] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#0646d4]"
+                  >
+                    <CalendarPlus className="h-3.5 w-3.5" />
+                    <span>В календар</span>
+                  </button>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={() => archiveLead(selectedLead)}
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[#6b7280] transition-colors hover:bg-white hover:text-[#0b0c0f]"
+                >
+                  {selectedLead.status === "archived" ? (
+                    <>
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Відновити</span>
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="h-3.5 w-3.5" />
+                      <span>В архів</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Structured Request Info (no "Внутрішні дані" block) */}
+            <div className="border-b border-[#eef0f3] px-5 py-4">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                <div>
+                  <dt className="flex items-center gap-1 text-[11px] text-[#6b7280]">
+                    <Globe className="h-3 w-3" />
+                    Джерело
+                  </dt>
+                  <dd className="mt-0.5 font-semibold text-[#0b0c0f]">
+                    {SOURCE_LABELS[selectedLead.source] ?? selectedLead.source}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="flex items-center gap-1 text-[11px] text-[#6b7280]">
+                    <Calendar className="h-3 w-3" />
+                    Бажана дата
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-[#0b0c0f]">
+                    {selectedLead.preferredDate || "Не вказано"}
+                  </dd>
+                </div>
+
+                <div className="col-span-2">
+                  <dt className="flex items-center gap-1 text-[11px] text-[#6b7280]">
+                    <Stethoscope className="h-3 w-3" />
+                    Послуга
+                  </dt>
+                  <dd
+                    className={cn(
+                      "mt-0.5",
+                      getServiceDisplay(selectedLead) !== "Не обрано"
+                        ? "font-semibold text-[#0b0c0f]"
+                        : "text-[#9aa0a8]"
+                    )}
+                  >
+                    {getServiceDisplay(selectedLead)}
+                  </dd>
+                </div>
+
+                {selectedLead.doctorName ? (
+                  <div className="col-span-2">
+                    <dt className="flex items-center gap-1 text-[11px] text-[#6b7280]">
+                      <UserRound className="h-3 w-3" />
+                      Лікар
+                    </dt>
+                    <dd className="mt-0.5 font-medium text-[#0b0c0f]">
+                      {selectedLead.doctorName}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+
+              {selectedLead.message ? (
+                <div className="mt-3 rounded-xl bg-[#f5f6f8] px-3 py-2.5 text-xs">
+                  <p className="font-semibold text-[#3b3f46]">Коментар</p>
+                  <p className="mt-0.5 whitespace-pre-wrap leading-relaxed text-[#475467]">
+                    {selectedLead.message}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Chat for Quick Chat leads OR Internal Notes for Form leads */}
+            {selectedLead.source === "floating_drawer" ? (
+              <>
+                <div className="flex items-center gap-2 px-5 pt-3.5 text-xs font-semibold text-[#0b0c0f]">
+                  <MessageSquareText className="h-3.5 w-3.5 text-[#0b63f6]" />
+                  <span>Чат із сайту</span>
+                </div>
+
+                <div className="mt-2 flex-1 space-y-2.5 overflow-y-auto bg-[#fafbfc] px-5 py-4">
+                  {loadingChat ? (
+                    <p className="py-10 text-center text-xs text-[#6b7280]">Завантаження чату...</p>
+                  ) : chatMessages.length === 0 ? (
+                    <p className="py-10 text-center text-xs text-[#9aa0a8]">
+                      Повідомлень ще немає.
+                    </p>
+                  ) : (
+                    chatMessages.map((m) => {
+                      const isPatient = m.sender === "patient";
+                      const isAuto = m.sender === "auto";
+                      return (
+                        <div
+                          key={m.id}
+                          className={cn(
+                            "flex items-end gap-2",
+                            isPatient ? "justify-start" : "justify-end"
+                          )}
+                        >
+                          {!isPatient ? (
+                            <span className="text-[10px] text-[#9aa0a8] tabular-nums">
+                              {formatTimeOnly(m.createdAt)}
+                            </span>
+                          ) : null}
+
+                          <div
+                            className={cn(
+                              "max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed",
+                              isPatient
+                                ? "rounded-bl-md border border-[#e4e7ec] bg-white text-[#0b0c0f]"
+                                : isAuto
+                                  ? "rounded-br-md border border-[#0b63f6]/15 bg-[#e8f0fe] text-[#05163f]"
+                                  : "rounded-br-md bg-[#0b63f6] text-white"
+                            )}
+                          >
+                            <p className="mb-0.5 text-[10px] font-semibold opacity-75">
+                              {m.authorName}
+                              {m.channel !== "web" ? ` · ${CHANNEL_LABELS[m.channel]}` : ""}
+                            </p>
+                            <p className="whitespace-pre-wrap">{m.body}</p>
+                          </div>
+
+                          {isPatient ? (
+                            <span className="text-[10px] text-[#9aa0a8] tabular-nums">
+                              {formatTimeOnly(m.createdAt)}
+                            </span>
+                          ) : null}
+                        </div>
+                      );
+                    })
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+
+                {/* Reply Composer */}
+                <form
+                  onSubmit={handleSendChatReply}
+                  className="flex items-center gap-2 border-t border-[#eef0f3] bg-white p-3.5"
+                >
+                  <input
+                    type="text"
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder="Написати відповідь..."
+                    className="h-9 min-w-0 flex-1 rounded-xl border border-[#e4e7ec] bg-[#fafbfc] px-3 text-xs text-[#0b0c0f] placeholder:text-[#9aa0a8] outline-none focus:border-[#0b63f6] focus:bg-white"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={sendingReply || !replyText.trim()}
+                    aria-label="Надіслати"
+                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#0b63f6] text-white transition-colors hover:bg-[#0646d4] disabled:opacity-45"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </form>
+              </>
+            ) : (
+              <div className="flex flex-1 flex-col px-5 py-4">
+                <label
+                  htmlFor="drawer-lead-notes"
+                  className="flex items-center gap-2 text-xs font-semibold text-[#0b0c0f]"
+                >
+                  <MessageSquareText className="h-3.5 w-3.5 text-[#0b63f6]" />
+                  <span>Нотатки адміністратора</span>
+                </label>
+                <p className="mt-1 text-[11px] text-[#6b7280]">
+                  Внутрішній запис для команди (наприклад, результат дзвінка).
+                </p>
+                <textarea
+                  id="drawer-lead-notes"
+                  rows={5}
+                  value={noteDrafts[selectedLead.id] ?? selectedLead.notes ?? ""}
+                  onChange={(e) =>
+                    setNoteDrafts((prev) => ({
+                      ...prev,
+                      [selectedLead.id]: e.target.value,
+                    }))
+                  }
+                  placeholder="Напишіть нотатку після дзвінка пацієнту..."
+                  className="mt-3 w-full resize-none rounded-2xl border border-[#e4e7ec] bg-[#fafbfc] p-3 text-xs leading-relaxed text-[#0b0c0f] placeholder:text-[#9aa0a8] outline-none focus:border-[#0b63f6] focus:bg-white"
+                />
+                <div className="mt-3 flex justify-end">
+                  <button
+                    type="button"
+                    disabled={
+                      savingId === selectedLead.id ||
+                      (noteDrafts[selectedLead.id] ?? selectedLead.notes ?? "") ===
+                        (selectedLead.notes ?? "")
+                    }
+                    onClick={() =>
+                      updateLead(selectedLead.id, {
+                        notes: noteDrafts[selectedLead.id] ?? selectedLead.notes ?? "",
+                      })
+                    }
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#0b63f6] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0646d4] disabled:opacity-45"
+                  >
+                    {savingId === selectedLead.id ? "Збереження..." : "Зберегти нотатку"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </aside>
+        </div>
+      ) : null}
+
+      {/* Confirm Lead to Calendar Modal */}
+      {confirmOpen && selectedLead ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#05163f]/45 p-4 backdrop-blur-[2px]">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl animate-[popIn_200ms_cubic-bezier(0.22,1,0.36,1)]">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-[#0b0c0f]">
+                Підтвердити та додати в календар
+              </h2>
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                className="cursor-pointer rounded-lg p-1 text-[#6b7280] hover:bg-[#f5f6f8]"
+                aria-label="Закрити"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-[#6b7280]">
+              {selectedLead.fullName} · {formatDisplayPhone(selectedLead.phone)}
+            </p>
+
+            <form onSubmit={handleConfirmToCalendar} className="mt-4 space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Послуга</label>
+                <select
+                  value={confirmServiceId}
+                  onChange={(e) => setConfirmServiceId(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-[#0b63f6]"
+                >
+                  {services.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+                {confirmService ? (
+                  <p className="mt-1 text-[11px] text-[#6b7280]">
+                    Тривалість: <strong className="text-[#0b0c0f]">{confirmDuration} хв</strong> ·
+                    Вартість:{" "}
+                    <strong className="text-[#0b0c0f]">
+                      {confirmPrice > 0 ? `${confirmPrice} грн` : confirmService.priceLabel}
+                    </strong>
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Дата</label>
+                  <input
+                    type="date"
+                    required
+                    value={confirmDate}
+                    onChange={(e) => setConfirmDate(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-[#0b63f6]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Лікар</label>
+                  <select
+                    value={confirmDoctorId}
+                    onChange={(e) => setConfirmDoctorId(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-[#0b63f6]"
+                  >
+                    <option value="">Не обрано</option>
+                    {confirmFilteredDoctors.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.fullName} ({d.specialtyBadge})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#0b0c0f]">
+                  Доступні години ({confirmDuration} хв)
+                </label>
+                {loadingConfirmSlots ? (
+                  <p className="text-xs text-[#6b7280]">Перевіряємо вільний час...</p>
+                ) : confirmSlots.length === 0 ? (
+                  <p className="rounded-xl bg-[#fafbfc] px-3 py-2 text-xs text-[#6b7280]">
+                    Неділя — вихідний день. Оберіть іншу дату.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {confirmSlots.map((slot) => {
+                      const active = confirmTime === slot.time;
+                      return (
+                        <button
+                          key={slot.time}
+                          type="button"
+                          disabled={!slot.available}
+                          onClick={() => setConfirmTime(slot.time)}
+                          className={cn(
+                            "rounded-full border px-3 py-1.5 text-xs font-medium tabular-nums transition-colors",
+                            !slot.available
+                              ? "cursor-not-allowed border-[#f0f2f5] bg-[#fafbfc] text-[#c4cad4] line-through"
+                              : active
+                                ? "cursor-pointer border-[#0b63f6] bg-[#0b63f6] text-white"
+                                : "cursor-pointer border-[#e4e7ec] bg-white text-[#0b0c0f] hover:border-[#0b63f6]/50"
+                          )}
+                        >
+                          {slot.time}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <PillButton
+                  variant="outline"
+                  size="md"
+                  dot={false}
+                  onClick={() => setConfirmOpen(false)}
+                >
+                  Скасувати
+                </PillButton>
+                <PillButton
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  dot={false}
+                  disabled={confirmingToCal || !confirmTime}
+                >
+                  {confirmingToCal ? "Додаємо..." : "Підтвердити запис"}
+                </PillButton>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
 
       {/* Auto-Reply Settings Modal */}
       {autoReplyOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/45 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-lg rounded-3xl border border-[#e4e7ec] bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05163f]/45 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-lg rounded-3xl border border-[#e4e7ec] bg-white p-6 shadow-2xl animate-[popIn_200ms_cubic-bezier(0.22,1,0.36,1)]">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-semibold text-ink">Налаштування автовідповіді</h2>
-                <p className="text-xs text-ink-muted">
-                  Автоматична відповідь пацієнту одразу після заповнення форми на сайті.
+                <h2 className="text-lg font-semibold text-[#0b0c0f]">Налаштування автовідповіді</h2>
+                <p className="text-xs text-[#6b7280]">
+                  Автоматична відповідь одразу після звернення.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAutoReplyOpen(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e4e7ec] text-ink-muted hover:text-ink"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#e4e7ec] text-[#6b7280] hover:text-[#0b0c0f]"
                 aria-label="Закрити"
               >
                 <X className="h-4 w-4" />
@@ -893,32 +1582,36 @@ export function LeadsManager({
             </div>
 
             <form onSubmit={handleSaveAutoReply} className="mt-5 space-y-4">
-              <label className="flex items-center justify-between gap-3 rounded-2xl border border-[#e4e7ec] bg-[#f9fafb] px-4 py-3 text-sm font-medium text-ink">
-                <span>Увімкнути автовідповідь на нові заявки</span>
+              <label className="flex items-center justify-between gap-3 rounded-2xl border border-[#e4e7ec] bg-[#fafbfc] px-4 py-3 text-sm font-medium text-[#0b0c0f]">
+                <span>Увімкнути автовідповідь</span>
                 <input
                   type="checkbox"
                   checked={autoReply.enabled}
                   onChange={(e) =>
                     setAutoReply((prev) => ({ ...prev, enabled: e.target.checked }))
                   }
-                  className="h-4 w-4 accent-brand"
+                  className="h-4 w-4 accent-[#0b63f6]"
                 />
               </label>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">Тема листа / повідомлення</label>
+                <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
+                  Тема листа
+                </label>
                 <input
                   type="text"
                   value={autoReply.subject}
                   onChange={(e) =>
                     setAutoReply((prev) => ({ ...prev, subject: e.target.value }))
                   }
-                  className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-brand"
+                  className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-[#0b63f6]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">Текст автовідповіді</label>
+                <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
+                  Текст автовідповіді
+                </label>
                 <textarea
                   rows={4}
                   required
@@ -926,20 +1619,20 @@ export function LeadsManager({
                   onChange={(e) =>
                     setAutoReply((prev) => ({ ...prev, message: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-[#e4e7ec] p-3 text-sm outline-none focus:border-brand"
+                  className="w-full rounded-xl border border-[#e4e7ec] p-3 text-sm outline-none focus:border-[#0b63f6]"
                 />
               </div>
 
-              <label className="flex items-center gap-2.5 text-xs text-ink-secondary">
+              <label className="flex items-center gap-2.5 text-xs text-[#475467]">
                 <input
                   type="checkbox"
                   checked={autoReply.sendEmail}
                   onChange={(e) =>
                     setAutoReply((prev) => ({ ...prev, sendEmail: e.target.checked }))
                   }
-                  className="h-4 w-4 accent-brand"
+                  className="h-4 w-4 accent-[#0b63f6]"
                 />
-                <span>Надсилати на Email пацієнта, якщо вказано адресу</span>
+                <span>Надсилати на Email пацієнта, якщо вказано</span>
               </label>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -966,170 +1659,19 @@ export function LeadsManager({
         </div>
       ) : null}
 
-      {/* Lead Detail & Manager Notes Modal */}
-      {activeLead ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/40 p-4 backdrop-blur-[2px]">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#e4e7ec] bg-white p-6 shadow-xl">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold text-ink">{activeLead.fullName}</h2>
-                <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-muted">
-                  <span>{activeLead.phone}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyPhone(`modal-${activeLead.id}`, activeLead.phone)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#e4e7ec] px-2 py-0.5 text-[11px] font-medium text-ink hover:border-brand/40 hover:text-brand"
-                  >
-                    {copiedId === `modal-${activeLead.id}` ? (
-                      <>
-                        <Check className="h-3 w-3 text-success" />
-                        Скопійовано
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        Копіювати
-                      </>
-                    )}
-                  </button>
-                  {activeLead.email ? <span>· {activeLead.email}</span> : null}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveLeadId(null)}
-                className="rounded-lg p-1 text-ink-muted hover:bg-surface-muted"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-2 rounded-2xl bg-[#f9fafb] p-4 text-xs">
-              <p>
-                <span className="font-semibold text-ink">Послуга:</span>{" "}
-                {activeLead.serviceName || activeLead.subject || "Загальний запит"}
-              </p>
-              {activeLead.doctorName ? (
-                <p>
-                  <span className="font-semibold text-ink">Лікар:</span> {activeLead.doctorName}
-                </p>
-              ) : null}
-              {activeLead.preferredDate ? (
-                <p>
-                  <span className="font-semibold text-ink">Бажана дата:</span>{" "}
-                  {activeLead.preferredDate}
-                </p>
-              ) : null}
-              {activeLead.message ? (
-                <p>
-                  <span className="font-semibold text-ink">Коментар пацієнта:</span>{" "}
-                  {activeLead.message}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <label className="block text-xs font-semibold text-ink">
-                Статус заявки
-                <select
-                  value={activeLead.status}
-                  onChange={(e) =>
-                    updateLead(activeLead.id, { status: e.target.value as LeadStatus })
-                  }
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-brand"
-                >
-                  {STATUS_TABS.filter((o) => o.value !== "all").map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block text-xs font-semibold text-ink">
-                Нотатки менеджера
-                <textarea
-                  rows={4}
-                  value={noteDrafts[activeLead.id] ?? activeLead.notes}
-                  onChange={(e) =>
-                    setNoteDrafts((prev) => ({
-                      ...prev,
-                      [activeLead.id]: e.target.value,
-                    }))
-                  }
-                  placeholder="Введіть результат дзвінка, час прийому, деталі..."
-                  className="mt-1.5 w-full rounded-xl border border-[#e4e7ec] p-3 text-sm outline-none focus:border-brand"
-                />
-              </label>
-
-              {/* Audit history for this lead */}
-              <div className="rounded-2xl border border-[#e4e7ec] bg-[#f9fafb] p-3.5">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                  <History className="h-3.5 w-3.5 text-brand" />
-                  Історія змін заявки
-                </p>
-                {auditLogs.filter((log) => log.entityId === activeLead.id).length === 0 ? (
-                  <p className="mt-1.5 text-[11px] text-ink-muted">
-                    Створено {formatShortDate(activeLead.createdAt)} · Оновлено{" "}
-                    {formatShortDate(activeLead.updatedAt)}
-                  </p>
-                ) : (
-                  <ul className="mt-2 space-y-1.5 text-[11px] text-ink-body">
-                    {auditLogs
-                      .filter((log) => log.entityId === activeLead.id)
-                      .slice(0, 6)
-                      .map((log) => (
-                        <li key={log.id} className="flex items-center justify-between gap-2">
-                          <span className="truncate">
-                            <span className="font-medium text-ink">{log.userEmail}</span> ·{" "}
-                            {log.action}
-                          </span>
-                          <span className="shrink-0 text-ink-muted">
-                            {formatShortDate(log.createdAt)}
-                          </span>
-                        </li>
-                      ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveLeadId(null)}
-                className="rounded-full border border-[#e4e7ec] px-4 py-2 text-xs font-semibold text-ink-secondary hover:bg-surface-muted"
-              >
-                Закрити
-              </button>
-              <button
-                type="button"
-                disabled={savingId === activeLead.id}
-                onClick={async () => {
-                  await updateLead(activeLead.id, {
-                    notes: noteDrafts[activeLead.id] ?? activeLead.notes,
-                  });
-                  setActiveLeadId(null);
-                }}
-                className="rounded-full bg-brand px-5 py-2 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
-              >
-                {savingId === activeLead.id ? "Збереження..." : "Зберегти нотатки"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
       {/* Manual Create Lead Modal */}
       {createOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/45 p-4 backdrop-blur-[2px]">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05163f]/45 p-4 backdrop-blur-[2px]">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl animate-[popIn_200ms_cubic-bezier(0.22,1,0.36,1)]">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-ink">Нова заявка (телефон / рецепція)</h2>
+              <h2 className="text-lg font-semibold text-[#0b0c0f]">
+                Нова заявка (телефон / рецепція)
+              </h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="rounded-lg p-1 text-ink-muted hover:bg-surface-muted"
+                className="cursor-pointer rounded-lg p-1 text-[#6b7280] hover:bg-[#f5f6f8]"
+                aria-label="Закрити"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1137,37 +1679,39 @@ export function LeadsManager({
             <form onSubmit={handleCreateManualLead} className="mt-4 space-y-3.5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-ink">ПІБ пацієнта</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
+                    Ім&apos;я та прізвище
+                  </label>
                   <input
                     type="text"
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
-                    placeholder="Іван Петренко"
-                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-brand"
+                    placeholder="Ірина Петренко"
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-[#0b63f6]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-ink">Телефон</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Телефон</label>
                   <input
                     type="tel"
                     required
                     value={newPhone}
                     onChange={(e) => setNewPhone(e.target.value)}
                     placeholder="+380671234567"
-                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-brand"
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-[#0b63f6]"
                   />
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-ink">Послуга</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Послуга</label>
                   <select
                     value={newServiceId}
                     onChange={(e) => setNewServiceId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-brand"
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-[#0b63f6]"
                   >
-                    <option value="">Загальний запит</option>
+                    <option value="">Не обрано</option>
                     {services.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.title}
@@ -1176,16 +1720,16 @@ export function LeadsManager({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-ink">Лікар</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Лікар</label>
                   <select
                     value={newDoctorId}
                     onChange={(e) => setNewDoctorId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-brand"
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-[#0b63f6]"
                   >
-                    <option value="">Будь-який спеціаліст</option>
-                    {doctors.map((d) => (
+                    <option value="">Не обрано</option>
+                    {confirmFilteredDoctors.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.fullName}
+                        {d.fullName} ({d.specialtyBadge})
                       </option>
                     ))}
                   </select>
@@ -1193,38 +1737,53 @@ export function LeadsManager({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-ink">Email (опційно)</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
+                    Ел. пошта
+                  </label>
                   <input
                     type="email"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-brand"
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-[#0b63f6]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-ink">Бажана дата</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
+                    Бажана дата
+                  </label>
                   <input
                     type="date"
                     value={newDate}
                     onChange={(e) => setNewDate(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-brand"
+                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-[#0b63f6]"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">Коментар</label>
+                <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">Коментар</label>
                 <textarea
                   rows={2}
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
-                  className="w-full rounded-xl border border-[#e4e7ec] p-3 text-sm outline-none focus:border-brand"
+                  className="w-full rounded-xl border border-[#e4e7ec] p-3 text-sm outline-none focus:border-[#0b63f6]"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <PillButton variant="outline" size="md" dot={false} onClick={() => setCreateOpen(false)}>
+                <PillButton
+                  variant="outline"
+                  size="md"
+                  dot={false}
+                  onClick={() => setCreateOpen(false)}
+                >
                   Скасувати
                 </PillButton>
-                <PillButton type="submit" variant="primary" size="md" dot={false} disabled={creating}>
+                <PillButton
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  dot={false}
+                  disabled={creating}
+                >
                   {creating ? "Збереження..." : "Створити заявку"}
                 </PillButton>
               </div>

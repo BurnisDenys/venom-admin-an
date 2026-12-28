@@ -6,6 +6,7 @@ import {
   BarChart3,
   Bell,
   BriefcaseMedical,
+  CalendarDays,
   Check,
   ExternalLink,
   FileText,
@@ -47,6 +48,7 @@ const NAV_GROUPS: NavGroup[] = ["Робота з пацієнтами", "Кон�
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Головна", icon: Home, exact: true, permission: "analytics:read", group: "Робота з пацієнтами" },
   { href: "/admin/leads", label: "Вхідні", icon: Inbox, exact: false, permission: "leads:read", group: "Робота з пацієнтами" },
+  { href: "/admin/calendar", label: "Календар", icon: CalendarDays, exact: false, permission: "leads:read", group: "Робота з пацієнтами" },
   { href: "/admin/reviews", label: "Відгуки", icon: MessageSquareQuote, exact: false, permission: "reviews:read", group: "Робота з пацієнтами" },
   { href: "/admin/analytics", label: "Аналітика", icon: BarChart3, exact: false, permission: "analytics:read", group: "Робота з пацієнтами" },
   {
@@ -586,7 +588,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-7">{children}</main>
       </div>
 
       {/* 2FA Modal */}

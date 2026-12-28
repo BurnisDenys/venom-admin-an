@@ -286,6 +286,48 @@ export type AuditLogEntry = {
   createdAt: string;
 };
 
+export type AppointmentStatus = "scheduled" | "completed" | "cancelled";
+
+export type ExpenseCategory =
+  | "materials"
+  | "rent"
+  | "utilities"
+  | "salary"
+  | "marketing"
+  | "other";
+
+export type CalendarAppointment = {
+  id: string;
+  patientName: string;
+  phone: string;
+  email?: string;
+  serviceId?: string;
+  serviceName: string;
+  doctorId?: string;
+  doctorName?: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  durationMin: number;
+  priceUah: number;
+  status: AppointmentStatus;
+  notes?: string;
+  leadId?: string;
+  googleEventId?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MonthlyExpense = {
+  id: string;
+  month: string; // YYYY-MM
+  title: string;
+  category: ExpenseCategory;
+  amountUah: number;
+  date: string; // YYYY-MM-DD
+  createdAt: string;
+};
+
 export type ClinicStore = {
   version: number;
   clinic: ClinicInfo;
@@ -298,4 +340,6 @@ export type ClinicStore = {
   reviews?: PatientReview[];
   siteEvents?: SiteEvent[];
   autoReply?: AutoReplySettings;
+  appointments?: CalendarAppointment[];
+  expenses?: MonthlyExpense[];
 };

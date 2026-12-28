@@ -65,13 +65,18 @@ export async function PATCH(request: Request) {
     const body = (await request.json().catch(() => null)) as {
       leadId?: string;
       contact?: string;
+      fullName?: string;
+      subject?: string;
     } | null;
 
     const leadId = body?.leadId?.trim();
     const contact = body?.contact?.trim();
-    if (!leadId || !contact || contact.length < 3 || contact.length > 160) {
+    const fullName = body?.fullName?.trim();
+    const subject = body?.subject?.trim();
+
+    if (!leadId || (!contact && !fullName && !subject)) {
       return NextResponse.json(
-        { error: "Введіть коректний телефон, email або Telegram." },
+        { error: "Некоректні дані для оновлення." },
         { status: 400 }
       );
     }
@@ -82,22 +87,44 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Чат не знайдено." }, { status: 404 });
     }
 
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
-    const updated = await repo.updateLead(leadId, {
-      ...(isEmail ? { email: contact } : { phone: contact }),
-    });
+    const patch: {
+      phone?: string;
+      email?: string;
+      fullName?: string;
+      subject?: string;
+    } = {};
 
-    await appendLeadMessage(leadId, {
-      sender: "patient",
-      authorName: lead.fullName || "Гість чату",
-      body: `Контакт для зворотного зв'язку: ${contact}`,
-      channel: "web",
-    });
+    const notes: string[] = [];
+    if (contact && contact.length >= 3 && contact.length <= 160) {
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+      if (isEmail) patch.email = contact;
+      else patch.phone = contact;
+      notes.push(`Контакт: ${contact}`);
+    }
+    if (fullName && fullName.length >= 2 && fullName.length <= 120) {
+      patch.fullName = fullName;
+      notes.push(`Ім'я: ${fullName}`);
+    }
+    if (subject && subject.length >= 2 && subject.length <= 140) {
+      patch.subject = subject;
+      notes.push(`Послуга: ${subject}`);
+    }
+
+    const updated = await repo.updateLead(leadId, patch);
+
+    if (notes.length > 0) {
+      await appendLeadMessage(leadId, {
+        sender: "patient",
+        authorName: updated?.fullName || lead.fullName || "Гість чату",
+        body: notes.join(" · "),
+        channel: "web",
+      });
+    }
 
     revalidatePath("/admin/leads");
     return NextResponse.json({ ok: true, lead: updated });
   } catch (err) {
     console.error("PATCH /api/leads/chat failed:", err);
-    return NextResponse.json({ error: "Не вдалося зберегти контакт." }, { status: 500 });
+    return NextResponse.json({ error: "Не вдалося зберегти дані." }, { status: 500 });
   }
 }

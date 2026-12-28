@@ -17,7 +17,11 @@ export const metadata: Metadata = {
 
 export default async function ContactPage() {
   const repo = getRepository();
-  const [clinic, { services }] = await Promise.all([repo.getClinic(), repo.getServices()]);
+  const [clinic, { services }, doctors] = await Promise.all([
+    repo.getClinic(),
+    repo.getServices(),
+    repo.listDoctors({ includeInactive: false }),
+  ]);
   const localizedServices = services.filter((s) => s.active !== false).map(localizeServiceUk);
   const siteMedia = resolveSiteMedia(clinic.siteMedia);
 
@@ -133,7 +137,7 @@ export default async function ContactPage() {
       <section className="bg-white pb-16 pt-6 sm:pb-20 md:pb-28 md:pt-10">
         <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
           <ScrollReveal className="lg:col-span-6">
-            <ContactForm services={localizedServices} />
+            <ContactForm services={localizedServices} doctors={doctors} />
           </ScrollReveal>
 
           <ScrollReveal delay={80} className="lg:col-span-6 lg:pt-2">
