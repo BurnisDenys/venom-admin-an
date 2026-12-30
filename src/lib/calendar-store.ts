@@ -453,6 +453,12 @@ export async function createAppointment(input: {
 export async function updateAppointment(
   id: string,
   patch: Partial<{
+    patientName: string;
+    phone: string;
+    serviceId: string;
+    serviceName: string;
+    doctorId: string;
+    doctorName: string;
     status: AppointmentStatus;
     date: string;
     startTime: string;
@@ -467,11 +473,25 @@ export async function updateAppointment(
 
   const nextDuration = patch.durationMin ?? existing.durationMin;
   const nextStart = patch.startTime ?? existing.startTime;
+  const isRescheduled =
+    (patch.date !== undefined && patch.date !== existing.date) ||
+    (patch.startTime !== undefined && patch.startTime !== existing.startTime);
+
   const updated: CalendarAppointment = {
     ...existing,
+    patientName: patch.patientName !== undefined ? patch.patientName.trim() : existing.patientName,
+    phone: patch.phone !== undefined ? patch.phone.trim() : existing.phone,
+    serviceId: patch.serviceId !== undefined ? patch.serviceId || undefined : existing.serviceId,
+    serviceName: patch.serviceName !== undefined ? patch.serviceName.trim() : existing.serviceName,
+    doctorId: patch.doctorId !== undefined ? patch.doctorId || undefined : existing.doctorId,
+    doctorName: patch.doctorName !== undefined ? patch.doctorName || undefined : existing.doctorName,
     status: patch.status ?? existing.status,
     manualStatusOverride:
-      patch.status !== undefined ? true : existing.manualStatusOverride,
+      patch.status !== undefined
+        ? true
+        : isRescheduled
+          ? false
+          : existing.manualStatusOverride,
     date: patch.date ?? existing.date,
     startTime: nextStart,
     durationMin: nextDuration,
@@ -498,10 +518,16 @@ export async function updateAppointment(
     const pool = getPool();
     await pool.query(
       `UPDATE calendar_appointments
-       SET date = $2, start_time = $3, end_time = $4, duration_min = $5, price_uah = $6, status = $7, manual_status_override = $8, notes = $9, google_event_id = $10, updated_at = $11
+       SET patient_name = $2, phone = $3, service_id = $4, service_name = $5, doctor_id = $6, doctor_name = $7, date = $8, start_time = $9, end_time = $10, duration_min = $11, price_uah = $12, status = $13, manual_status_override = $14, notes = $15, google_event_id = $16, updated_at = $17
        WHERE id = $1`,
       [
         id,
+        updated.patientName,
+        updated.phone,
+        updated.serviceId ?? null,
+        updated.serviceName,
+        updated.doctorId ?? null,
+        updated.doctorName ?? null,
         updated.date,
         updated.startTime,
         updated.endTime,

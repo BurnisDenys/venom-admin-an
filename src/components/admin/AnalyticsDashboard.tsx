@@ -2,25 +2,17 @@
 
 import Link from "next/link";
 import {
-  Activity,
-  AlertTriangle,
   ArrowUpRight,
   Award,
   Check,
   CheckCircle2,
-  Clock,
   Copy,
-  Database,
-  Download,
   FileText,
   Inbox,
-  Mail,
-  Plus,
-  Server,
   Stethoscope,
   TrendingUp,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { AnalyticsPeriodDays, AnalyticsSummary } from "@/lib/db";
 import type { SiteTrafficAnalytics, KpiWithTrend } from "@/lib/site-analytics";
 import type { Lead, LeadStatus } from "@/lib/types";
@@ -48,13 +40,6 @@ const STATUS_BADGES: Record<LeadStatus, string> = {
   scheduled: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
   completed: "bg-slate-100 text-slate-700 ring-1 ring-slate-200",
   archived: "bg-slate-100 text-slate-400 ring-1 ring-slate-200",
-};
-
-type SystemHealthState = {
-  db: { ok: boolean; mode: string };
-  leadForm: { ok: boolean };
-  smtp: { configured: boolean };
-  storage: { ok: boolean; freeMb: number | null; totalMb: number | null };
 };
 
 function MiniSparkline({ values }: { values: number[] }) {
@@ -145,13 +130,10 @@ export function AnalyticsDashboard({
   initialAnalytics,
   initialTraffic,
   recentLeads,
-  slaLeads,
   dataHealth,
   canViewLeads,
   canViewPii,
-  canWriteDoctors,
   canWriteBlog,
-  canManageClinic,
 }: {
   initialAnalytics: AnalyticsSummary;
   initialTraffic: SiteTrafficAnalytics;
@@ -174,21 +156,6 @@ export function AnalyticsDashboard({
   const [loadingPeriod, setLoadingPeriod] = useState(false);
   const [activitySort, setActivitySort] = useState<"importance" | "date">("importance");
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [health, setHealth] = useState<SystemHealthState | null>(null);
-  const [smtpTestState, setSmtpTestState] = useState<{
-    loading: boolean;
-    ok?: boolean;
-    text?: string;
-  }>({ loading: false });
-
-  useEffect(() => {
-    fetch("/api/admin/system-health")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: SystemHealthState | null) => {
-        if (data) setHealth(data);
-      })
-      .catch(() => undefined);
-  }, []);
 
   const changePeriod = async (days: AnalyticsPeriodDays) => {
     if (days === period) return;
@@ -212,54 +179,6 @@ export function AnalyticsDashboard({
     await navigator.clipboard.writeText(phone);
     setCopiedId(id);
     setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
-  };
-
-  const handleExportCsv = () => {
-    const header = ["ID", "Ім'я", "Телефон", "Email", "Послуга", "Лікар", "Статус", "Джерело", "Дата"];
-    const rows = recentLeads.map((l) => [
-      l.id,
-      l.fullName,
-      l.phone,
-      l.email ?? "",
-      l.serviceName ?? l.subject ?? "",
-      l.doctorName ?? "",
-      STATUS_NAMES[l.status] ?? l.status,
-      SOURCE_NAMES[l.source] ?? l.source,
-      l.createdAt,
-    ]);
-    const csv = [header, ...rows]
-      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `venom-leads-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleTestSmtp = async () => {
-    setSmtpTestState({ loading: true });
-    try {
-      const res = await fetch("/api/admin/clinic", { method: "POST", body: "{}" });
-      const data = (await res.json().catch(() => null)) as {
-        ok?: boolean;
-        to?: string;
-        error?: string;
-      } | null;
-      if (res.ok && data?.ok) {
-        setSmtpTestState({ loading: false, ok: true, text: `Тест надіслано на ${data.to}` });
-      } else {
-        setSmtpTestState({
-          loading: false,
-          ok: false,
-          text: data?.error || "Не вдалося надіслати тестовий лист.",
-        });
-      }
-    } catch {
-      setSmtpTestState({ loading: false, ok: false, text: "Помилка мережі при перевірці SMTP." });
-    }
   };
 
   const maxDayCount = Math.max(1, ...analytics.last14Days.map((d) => d.count));

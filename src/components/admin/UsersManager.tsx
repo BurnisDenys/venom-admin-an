@@ -42,7 +42,6 @@ const ACTION_LABELS: Record<string, string> = {
 
 export function UsersManager({
   currentUserId,
-  postgresConnected,
   initialUsers,
   initialLogs,
   initialClinic,

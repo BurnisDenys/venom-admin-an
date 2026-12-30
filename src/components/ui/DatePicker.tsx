@@ -202,7 +202,6 @@ export function DatePicker({
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-invalid={hasError}
         className={cn(
           "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border bg-white px-4 py-3 text-left text-base shadow-[0_1px_2px_rgba(11,12,15,0.03)] transition-[border-color,box-shadow,background-color] duration-200 focus:outline-none sm:text-sm",
           hasError

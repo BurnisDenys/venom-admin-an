@@ -151,14 +151,7 @@ export function AdminShell({
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // 2FA Modal state
-  const [totpEnabled, setTotpEnabled] = useState(initialTotpEnabled);
-  const [twoFaOpen, setTwoFaOpen] = useState(false);
-  const [twoFaLoading, setTwoFaLoading] = useState(false);
-  const [twoFaQr, setTwoFaQr] = useState<string | null>(null);
-  const [twoFaSecret, setTwoFaSecret] = useState<string | null>(null);
-  const [twoFaCode, setTwoFaCode] = useState("");
-  const [twoFaMsg, setTwoFaMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const totpEnabled = initialTotpEnabled;
 
   // Notifications & Toast state
   const [notifOpen, setNotifOpen] = useState(false);
@@ -377,63 +370,6 @@ export function AdminShell({
       router.refresh();
     } finally {
       setLoggingOut(false);
-    }
-  };
-
-  const openTwoFaModal = async () => {
-    setTwoFaOpen(true);
-    setTwoFaMsg(null);
-    setTwoFaCode("");
-    setTwoFaQr(null);
-    setTwoFaSecret(null);
-    if (!totpEnabled) {
-      setTwoFaLoading(true);
-      try {
-        const res = await fetch("/api/admin/auth/2fa");
-        const data = (await res.json()) as {
-          enabled?: boolean;
-          qrDataUrl?: string;
-          secret?: string;
-          error?: string;
-        };
-        if (!res.ok) {
-          setTwoFaMsg({ type: "err", text: data.error || "Не вдалося підготувати 2FA." });
-        } else if (data.qrDataUrl && data.secret) {
-          setTwoFaQr(data.qrDataUrl);
-          setTwoFaSecret(data.secret);
-        }
-      } finally {
-        setTwoFaLoading(false);
-      }
-    }
-  };
-
-  const handleToggle2fa = async () => {
-    setTwoFaLoading(true);
-    setTwoFaMsg(null);
-    try {
-      const res = await fetch("/api/admin/auth/2fa", {
-        method: totpEnabled ? "DELETE" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          totpEnabled ? { code: twoFaCode } : { secret: twoFaSecret, code: twoFaCode }
-        ),
-      });
-      const data = (await res.json()) as { ok?: boolean; enabled?: boolean; error?: string };
-      if (!res.ok) {
-        setTwoFaMsg({ type: "err", text: data.error || "Помилка підтвердження коду." });
-        return;
-      }
-      setTotpEnabled(Boolean(data.enabled));
-      setTwoFaCode("");
-      setTwoFaMsg({
-        type: "ok",
-        text: data.enabled
-          ? "Двофакторну перевірку (2FA) увімкнено!"
-          : "Двофакторну перевірку (2FA) вимкнено.",
-      });
-    } finally {
-      setTwoFaLoading(false);
     }
   };
 
@@ -756,104 +692,6 @@ export function AdminShell({
           </div>
         </main>
       </div>
-
-      {/* 2FA Modal */}
-      {twoFaOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/40 p-4 backdrop-blur-[2px] animate-[fadeIn_160ms_ease-out]">
-          <div className="w-full max-w-md rounded-3xl border border-[#e4e7ec] bg-white p-6 shadow-xl animate-[popIn_220ms_cubic-bezier(0.16,1,0.3,1)]">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="h-5 w-5 text-brand" />
-                <h2 className="text-base font-semibold text-ink">
-                  Двофакторна перевірка (2FA)
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTwoFaOpen(false)}
-                className="rounded-lg p-1 text-ink-muted hover:bg-surface-muted"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {twoFaMsg ? (
-              <div
-                className={cn(
-                  "mt-4 rounded-xl px-3 py-2 text-xs font-medium",
-                  twoFaMsg.type === "ok"
-                    ? "bg-[#ecfdf3] text-[#027a48]"
-                    : "bg-danger/10 text-danger"
-                )}
-              >
-                {twoFaMsg.text}
-              </div>
-            ) : null}
-
-            {totpEnabled ? (
-              <div className="mt-4 space-y-4">
-                <p className="text-xs leading-relaxed text-ink-body">
-                  Двофакторна перевірка зараз <strong>увімкнена</strong>. Щоб вимкнути її, введіть
-                  поточний 6-значний код із додатку (Google Authenticator / Authy).
-                </p>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={twoFaCode}
-                  onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, ""))}
-                  placeholder="000000"
-                  className="h-11 w-full rounded-xl border border-[#e4e7ec] px-4 text-center font-mono text-lg tracking-[0.3em] outline-none focus:border-brand"
-                />
-                <button
-                  type="button"
-                  disabled={twoFaLoading || twoFaCode.length !== 6}
-                  onClick={handleToggle2fa}
-                  className="w-full rounded-full bg-danger px-4 py-2.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                >
-                  {twoFaLoading ? "Перевірка..." : "Вимкнути 2FA"}
-                </button>
-              </div>
-            ) : (
-              <div className="mt-4 space-y-4">
-                <p className="text-xs leading-relaxed text-ink-body">
-                  Відскануйте QR-код у додатку автентифікації (Google Authenticator, Authy або
-                  1Password) та введіть 6-значний код для підтвердження.
-                </p>
-                {twoFaQr ? (
-                  <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#e4e7ec] bg-[#f9fafb] p-4">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={twoFaQr} alt="QR-код для 2FA" className="h-44 w-44 rounded-lg" />
-                    {twoFaSecret ? (
-                      <code className="select-all text-[11px] text-ink-muted">{twoFaSecret}</code>
-                    ) : null}
-                  </div>
-                ) : twoFaLoading ? (
-                  <p className="py-6 text-center text-xs text-ink-muted">Генерація QR-коду...</p>
-                ) : null}
-
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={twoFaCode}
-                  onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, ""))}
-                  placeholder="Введіть 6-значний код"
-                  className="h-11 w-full rounded-xl border border-[#e4e7ec] px-4 text-center font-mono text-lg tracking-[0.3em] outline-none focus:border-brand"
-                />
-                <button
-                  type="button"
-                  disabled={twoFaLoading || !twoFaSecret || twoFaCode.length !== 6}
-                  onClick={handleToggle2fa}
-                  className="w-full rounded-full bg-brand px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
-                >
-                  {twoFaLoading ? "Перевірка..." : "Увімкнути 2FA"}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
 
       {/* Floating Animated Save Toast */}
       {toast ? (

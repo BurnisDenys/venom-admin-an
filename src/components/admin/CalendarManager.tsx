@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock,
   Info,
+  Pencil,
   Plus,
   Trash2,
   X,
@@ -99,8 +100,9 @@ export function CalendarManager({
   const [toast, setToast] = useState<string | null>(null);
   const [googleModalOpen, setGoogleModalOpen] = useState(false);
 
-  // Create appointment modal
+  // Create / Edit appointment modal
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingApptId, setEditingApptId] = useState<string | null>(null);
   const [formName, setFormName] = useState("");
   const [formPhone, setFormPhone] = useState("+380");
   const [formServiceId, setFormServiceId] = useState(services[0]?.id ?? "");
@@ -135,9 +137,16 @@ export function CalendarManager({
     }
   }, [formDoctorId, filteredDoctors]);
 
+  const editingAppt = useMemo(
+    () => (editingApptId ? appointments.find((a) => a.id === editingApptId) ?? null : null),
+    [appointments, editingApptId]
+  );
+
   useEffect(() => {
-    setFormPrice(autoPrice > 0 ? String(autoPrice) : "");
-  }, [formServiceId, autoPrice]);
+    if (!editingApptId) {
+      setFormPrice(autoPrice > 0 ? String(autoPrice) : "");
+    }
+  }, [formServiceId, autoPrice, editingApptId]);
 
   const monthGrid = useMemo(() => buildMonthGrid(month), [month]);
 
@@ -215,7 +224,13 @@ export function CalendarManager({
     )
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { slots?: SlotOption[] } | null) => {
-        const list = data?.slots ?? [];
+        const rawList = data?.slots ?? [];
+        const list =
+          editingAppt && editingAppt.date === formDate
+            ? rawList.map((s) =>
+                s.time === editingAppt.startTime ? { ...s, available: true, reason: null } : s
+              )
+            : rawList;
         setAvailableSlots(list);
         const firstFree = list.find((s) => s.available);
         setFormTime((prev) =>
@@ -223,15 +238,40 @@ export function CalendarManager({
         );
       })
       .finally(() => setLoadingSlots(false));
-  }, [createOpen, formDate, autoDuration]);
+  }, [createOpen, formDate, autoDuration, editingAppt]);
 
   const openCreateModal = () => {
+    setEditingApptId(null);
+    setFormName("");
+    setFormPhone("+380");
+    setFormServiceId(services[0]?.id ?? "");
+    setFormDoctorId("");
     setFormDate(selectedDate || todayIso);
     setFormTime("");
+    const initialPrice = parseServicePrice(services[0]?.priceLabel);
+    setFormPrice(initialPrice > 0 ? String(initialPrice) : "");
+    setFormNotes("");
     setCreateOpen(true);
   };
 
-  const handleCreateAppointment = async (e: FormEvent) => {
+  const openEditModal = (appt: CalendarAppointment) => {
+    setEditingApptId(appt.id);
+    setFormName(appt.patientName);
+    setFormPhone(appt.phone);
+    setFormServiceId(
+      appt.serviceId && services.some((s) => s.id === appt.serviceId)
+        ? appt.serviceId
+        : services.find((s) => s.title === appt.serviceName)?.id ?? services[0]?.id ?? ""
+    );
+    setFormDoctorId(appt.doctorId ?? "");
+    setFormDate(appt.date);
+    setFormTime(appt.startTime);
+    setFormPrice(appt.priceUah > 0 ? String(appt.priceUah) : "");
+    setFormNotes(appt.notes ?? "");
+    setCreateOpen(true);
+  };
+
+  const handleSaveAppointment = async (e: FormEvent) => {
     e.preventDefault();
     if (!formTime) {
       setToast("Оберіть доступний час.");
@@ -239,19 +279,23 @@ export function CalendarManager({
     }
     setSavingAppt(true);
     try {
-      const res = await fetch("/api/admin/calendar", {
-        method: "POST",
+      const isEdit = Boolean(editingApptId);
+      const url = isEdit ? `/api/admin/calendar/${editingApptId}` : "/api/admin/calendar";
+      const method = isEdit ? "PATCH" : "POST";
+
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           patientName: formName.trim(),
           phone: formPhone.trim(),
-          serviceId: formServiceId || undefined,
-          doctorId: formDoctorId || undefined,
+          serviceId: formServiceId || "",
+          doctorId: formDoctorId || "",
           date: formDate,
           startTime: formTime,
           durationMin: autoDuration,
           priceUah: Math.max(0, Number(formPrice) || 0),
-          notes: formNotes.trim() || undefined,
+          notes: formNotes.trim(),
         }),
       });
       const data = (await res.json().catch(() => null)) as {
@@ -260,24 +304,37 @@ export function CalendarManager({
         error?: string;
       } | null;
       if (!res.ok || !data?.appointment) {
-        setToast(data?.error || "Не вдалося створити запис.");
+        setToast(data?.error || (isEdit ? "Не вдалося оновити запис." : "Не вдалося створити запис."));
         return;
       }
-      if (data.appointment.date.startsWith(month)) {
-        setAppointments((prev) => [...prev, data.appointment!]);
+      if (isEdit) {
+        const nextAppt = data.appointment;
+        setAppointments((prev) =>
+          nextAppt.date.startsWith(month)
+            ? prev.map((a) => (a.id === nextAppt.id ? nextAppt : a))
+            : prev.filter((a) => a.id !== nextAppt.id)
+        );
+        setSelectedDate(nextAppt.date);
+        setCreateOpen(false);
+        setEditingApptId(null);
+        setToast("Запис оновлено.");
+      } else {
+        if (data.appointment.date.startsWith(month)) {
+          setAppointments((prev) => [...prev, data.appointment!]);
+        }
+        setSelectedDate(data.appointment.date);
+        setCreateOpen(false);
+        setFormName("");
+        setFormPhone("+380");
+        setFormNotes("");
+        setToast(
+          data.appointment.googleEventId
+            ? "Записано та додано в Google Calendar."
+            : data.googleError
+              ? `Записано локально, але Google Calendar повернув помилку: ${data.googleError}`
+              : "Запис додано в календар."
+        );
       }
-      setSelectedDate(data.appointment.date);
-      setCreateOpen(false);
-      setFormName("");
-      setFormPhone("+380");
-      setFormNotes("");
-      setToast(
-        data.appointment.googleEventId
-          ? "Записано та додано в Google Calendar."
-          : data.googleError
-            ? `Записано локально, але Google Calendar повернув помилку: ${data.googleError}`
-            : "Запис додано в календар."
-      );
     } finally {
       setSavingAppt(false);
     }
@@ -544,6 +601,14 @@ export function CalendarManager({
                       )}
                       <button
                         type="button"
+                        onClick={() => openEditModal(appt)}
+                        title="Редагувати або перенести запис"
+                        className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#6b7280] hover:bg-[#e8f0fe] hover:text-[#0b63f6]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleDeleteAppointment(appt.id)}
                         title="Видалити запис"
                         className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#9aa0a8] hover:bg-[#fef2f2] hover:text-[#f24a58]"
@@ -629,10 +694,15 @@ export function CalendarManager({
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#05163f]/45 p-4 backdrop-blur-[2px] sm:items-center">
           <div className="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl animate-[popIn_200ms_cubic-bezier(0.22,1,0.36,1)]">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-[#0b0c0f]">Новий запис у календар</h2>
+              <h2 className="text-lg font-semibold text-[#0b0c0f]">
+                {editingApptId ? "Редагувати запис" : "Новий запис у календар"}
+              </h2>
               <button
                 type="button"
-                onClick={() => setCreateOpen(false)}
+                onClick={() => {
+                  setCreateOpen(false);
+                  setEditingApptId(null);
+                }}
                 className="cursor-pointer rounded-lg p-1 text-[#6b7280] hover:bg-[#f5f6f8]"
                 aria-label="Закрити"
               >
@@ -640,7 +710,7 @@ export function CalendarManager({
               </button>
             </div>
 
-            <form onSubmit={handleCreateAppointment} className="mt-4 space-y-3.5">
+            <form onSubmit={handleSaveAppointment} className="mt-4 space-y-3.5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
@@ -788,7 +858,10 @@ export function CalendarManager({
                   variant="outline"
                   size="md"
                   dot={false}
-                  onClick={() => setCreateOpen(false)}
+                  onClick={() => {
+                    setCreateOpen(false);
+                    setEditingApptId(null);
+                  }}
                 >
                   Скасувати
                 </PillButton>
@@ -799,7 +872,7 @@ export function CalendarManager({
                   dot={false}
                   disabled={savingAppt || !formTime}
                 >
-                  {savingAppt ? "Збереження..." : "Записати"}
+                  {savingAppt ? "Збереження..." : editingApptId ? "Зберегти зміни" : "Записати"}
                 </PillButton>
               </div>
             </form>

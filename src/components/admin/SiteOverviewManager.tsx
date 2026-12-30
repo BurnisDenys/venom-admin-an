@@ -10,7 +10,6 @@ import {
   Globe,
   Mail,
   Server,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { useEffect, useState } from "react";
