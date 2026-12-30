@@ -51,8 +51,17 @@ function readServiceAccountCreds(): ServiceAccountCreds | null {
 }
 
 export function getGoogleCalendarId(): string | null {
-  const id = process.env.GOOGLE_CALENDAR_ID?.trim();
-  return id || null;
+  const raw = process.env.GOOGLE_CALENDAR_ID?.trim();
+  if (!raw) return null;
+  let id = raw;
+  try {
+    if (id.includes("%40")) id = decodeURIComponent(id);
+  } catch {
+    id = id.replace(/%40/gi, "@");
+  }
+  const ampIdx = id.indexOf("&");
+  if (ampIdx !== -1) id = id.slice(0, ampIdx);
+  return id.trim() || null;
 }
 
 export function isGoogleCalendarConfigured(): boolean {
