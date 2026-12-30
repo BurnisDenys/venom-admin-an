@@ -256,6 +256,7 @@ export function CalendarManager({
       });
       const data = (await res.json().catch(() => null)) as {
         appointment?: CalendarAppointment;
+        googleError?: string | null;
         error?: string;
       } | null;
       if (!res.ok || !data?.appointment) {
@@ -273,7 +274,9 @@ export function CalendarManager({
       setToast(
         data.appointment.googleEventId
           ? "Записано та додано в Google Calendar."
-          : "Запис додано в календар."
+          : data.googleError
+            ? `Записано локально, але Google Calendar повернув помилку: ${data.googleError}`
+            : "Запис додано в календар."
       );
     } finally {
       setSavingAppt(false);
@@ -623,8 +626,8 @@ export function CalendarManager({
 
       {/* Create Appointment Modal */}
       {createOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05163f]/45 p-4 backdrop-blur-[2px]">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl animate-[popIn_200ms_cubic-bezier(0.22,1,0.36,1)]">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#05163f]/45 p-4 backdrop-blur-[2px] sm:items-center">
+          <div className="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl animate-[popIn_200ms_cubic-bezier(0.22,1,0.36,1)]">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-[#0b0c0f]">Новий запис у календар</h2>
               <button

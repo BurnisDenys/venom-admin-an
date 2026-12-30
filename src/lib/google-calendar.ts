@@ -121,7 +121,11 @@ async function getAccessToken(): Promise<string | null> {
       }),
     });
 
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.error(`Google Calendar OAuth error (${res.status}):`, errText);
+      return null;
+    }
     const data = (await res.json()) as { access_token?: string; expires_in?: number };
     if (!data.access_token) return null;
 
@@ -166,7 +170,11 @@ export async function listGoogleBusySlots(date: string): Promise<BusyInterval[]>
       }),
     });
 
-    if (!res.ok) return [];
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.error(`Google Calendar freeBusy error (${res.status}):`, errText);
+      return [];
+    }
     const data = (await res.json()) as {
       calendars?: Record<string, { busy?: Array<{ start: string; end: string }> }>;
     };
@@ -184,11 +192,22 @@ export async function listGoogleBusySlots(date: string): Promise<BusyInterval[]>
 }
 
 function buildEventPayload(appointment: CalendarAppointment) {
+  const statusLabel =
+    appointment.status === "completed"
+      ? "Завершено"
+      : appointment.status === "cancelled"
+        ? "Скасовано"
+        : "Записано";
+
   const lines = [
+    `Медичний центр «ВенОм»`,
+    `Статус: ${statusLabel}`,
+    `────────────────────`,
     `Пацієнт: ${appointment.patientName}`,
     `Телефон: ${appointment.phone}`,
     appointment.email ? `Email: ${appointment.email}` : null,
     `Послуга: ${appointment.serviceName}`,
+    `Тривалість: ${appointment.durationMin} хв`,
     appointment.doctorName ? `Лікар: ${appointment.doctorName}` : null,
     appointment.priceUah > 0 ? `Вартість: ${appointment.priceUah} грн` : null,
     appointment.notes ? `Коментар: ${appointment.notes}` : null,
@@ -196,6 +215,7 @@ function buildEventPayload(appointment: CalendarAppointment) {
 
   return {
     summary: `${appointment.serviceName} — ${appointment.patientName}`,
+    location: "Медичний центр «ВенОм»",
     description: lines.join("\n"),
     start: {
       dateTime: `${appointment.date}T${appointment.startTime}:00`,
@@ -208,14 +228,24 @@ function buildEventPayload(appointment: CalendarAppointment) {
   };
 }
 
+let lastGoogleError: string | null = null;
+
+export function getLastGoogleCalendarError(): string | null {
+  return lastGoogleError;
+}
+
 export async function createGoogleCalendarEvent(
   appointment: CalendarAppointment
 ): Promise<string | null> {
+  lastGoogleError = null;
   const calendarId = getGoogleCalendarId();
   if (!calendarId || !isGoogleCalendarConfigured()) return null;
 
   const token = await getAccessToken();
-  if (!token) return null;
+  if (!token) {
+    lastGoogleError = "Не вдалося отримати токен доступу Google Service Account.";
+    return null;
+  }
 
   try {
     const res = await fetch(
@@ -229,11 +259,25 @@ export async function createGoogleCalendarEvent(
         body: JSON.stringify(buildEventPayload(appointment)),
       }
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.error(`Google Calendar create event error (${res.status}):`, errText);
+      if (res.status === 404) {
+        lastGoogleError =
+          "Календар не знайдено (404). Перевірте GOOGLE_CALENDAR_ID та надайте сервісному акаунту (client_email) доступ «Вносити зміни до подій» у налаштуваннях Google Календаря.";
+      } else if (res.status === 403) {
+        lastGoogleError =
+          "Недостатньо прав (403). Переконайтеся, що Google Calendar API увімкнено в Google Cloud і сервісний акаунт має права редагування.";
+      } else {
+        lastGoogleError = `Google Calendar API (${res.status}): ${errText.slice(0, 180)}`;
+      }
+      return null;
+    }
     const data = (await res.json()) as { id?: string };
     return data.id ?? null;
   } catch (err) {
     console.error("Google Calendar create event failed:", err);
+    lastGoogleError = err instanceof Error ? err.message : "Помилка запиту до Google Calendar.";
     return null;
   }
 }

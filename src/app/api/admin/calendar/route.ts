@@ -11,7 +11,7 @@ import {
   parsePriceUah,
 } from "@/lib/calendar-store";
 import { getRepository } from "@/lib/db";
-import { getGoogleCalendarStatus } from "@/lib/google-calendar";
+import { getGoogleCalendarStatus, getLastGoogleCalendarError } from "@/lib/google-calendar";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +112,10 @@ export async function POST(request: Request) {
 
     revalidatePath("/admin/calendar");
     revalidatePath("/admin/analytics");
-    return NextResponse.json({ appointment }, { status: 201 });
+    return NextResponse.json(
+      { appointment, googleError: appointment.googleEventId ? null : getLastGoogleCalendarError() },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("POST /api/admin/calendar failed:", err);
     return NextResponse.json({ error: "Не вдалося створити запис." }, { status: 500 });
