@@ -16,7 +16,7 @@ export function BlogCard({ post }: { post: BlogPost }) {
     <Link
       href={`/blog/${post.slug}`}
       prefetch
-      className="group flex h-full flex-col transition-transform duration-150 active:scale-[0.985]"
+      className="group flex h-full flex-col transition-transform duration-150 md:active:scale-[0.985]"
     >
       <div className="overflow-hidden rounded-[20px] bg-[#f4f5f7] ring-1 ring-border-subtle/70 transition-[box-shadow,ring-color] duration-200 group-hover:ring-ink/20 sm:rounded-[22px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}

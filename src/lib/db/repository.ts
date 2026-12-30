@@ -168,6 +168,7 @@ export type UpdateClinicInput = Partial<
     | "seoCanonicalBase"
     | "seoRobotsIndex"
     | "siteMedia"
+    | "homeFaqs"
   >
 >;
 
@@ -387,6 +388,7 @@ export class JsonClinicRepository implements ClinicRepository {
         ...(input.seoCanonicalBase !== undefined ? { seoCanonicalBase: input.seoCanonicalBase } : {}),
         ...(input.seoRobotsIndex !== undefined ? { seoRobotsIndex: input.seoRobotsIndex } : {}),
         ...(input.siteMedia !== undefined ? { siteMedia: input.siteMedia } : {}),
+        ...(input.homeFaqs !== undefined ? { homeFaqs: input.homeFaqs } : {}),
       };
       await writeStoreFile(store);
       return store.clinic;

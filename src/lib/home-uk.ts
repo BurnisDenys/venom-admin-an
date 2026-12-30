@@ -173,6 +173,11 @@ const SERVICE_CATEGORY_UK_MAP: Record<
     shortTitle: "Консультація",
     summary: "Пояснення результатів і консультація лікаря одразу після обстеження.",
   },
+  "dermatology-procedures": {
+    title: "Дерматологія та процедури",
+    shortTitle: "Процедури",
+    summary: "Дерматоскопія, видалення новоутворень шкіри, блокади та ін'єкції.",
+  },
 };
 
 export function localizeServiceCategoryUk<

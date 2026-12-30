@@ -157,7 +157,7 @@ export function TeamGridClient({
       {/* Mobile swipeable snap-carousel, 2/3-column grid on tablet/desktop */}
       <div
         ref={cardsTrackRef}
-        className="-mx-5 mt-3 flex gap-4 overflow-x-auto px-5 pb-3 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-8 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pb-0 lg:mt-10 lg:grid-cols-3 lg:gap-x-7 lg:gap-y-12"
+        className="-mx-5 mt-3 flex gap-4 overflow-x-auto overflow-y-hidden px-5 pb-3 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-8 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pb-0 lg:mt-10 lg:grid-cols-3 lg:gap-x-7 lg:gap-y-12"
       >
         {filteredDoctors.map((doctor, index) => (
           <div

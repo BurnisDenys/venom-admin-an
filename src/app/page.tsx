@@ -98,6 +98,8 @@ export default async function HomePage() {
 
   const jsonLd = buildClinicJsonLd(clinic, resolveCanonicalBase(clinic.seoCanonicalBase));
 
+  const homeFaqs = clinic.homeFaqs && clinic.homeFaqs.length > 0 ? clinic.homeFaqs : HOME_FAQS_UK;
+
   return (
     <PublicChrome locale="uk">
       <script
@@ -215,8 +217,8 @@ export default async function HomePage() {
 
       {/* Slide 3 & 4: Sticky Trust section + Blue Curtain Parallax Showcase */}
       <div className="relative bg-white">
-        {/* Slide 3: Trust Section — stays pinned while the blue sheet glides smoothly up */}
-        <section className="sticky top-0 z-0 flex min-h-[70svh] items-center border-t border-border-subtle/70 bg-white pb-24 pt-20 sm:min-h-[76svh] sm:pb-32 sm:pt-24 md:pb-40 md:pt-28">
+        {/* Slide 3: Trust Section — normal flow on mobile; sticky parallax curtain on desktop */}
+        <section className="relative z-0 flex items-center border-t border-border-subtle/70 bg-white py-16 sm:py-20 lg:sticky lg:top-0 lg:min-h-[76svh] lg:pb-40 lg:pt-28">
           <ScrollReveal className="container-clinic flex flex-col items-center text-center">
             <div className="flex items-center -space-x-2.5" aria-hidden="true">
               {TRUST_AVATARS.map((avatar) => (
@@ -300,7 +302,7 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-8 sm:mt-10">
-            <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+            <div className="-mx-5 flex gap-4 overflow-x-auto overflow-y-hidden px-5 pb-2 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
               {displayedDoctors.map((doctor, index) => (
                 <ScrollReveal
                   key={doctor.id}
@@ -340,7 +342,7 @@ export default async function HomePage() {
             </PillLink>
           </div>
 
-          <div className="-mx-5 mt-8 flex gap-4 overflow-x-auto px-5 pb-2 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-7 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-3">
+          <div className="-mx-5 mt-8 flex gap-4 overflow-x-auto overflow-y-hidden px-5 pb-2 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-7 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-3">
             {latestBlogPosts.map((post, index) => (
               <ScrollReveal
                 key={post.id || post.slug}
@@ -433,7 +435,7 @@ export default async function HomePage() {
           </ScrollReveal>
 
           <ScrollReveal delay={100} className="lg:col-span-7">
-            <FaqAccordion items={HOME_FAQS_UK} variant="dark" defaultOpenIndex={-1} />
+            <FaqAccordion items={homeFaqs} variant="dark" defaultOpenIndex={-1} />
           </ScrollReveal>
         </div>
       </section>

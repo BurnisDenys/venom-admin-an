@@ -3,9 +3,11 @@
 import { AlertTriangle, CheckCircle2, Mail, Save, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { PillButton } from "@/components/ui/PillButton";
+import { FaqListEditor } from "@/components/admin/FaqListEditor";
 import { showAdminToast } from "@/lib/admin-toast";
 import { validateEmailInput, validatePhoneInput } from "@/lib/form-validation";
-import type { ClinicInfo, WorkingHour } from "@/lib/types";
+import { HOME_FAQS_UK } from "@/lib/home-uk";
+import type { ClinicInfo, FaqItem, WorkingHour } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function ClinicSettingsManager({
@@ -42,6 +44,11 @@ export function ClinicSettingsManager({
   const [seoOgImage, setSeoOgImage] = useState(initialClinic.seoOgImage ?? "");
   const [seoCanonicalBase, setSeoCanonicalBase] = useState(initialClinic.seoCanonicalBase ?? "");
   const [seoRobotsIndex, setSeoRobotsIndex] = useState(initialClinic.seoRobotsIndex !== false);
+  const [homeFaqs, setHomeFaqs] = useState<FaqItem[]>(
+    initialClinic.homeFaqs && initialClinic.homeFaqs.length > 0
+      ? initialClinic.homeFaqs
+      : HOME_FAQS_UK
+  );
 
   const [saving, setSaving] = useState(false);
   const [testingSmtp, setTestingSmtp] = useState(false);
@@ -95,6 +102,12 @@ export function ClinicSettingsManager({
           seoOgImage: seoOgImage.trim(),
           seoCanonicalBase: seoCanonicalBase.trim(),
           seoRobotsIndex,
+          homeFaqs: homeFaqs
+            .map((item) => ({
+              question: item.question.trim(),
+              answer: item.answer.trim(),
+            }))
+            .filter((item) => item.question.length >= 2 && item.answer.length >= 2),
         }),
       });
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -569,6 +582,31 @@ export function ClinicSettingsManager({
               </label>
             </div>
           </div>
+        </div>
+
+        {/* Часті запитання (FAQ головної сторінки) */}
+        <div className="rounded-3xl border border-[#e4e7ec] bg-white p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">Часті запитання (FAQ на головній)</h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Питання та відповіді, які відображаються у темному блоці FAQ на головній сторінці.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHomeFaqs(HOME_FAQS_UK)}
+              className="cursor-pointer rounded-full border border-[#e4e7ec] bg-[#f8fafc] px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-brand hover:text-brand"
+            >
+              Скинути до стандартних
+            </button>
+          </div>
+          <FaqListEditor
+            items={homeFaqs}
+            onChange={setHomeFaqs}
+            title="Список питань і відповідей"
+            addLabel="Додати питання"
+          />
         </div>
 
         <div className="flex justify-end">

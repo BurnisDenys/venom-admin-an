@@ -1,3 +1,8 @@
+export type FaqItem = {
+  question: string;
+  answer: string;
+};
+
 export type WorkingHour = {
   days: string;
   hours: string;
@@ -39,6 +44,7 @@ export type ClinicInfo = {
   seoCanonicalBase?: string;
   seoRobotsIndex?: boolean;
   siteMedia?: SiteMedia;
+  homeFaqs?: FaqItem[];
 };
 
 export type SiteMedia = {
@@ -62,7 +68,8 @@ export type SiteMedia = {
 export type ServiceCategorySlug =
   | "cardiovascular-phlebology"
   | "ultrasound-diagnostics"
-  | "consultation";
+  | "consultation"
+  | "dermatology-procedures";
 
 export type ServiceDetailContent = {
   heroImage?: string;
@@ -73,7 +80,7 @@ export type ServiceDetailContent = {
   aftercare?: string;
   details?: string[];
   includedItems?: string[];
-  faqs?: Array<{ question: string; answer: string }>;
+  faqs?: FaqItem[];
 };
 
 export type ServiceItem = {
@@ -315,6 +322,7 @@ export type CalendarAppointment = {
   durationMin: number;
   priceUah: number;
   status: AppointmentStatus;
+  manualStatusOverride?: boolean;
   notes?: string;
   leadId?: string;
   googleEventId?: string;

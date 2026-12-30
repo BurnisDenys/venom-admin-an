@@ -180,6 +180,7 @@ export const serviceCategorySlugSchema = z.enum([
   "cardiovascular-phlebology",
   "ultrasound-diagnostics",
   "consultation",
+  "dermatology-procedures",
 ]);
 
 export const serviceIconSchema = z.enum([
@@ -288,6 +289,15 @@ export const updateClinicSchema = z.object({
       contactHero: z.string().trim().max(500).optional().or(z.literal("")),
       directionImages: z.record(z.string().trim().max(120), z.string().trim().max(500)).optional(),
     })
+    .optional(),
+  homeFaqs: z
+    .array(
+      z.object({
+        question: z.string().trim().min(2).max(240),
+        answer: z.string().trim().min(2).max(1200),
+      })
+    )
+    .max(30)
     .optional(),
 });
 

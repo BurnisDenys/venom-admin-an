@@ -1,5 +1,60 @@
 [
   {
+    "id": "80666af0-f182-4709-87fa-ce5fe76bb866",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-vascular-us",
+    "details": {
+      "title": "УЗД судин",
+      "priceLabel": "від 650 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-30T13:01:19.697Z"
+  },
+  {
+    "id": "4e6a6256-a9c0-471c-bc74-87e5225de8e8",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "login",
+    "entityType": "auth",
+    "entityId": null,
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-30T13:01:07.976Z"
+  },
+  {
+    "id": "6bb9c729-b015-49ba-bdbf-daaeeb0d6443",
+    "userId": null,
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "unknown",
+    "action": "login_failed",
+    "entityType": "auth",
+    "entityId": null,
+    "details": {
+      "reason": "invalid_credentials"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-30T13:01:01.248Z"
+  },
+  {
+    "id": "f5f18715-9cf6-4ba9-8df0-dc8909ccc502",
+    "userId": null,
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "unknown",
+    "action": "login_failed",
+    "entityType": "auth",
+    "entityId": null,
+    "details": {
+      "reason": "invalid_credentials"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-30T13:00:51.857Z"
+  },
+  {
     "id": "77d8eaf7-ac1b-440c-85d5-3b1f77896025",
     "userId": "env-admin",
     "userEmail": "admin@venomclinic.com",

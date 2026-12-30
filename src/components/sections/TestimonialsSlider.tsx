@@ -274,7 +274,7 @@ export function TestimonialsSlider({
         <div
           ref={mobileTrackRef}
           onScroll={handleMobileScroll}
-          className="-mx-5 mt-8 flex gap-4 overflow-x-auto px-5 pb-2 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 md:scroll-pl-0 lg:hidden"
+          className="-mx-5 mt-8 flex gap-4 overflow-x-auto overflow-y-hidden px-5 pb-2 snap-x snap-mandatory scroll-pl-5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0 md:scroll-pl-0 lg:hidden"
         >
           {reviews.map((review) => (
             <div

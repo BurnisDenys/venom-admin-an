@@ -36,18 +36,6 @@ type SlotOption = {
 
 const WEEKDAYS_UK = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
 
-const STATUS_LABELS: Record<AppointmentStatus, string> = {
-  scheduled: "Записано",
-  completed: "Завершено",
-  cancelled: "Скасовано",
-};
-
-const STATUS_STYLES: Record<AppointmentStatus, string> = {
-  scheduled: "bg-[#e8f0fe] text-[#0b63f6]",
-  completed: "bg-[#e8f8f0] text-[#067647]",
-  cancelled: "bg-[#f2f4f7] text-[#6b7280]",
-};
-
 function formatMonthLabel(ym: string): string {
   const [y, m] = ym.split("-").map(Number);
   const d = new Date(y, (m || 1) - 1, 1);
@@ -176,6 +164,25 @@ export function CalendarManager({
     const t = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // Periodically auto-complete appointments whose endTime has passed in real time
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = new Date();
+      const nowIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const nowHm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const hasNewlyExpired = appointments.some(
+        (a) =>
+          a.status === "scheduled" &&
+          !a.manualStatusOverride &&
+          (a.date < nowIso || (a.date === nowIso && a.endTime <= nowHm))
+      );
+      if (hasNewlyExpired) {
+        void loadMonthData(month);
+      }
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [appointments, month]);
 
   const loadMonthData = async (targetMonth: string) => {
     setLoadingMonth(true);
@@ -549,30 +556,61 @@ export function CalendarManager({
                     </p>
                   ) : null}
 
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <select
-                      value={appt.status}
-                      onChange={(e) =>
-                        handleStatusChange(appt.id, e.target.value as AppointmentStatus)
-                      }
-                      aria-label="Статус запису"
-                      className={cn(
-                        "h-7 cursor-pointer rounded-full px-2.5 text-[11px] font-semibold outline-none",
-                        STATUS_STYLES[appt.status]
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-2">
+                      {appt.status === "cancelled" ? (
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex h-9 items-center rounded-xl bg-[#f2f4f7] px-3 text-xs font-semibold text-[#6b7280]">
+                            Скасовано
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleStatusChange(appt.id, "scheduled")}
+                            className="h-9 cursor-pointer rounded-xl border border-[#e4e7ec] bg-white px-3 text-xs font-semibold text-[#0b63f6] transition-colors hover:border-[#0b63f6] hover:bg-[#f2f7ff]"
+                          >
+                            Відновити
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleStatusChange(
+                                appt.id,
+                                appt.status === "completed" ? "scheduled" : "completed"
+                              )
+                            }
+                            title={
+                              appt.status === "completed"
+                                ? "Натисніть, щоб повернути в «Записано»"
+                                : "Позначити прийом як завершений"
+                            }
+                            className={cn(
+                              "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-all duration-150",
+                              appt.status === "completed"
+                                ? "border-[#a6f4c5] bg-[#e8f8f0] text-[#067647] hover:bg-[#d1fadf]"
+                                : "border-[#d0d5dd] bg-white text-[#0b0c0f] hover:border-[#12b76a] hover:bg-[#ecfdf3] hover:text-[#067647]"
+                            )}
+                          >
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            {appt.status === "completed" ? "Завершено" : "Позначити завершеним"}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleStatusChange(appt.id, "cancelled")}
+                            className="h-9 cursor-pointer rounded-xl px-2.5 text-xs font-medium text-[#6b7280] transition-colors hover:bg-[#fef2f2] hover:text-[#f24a58]"
+                          >
+                            Скасувати
+                          </button>
+                        </>
                       )}
-                    >
-                      {(["scheduled", "completed", "cancelled"] as AppointmentStatus[]).map(
-                        (st) => (
-                          <option key={st} value={st}>
-                            {STATUS_LABELS[st]}
-                          </option>
-                        )
-                      )}
-                    </select>
+                    </div>
 
                     {appt.googleEventId ? (
-                      <span className="text-[10px] font-medium text-[#067647]">
-                        ✓ В Google Calendar
+                      <span className="text-[11px] font-medium text-[#067647]">
+                        ✓ Google Calendar
                       </span>
                     ) : null}
                   </div>

@@ -635,33 +635,51 @@ export function AnalyticsDashboard({
               {loadingPeriod ? "Оновлення..." : "Щоденна кількість"}
             </span>
           </div>
-          <div className="mt-6 flex h-44 items-end gap-1.5">
-            {analytics.last14Days.map((day) => {
-              const heightPct = day.count === 0 ? 4 : Math.max(10, (day.count / maxDayCount) * 100);
-              return (
-                <div
-                  key={day.date}
-                  className="flex flex-1 flex-col items-center justify-end gap-1.5"
-                  title={`${day.label}: ${day.count}`}
-                >
-                  <span className="text-[10px] font-medium text-ink-muted tabular-nums">
-                    {day.count > 0 ? day.count : ""}
-                  </span>
+          <div className="relative mt-6 h-48">
+            {/* Subtle horizontal reference gridlines */}
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-6 top-4 flex flex-col justify-between"
+              aria-hidden="true"
+            >
+              <div className="border-b border-dashed border-[#eef0f3]" />
+              <div className="border-b border-dashed border-[#eef0f3]" />
+              <div className="border-b border-[#e4e7ec]" />
+            </div>
+
+            <div className="relative flex h-full items-end gap-1.5 sm:gap-2">
+              {analytics.last14Days.map((day) => {
+                const heightPct =
+                  day.count === 0 ? 0 : Math.max(12, Math.round((day.count / maxDayCount) * 100));
+                return (
                   <div
-                    className={cn(
-                      "w-full rounded-t-lg transition-all",
-                      day.count > 0 ? "bg-brand" : "bg-[#e4e7ec]"
-                    )}
-                    style={{ height: `${heightPct}%` }}
-                  />
-                  {period <= 14 ? (
-                    <span className="hidden text-[9px] text-ink-muted sm:inline">
-                      {day.label.split(" ")[0]}
-                    </span>
-                  ) : null}
-                </div>
-              );
-            })}
+                    key={day.date}
+                    className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+                    title={`${day.label}: ${day.count}`}
+                  >
+                    <div className="flex w-full flex-1 flex-col items-center justify-end pt-4">
+                      <span className="mb-1 h-4 text-[11px] font-semibold text-ink tabular-nums">
+                        {day.count > 0 ? day.count : ""}
+                      </span>
+                      <div className="flex w-full flex-1 items-end justify-center">
+                        {day.count > 0 ? (
+                          <div
+                            className="w-full max-w-[28px] rounded-t-md bg-brand transition-all duration-300 group-hover:bg-brand-hover"
+                            style={{ height: `${heightPct}%`, minHeight: "8px" }}
+                          />
+                        ) : (
+                          <div className="h-[3px] w-full max-w-[28px] rounded-full bg-[#e4e7ec]" />
+                        )}
+                      </div>
+                    </div>
+                    {period <= 14 ? (
+                      <span className="text-[10px] font-medium text-ink-muted tabular-nums">
+                        {day.label.split(" ")[0]}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 

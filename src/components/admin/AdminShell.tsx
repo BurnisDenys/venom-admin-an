@@ -750,13 +750,17 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-7">{children}</main>
+        <main className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-7">
+          <div key={pathname} className="animate-admin-enter">
+            {children}
+          </div>
+        </main>
       </div>
 
       {/* 2FA Modal */}
       {twoFaOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/40 p-4">
-          <div className="w-full max-w-md rounded-3xl border border-[#e4e7ec] bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/40 p-4 backdrop-blur-[2px] animate-[fadeIn_160ms_ease-out]">
+          <div className="w-full max-w-md rounded-3xl border border-[#e4e7ec] bg-white p-6 shadow-xl animate-[popIn_220ms_cubic-bezier(0.16,1,0.3,1)]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck className="h-5 w-5 text-brand" />

@@ -195,7 +195,7 @@ export function ClinicDirectionsShowcase({
                             : "scale-100 bg-white/12 text-white/85 group-hover:bg-white/20 group-hover:text-white"
                         )}
                       >
-                        <DirectionIcon slug={dir.slug} className="h-[18px] w-[18px]" />
+                        <DirectionIcon slug={dir.slug} className="h-5 w-5" />
                       </span>
 
                       <span

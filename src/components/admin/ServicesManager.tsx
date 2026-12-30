@@ -4,8 +4,10 @@ import { ChevronDown, EyeOff, Image as ImageIcon, Pencil, Plus, Search, Star, Tr
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { PillButton } from "@/components/ui/PillButton";
+import { FaqListEditor } from "@/components/admin/FaqListEditor";
 import { showAdminToast } from "@/lib/admin-toast";
-import type { ServiceCategory, ServiceCategorySlug, ServiceItem } from "@/lib/types";
+import { getServiceDetailUk, localizeServiceUk } from "@/lib/home-uk";
+import type { FaqItem, ServiceCategory, ServiceCategorySlug, ServiceItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type ServiceForm = {
@@ -25,7 +27,7 @@ type ServiceForm = {
   aftercare: string;
   detailsText: string;
   includedItemsText: string;
-  faqsText: string;
+  faqs: FaqItem[];
 };
 
 const EMPTY_SERVICE: ServiceForm = {
@@ -45,7 +47,7 @@ const EMPTY_SERVICE: ServiceForm = {
   aftercare: "",
   detailsText: "",
   includedItemsText: "",
-  faqsText: "",
+  faqs: [],
 };
 
 function splitLines(text: string): string[] {
@@ -53,18 +55,6 @@ function splitLines(text: string): string[] {
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
-}
-
-function parseFaqLines(text: string): Array<{ question: string; answer: string }> {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const [q, ...rest] = line.split("|");
-      return { question: (q ?? "").trim(), answer: rest.join("|").trim() };
-    })
-    .filter((item) => item.question.length > 0 && item.answer.length > 0);
 }
 
 const ICON_OPTIONS: Array<{ value: ServiceItem["icon"]; label: string }> = [
@@ -167,7 +157,7 @@ export function ServicesManager({
       aftercare: dc?.aftercare ?? "",
       detailsText: dc?.details?.join("\n") ?? "",
       includedItemsText: dc?.includedItems?.join("\n") ?? "",
-      faqsText: dc?.faqs?.map((f) => `${f.question} | ${f.answer}`).join("\n") ?? "",
+      faqs: dc?.faqs?.length ? dc.faqs : [],
     });
     setAdvancedOpen(false);
     setEditorOpen(true);
@@ -187,7 +177,12 @@ export function ServicesManager({
         aftercare: form.aftercare.trim() || undefined,
         details: splitLines(form.detailsText),
         includedItems: splitLines(form.includedItemsText),
-        faqs: parseFaqLines(form.faqsText),
+        faqs: form.faqs
+          .map((item) => ({
+            question: item.question.trim(),
+            answer: item.answer.trim(),
+          }))
+          .filter((item) => item.question.length > 0 && item.answer.length > 0),
       };
 
       const payload = {
@@ -817,20 +812,40 @@ export function ServicesManager({
                   </div>
                 </div>
 
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-ink">
-                      Поширені питання (формат: Питання | Відповідь, по 1 в рядку)
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={form.faqsText}
-                      onChange={(e) => setForm({ ...form, faqsText: e.target.value })}
-                      placeholder="Чи боляче проходити УЗД? | Ні, процедура повністю безболісна."
-                      className="w-full rounded-xl border border-[#e4e7ec] bg-white p-2.5 text-sm outline-none focus:border-brand"
-                    />
-                  </div>
                 </div>
                 ) : null}
+              </div>
+
+              {/* FAQ для цієї послуги */}
+              <div className="rounded-2xl border border-[#e4e7ec] bg-white p-4">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-ink-muted">
+                    Якщо список порожній — на сторінці послуги показуються стандартні питання.
+                  </span>
+                  {editingId && form.faqs.length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const current = services.find((s) => s.id === editingId);
+                        if (!current) return;
+                        const fallbackFaqs = getServiceDetailUk(localizeServiceUk(current)).faqs;
+                        if (fallbackFaqs.length > 0) {
+                          setForm((prev) => ({ ...prev, faqs: fallbackFaqs }));
+                        }
+                      }}
+                      className="cursor-pointer rounded-full border border-[#e4e7ec] bg-[#f8fafc] px-3 py-1 text-[11px] font-medium text-ink transition-colors hover:border-brand hover:text-brand"
+                    >
+                      Завантажити стандартні FAQ
+                    </button>
+                  ) : null}
+                </div>
+                <FaqListEditor
+                  items={form.faqs}
+                  onChange={(faqs) => setForm({ ...form, faqs })}
+                  title="Часті запитання (FAQ) цієї послуги"
+                  addLabel="Додати питання"
+                  emptyText="Власних питань для цієї послуги ще немає (використовуються стандартні)."
+                />
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

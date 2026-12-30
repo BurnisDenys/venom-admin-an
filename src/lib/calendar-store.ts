@@ -50,6 +50,7 @@ async function ensurePgTables(): Promise<void> {
           duration_min INT NOT NULL DEFAULT 30,
           price_uah INT NOT NULL DEFAULT 0,
           status TEXT NOT NULL DEFAULT 'scheduled',
+          manual_status_override BOOLEAN NOT NULL DEFAULT FALSE,
           notes TEXT,
           lead_id TEXT,
           google_event_id TEXT,
@@ -68,6 +69,7 @@ async function ensurePgTables(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
         CREATE INDEX IF NOT EXISTS idx_monthly_expenses_month ON monthly_expenses(month);
+        ALTER TABLE calendar_appointments ADD COLUMN IF NOT EXISTS manual_status_override BOOLEAN NOT NULL DEFAULT FALSE;
       `);
     })();
   }
@@ -229,6 +231,7 @@ type AppointmentRow = {
   duration_min: number;
   price_uah: number;
   status: AppointmentStatus;
+  manual_status_override: boolean | null;
   notes: string | null;
   lead_id: string | null;
   google_event_id: string | null;
@@ -252,6 +255,7 @@ function mapAppointmentRow(r: AppointmentRow): CalendarAppointment {
     durationMin: r.duration_min,
     priceUah: r.price_uah,
     status: r.status,
+    manualStatusOverride: Boolean(r.manual_status_override),
     notes: r.notes ?? undefined,
     leadId: r.lead_id ?? undefined,
     googleEventId: r.google_event_id ?? undefined,
@@ -260,10 +264,40 @@ function mapAppointmentRow(r: AppointmentRow): CalendarAppointment {
   };
 }
 
+function getKyivNowDateTime(): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Kyiv",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  const hour = get("hour") === "24" ? "00" : get("hour");
+  return {
+    date: `${get("year")}-${get("month")}-${get("day")}`,
+    time: `${hour}:${get("minute")}`,
+  };
+}
+
+function isAppointmentExpired(
+  appt: CalendarAppointment,
+  nowKyiv: { date: string; time: string }
+): boolean {
+  if (appt.status !== "scheduled" || appt.manualStatusOverride) return false;
+  if (appt.date < nowKyiv.date) return true;
+  if (appt.date === nowKyiv.date && appt.endTime <= nowKyiv.time) return true;
+  return false;
+}
+
 export async function listAppointments(filters?: {
   date?: string;
   month?: string;
 }): Promise<CalendarAppointment[]> {
+  const nowKyiv = getKyivNowDateTime();
+
   if (isPostgresConfigured()) {
     await ensurePgTables();
     const pool = getPool();
@@ -283,11 +317,42 @@ export async function listAppointments(filters?: {
       `SELECT * FROM calendar_appointments ${where} ORDER BY date ASC, start_time ASC`,
       params
     );
-    return rows.map(mapAppointmentRow);
+    const mapped = rows.map(mapAppointmentRow);
+    const expiredIds = mapped.filter((a) => isAppointmentExpired(a, nowKyiv)).map((a) => a.id);
+    if (expiredIds.length > 0) {
+      const nowIso = new Date().toISOString();
+      await pool.query(
+        `UPDATE calendar_appointments SET status = 'completed', updated_at = $2 WHERE id = ANY($1::text[])`,
+        [expiredIds, nowIso]
+      );
+      const expiredSet = new Set(expiredIds);
+      return mapped.map((a) =>
+        expiredSet.has(a.id) ? { ...a, status: "completed", updatedAt: nowIso } : a
+      );
+    }
+    return mapped;
   }
 
   const store = await readJsonStore();
-  let items = [...(store?.appointments ?? [])];
+  const allItems = [...(store?.appointments ?? [])];
+  const expiredIds = allItems.filter((a) => isAppointmentExpired(a, nowKyiv)).map((a) => a.id);
+  let items = allItems;
+  if (expiredIds.length > 0) {
+    const expiredSet = new Set(expiredIds);
+    const nowIso = new Date().toISOString();
+    items = allItems.map((a) =>
+      expiredSet.has(a.id) ? { ...a, status: "completed" as const, updatedAt: nowIso } : a
+    );
+    await withStoreLock(async () => {
+      const latest = await readJsonStore();
+      if (latest) {
+        latest.appointments = (latest.appointments ?? []).map((a) =>
+          expiredSet.has(a.id) ? { ...a, status: "completed" as const, updatedAt: nowIso } : a
+        );
+        await writeJsonStore(latest);
+      }
+    });
+  }
   if (filters?.date) {
     items = items.filter((a) => a.date === filters.date);
   } else if (filters?.month) {
@@ -405,6 +470,8 @@ export async function updateAppointment(
   const updated: CalendarAppointment = {
     ...existing,
     status: patch.status ?? existing.status,
+    manualStatusOverride:
+      patch.status !== undefined ? true : existing.manualStatusOverride,
     date: patch.date ?? existing.date,
     startTime: nextStart,
     durationMin: nextDuration,
@@ -431,7 +498,7 @@ export async function updateAppointment(
     const pool = getPool();
     await pool.query(
       `UPDATE calendar_appointments
-       SET date = $2, start_time = $3, end_time = $4, duration_min = $5, price_uah = $6, status = $7, notes = $8, google_event_id = $9, updated_at = $10
+       SET date = $2, start_time = $3, end_time = $4, duration_min = $5, price_uah = $6, status = $7, manual_status_override = $8, notes = $9, google_event_id = $10, updated_at = $11
        WHERE id = $1`,
       [
         id,
@@ -441,6 +508,7 @@ export async function updateAppointment(
         updated.durationMin,
         updated.priceUah,
         updated.status,
+        Boolean(updated.manualStatusOverride),
         updated.notes ?? null,
         updated.googleEventId ?? null,
         updated.updatedAt,

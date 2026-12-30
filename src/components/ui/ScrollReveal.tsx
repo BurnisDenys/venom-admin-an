@@ -119,7 +119,9 @@ export function ScrollReveal({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (prefersReduced || typeof IntersectionObserver === "undefined") {
+    const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+
+    if (prefersReduced || isMobile || typeof IntersectionObserver === "undefined") {
       setState("visible");
       return;
     }

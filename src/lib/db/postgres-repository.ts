@@ -283,6 +283,7 @@ export class PostgresClinicRepository implements ClinicRepository {
       ...(input.seoCanonicalBase !== undefined ? { seoCanonicalBase: input.seoCanonicalBase } : {}),
       ...(input.seoRobotsIndex !== undefined ? { seoRobotsIndex: input.seoRobotsIndex } : {}),
       ...(input.siteMedia !== undefined ? { siteMedia: input.siteMedia } : {}),
+      ...(input.homeFaqs !== undefined ? { homeFaqs: input.homeFaqs } : {}),
     };
     await pool.query(
       `UPDATE clinic_settings SET data = $1::jsonb, updated_at = NOW() WHERE id = 'default'`,
