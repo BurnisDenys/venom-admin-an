@@ -2,13 +2,12 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import {
-  Eye,
   EyeOff,
-  ImagePlus,
   Pencil,
   Plus,
   Star,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import {
@@ -215,6 +214,9 @@ export function BlogManager({
         throw new Error(data?.error || "Не вдалося завантажити фото.");
       }
       setPosts((prev) => prev.map((item) => (item.id === postId ? data.post! : item)));
+      setEditor((prev) =>
+        prev && prev.id === postId ? { ...prev, coverImageUrl: data.post!.coverImageUrl } : prev
+      );
       setFeedback({ type: "ok", text: "Обкладинку оновлено." });
     } catch (err) {
       setFeedback({
@@ -278,7 +280,10 @@ export function BlogManager({
         {posts.map((post) => (
           <div
             key={post.id}
-            className="flex flex-col gap-4 rounded-2xl border border-[#e4e7ec] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+            className={cn(
+              "flex flex-col gap-4 rounded-2xl border border-[#e4e7ec] bg-white p-4 transition-all sm:flex-row sm:items-center sm:justify-between",
+              !post.published && "bg-[#f8fafc] opacity-60"
+            )}
           >
             <div className="flex min-w-0 items-center gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -299,8 +304,9 @@ export function BlogManager({
                     </span>
                   ) : null}
                   {!post.published ? (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
-                      Чернетка
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-600">
+                      <EyeOff className="h-3 w-3" />
+                      Прихована
                     </span>
                   ) : null}
                   <span className="text-ink-muted">{formatBlogDateUk(post.publishedAt)}</span>
@@ -312,59 +318,66 @@ export function BlogManager({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-              <label
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#e4e7ec] px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted",
-                  uploadingCoverId === post.id && "opacity-60"
-                )}
-              >
-                <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
-                {uploadingCoverId === post.id ? "..." : "Фото"}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={(event) => handleUploadCover(post.id, event)}
-                />
-              </label>
-
+            <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
               <button
                 type="button"
                 onClick={() => handleToggleFeatured(post)}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors",
                   post.featured
-                    ? "border-amber-300 bg-amber-50 text-amber-700"
+                    ? "border-amber-300 bg-amber-50 text-amber-600"
                     : "border-[#e4e7ec] text-ink-secondary hover:bg-surface-muted"
                 )}
-                title="Зробити рекомендованою статтею"
+                title={
+                  post.featured
+                    ? "Прибрати з рекомендованих статей"
+                    : "Зробити рекомендованою статтею"
+                }
+                aria-label={`Рекомендована стаття ${post.title}`}
               >
-                <Star className="h-3.5 w-3.5" />
+                <Star
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    post.featured && "fill-amber-500 text-amber-500"
+                  )}
+                />
               </button>
 
               <button
                 type="button"
+                role="switch"
+                aria-checked={post.published}
+                aria-label={`Публікація статті ${post.title}`}
+                title={post.published ? "Опублікована на сайті" : "Прихована на сайті"}
                 onClick={() => handleTogglePublished(post)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#e4e7ec] px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
-                title={post.published ? "Сховати у чернетки" : "Опублікувати"}
+                className={cn(
+                  "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors",
+                  post.published ? "bg-brand" : "bg-slate-200"
+                )}
               >
-                {post.published ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                <span
+                  className={cn(
+                    "inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform",
+                    post.published ? "translate-x-4.5" : "translate-x-1"
+                  )}
+                />
               </button>
 
               <button
                 type="button"
                 onClick={() => openEdit(post)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#e4e7ec] px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                aria-label={`Редагувати ${post.title}`}
+                title="Редагувати"
               >
                 <Pencil className="h-3.5 w-3.5" />
-                Ред.
               </button>
 
               <button
                 type="button"
                 onClick={() => handleDelete(post)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-danger hover:bg-rose-50"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-danger hover:bg-danger/10"
+                aria-label={`Видалити ${post.title}`}
                 title="Видалити"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -479,34 +492,33 @@ export function BlogManager({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">URL обкладинки</label>
-                <input
-                  type="text"
-                  value={editor.coverImageUrl}
-                  onChange={(e) => setEditor({ ...editor, coverImageUrl: e.target.value })}
-                  className="w-full rounded-xl border border-[#e4e7ec] px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-6 pt-1">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
+                <label className="mb-1 block text-xs font-semibold text-ink">Обкладинка статті</label>
+                <div className="flex flex-wrap items-center gap-2">
                   <input
-                    type="checkbox"
-                    checked={editor.published}
-                    onChange={(e) => setEditor({ ...editor, published: e.target.checked })}
-                    className="h-4 w-4 accent-brand"
+                    type="text"
+                    value={editor.coverImageUrl}
+                    onChange={(e) => setEditor({ ...editor, coverImageUrl: e.target.value })}
+                    placeholder="/images/..."
+                    className="min-w-0 flex-1 rounded-xl border border-[#e4e7ec] px-3.5 py-2.5 text-sm focus:border-brand focus:outline-none"
                   />
-                  Опублікувати
-                </label>
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    checked={editor.featured}
-                    onChange={(e) => setEditor({ ...editor, featured: e.target.checked })}
-                    className="h-4 w-4 accent-brand"
-                  />
-                  Рекомендована стаття
-                </label>
+                  {editor.id ? (
+                    <label
+                      className={cn(
+                        "inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#e4e7ec] bg-[#f8fafc] px-3.5 py-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-muted",
+                        uploadingCoverId === editor.id && "opacity-60"
+                      )}
+                    >
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                      {uploadingCoverId === editor.id ? "Завантаження..." : "Завантажити фото"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(event) => handleUploadCover(editor.id!, event)}
+                      />
+                    </label>
+                  ) : null}
+                </div>
               </div>
 
               <div className="space-y-3 border-t border-[#e4e7ec] pt-4">

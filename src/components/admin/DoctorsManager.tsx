@@ -406,8 +406,8 @@ export function DoctorsManager({
           </p>
         </div>
         <PillButton variant="primary" size="md" dot={false} onClick={openCreate}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Додати лікаря
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Додати лікаря</span>
         </PillButton>
       </div>
 
@@ -443,7 +443,7 @@ export function DoctorsManager({
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-[#e4e7ec] pb-3">
+        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
           {(
             [
               { key: "all", label: "Усі профілі" },
@@ -469,38 +469,6 @@ export function DoctorsManager({
             </button>
           ))}
         </div>
-
-        {directions.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setDirectionFilter("all")}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
-                directionFilter === "all"
-                  ? "bg-brand text-white"
-                  : "bg-[#f9fafb] text-ink-secondary hover:bg-surface-muted"
-              )}
-            >
-              Усі ({doctors.length})
-            </button>
-            {directions.map((dir) => (
-              <button
-                key={dir}
-                type="button"
-                onClick={() => setDirectionFilter(dir)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
-                  directionFilter === dir
-                    ? "bg-brand text-white"
-                    : "bg-[#f9fafb] text-ink-secondary hover:bg-surface-muted"
-                )}
-              >
-                {dir}
-              </button>
-            ))}
-          </div>
-        ) : null}
       </div>
 
       {feedback ? (
@@ -571,28 +539,15 @@ export function DoctorsManager({
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#e4e7ec] bg-[#f9fafb] px-3 py-1.5 text-xs font-medium text-ink hover:border-brand hover:text-brand">
-                    <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      {uploadingPortraitId === doctor.id ? "Завантаження..." : "Змінити фото"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => handlePortraitChange(doctor.id, e)}
-                      className="hidden"
-                    />
-                  </label>
-
                   <button
                     type="button"
                     onClick={() => {
                       setCertDoctorId(doctor.id);
                       setFeedback(null);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#e4e7ec] bg-[#f9fafb] px-3 py-1.5 text-xs font-medium text-ink hover:border-brand hover:text-brand"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#e4e7ec] bg-[#f9fafb] px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-brand hover:text-brand"
                   >
-                    <Award className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                    <Award className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
                     <span>Сертифікати ({doctor.certificates.length})</span>
                   </button>
                 </div>

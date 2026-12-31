@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anonymous_Pro, Manrope, Plus_Jakarta_Sans } from "next/font/google";
+import { Manrope, Plus_Jakarta_Sans } from "next/font/google";
 import { getRepository } from "@/lib/db";
 import {
   DEFAULT_OG_IMAGE,
@@ -24,15 +24,6 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   fallback: ["var(--font-manrope)", "ui-sans-serif", "system-ui", "sans-serif"],
 });
 
-const anonymousPro = Anonymous_Pro({
-  weight: ["400", "700"],
-  subsets: ["cyrillic", "latin"],
-  display: "swap",
-  preload: false,
-  variable: "--font-anonymous-pro",
-  fallback: ["ui-monospace", "SFMono-Regular", "monospace"],
-});
-
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const clinic = await getRepository().getClinic();
@@ -54,6 +45,21 @@ export async function generateMetadata(): Promise<Metadata> {
         .split(",")
         .map((k) => k.trim())
         .filter(Boolean),
+      category: "medical",
+      alternates: {
+        canonical: "/",
+      },
+      formatDetection: {
+        telephone: true,
+        email: true,
+        address: true,
+      },
+      other: {
+        "geo.region": "UA-46",
+        "geo.placename": "Дрогобич",
+        "geo.position": "49.3526;23.5054",
+        ICBM: "49.3526, 23.5054",
+      },
       robots: allowIndex
         ? { index: true, follow: true, googleBot: { index: true, follow: true } }
         : { index: false, follow: false },
@@ -92,7 +98,7 @@ export default function RootLayout({
     <html
       lang="uk"
       suppressHydrationWarning
-      className={`${manrope.variable} ${plusJakartaSans.variable} ${anonymousPro.variable}`}
+      className={`${manrope.variable} ${plusJakartaSans.variable}`}
     >
       <body suppressHydrationWarning className="font-sans antialiased">{children}</body>
     </html>

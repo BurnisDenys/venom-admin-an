@@ -10,6 +10,7 @@ import { PillLink } from "@/components/ui/PillButton";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { DIRECTION_BY_SLUG } from "@/lib/directions";
 import { getRepository } from "@/lib/db";
+import { buildBreadcrumbJsonLd, resolveCanonicalBase } from "@/lib/seo";
 import { resolveSiteMedia } from "@/lib/site-media";
 import {
   getServiceDetailUk,
@@ -33,6 +34,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${direction.title} — Напрямки клініки`,
     description: direction.shortDescription,
+    alternates: { canonical: `/directions/${direction.slug}` },
+    openGraph: {
+      title: `${direction.title} | Медичний центр «ВенОм» Дрогобич`,
+      description: direction.shortDescription,
+      url: `/directions/${direction.slug}`,
+      images: direction.image ? [{ url: direction.image, alt: direction.title }] : undefined,
+    },
   };
 }
 
@@ -67,8 +75,21 @@ export default async function DirectionDetailPage({ params }: Props) {
     .filter((s) => direction.serviceCategories.includes(s.category))
     .slice(0, 6);
 
+  const baseUrl = resolveCanonicalBase(clinic.seoCanonicalBase);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: "Головна", path: "/" },
+      { name: direction.title, path: `/directions/${direction.slug}` },
+    ],
+    baseUrl
+  );
+
   return (
     <PublicChrome locale="uk">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       {/* S1: Full-bleed Photo Hero */}
       <section className="relative overflow-hidden bg-[#0a1a3a] text-white">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">

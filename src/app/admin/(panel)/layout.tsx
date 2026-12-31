@@ -22,8 +22,18 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
     repo.listBlogPosts({ publishedOnly: false }).catch(() => []),
   ]);
 
-  const newLeadItems = leads.filter((l) => l.status === "new");
-  const newLeads = newLeadItems.length;
+  const allNewLeads = leads.filter((l) => l.status === "new");
+  const newLeadItems = allNewLeads.slice(0, 10).map((l) => ({
+    id: l.id,
+    fullName: l.fullName,
+    phone: l.phone,
+    source: l.source,
+    status: l.status,
+    notes: "",
+    createdAt: l.createdAt,
+    updatedAt: l.updatedAt,
+  }));
+  const newLeads = allNewLeads.length;
   const inWorkLeads = leads.filter((l) => l.status === "contacted").length;
   const pendingReviews = reviews.filter((r) => r.status === "pending").length;
 

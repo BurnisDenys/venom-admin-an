@@ -14,7 +14,14 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Блог",
   description:
-    "Експертні поради лікарів медичного центру ВенОм у Дрогобичі: УЗД судин, кардіологія, підготовка до обстежень та профілактика.",
+    "Експертні поради лікарів медичного центру «ВенОм» у Дрогобичі: УЗД судин, кардіологія, підготовка до обстежень та профілактика.",
+  alternates: { canonical: "/blog" },
+  openGraph: {
+    title: "Блог | Медичний центр «ВенОм» Дрогобич",
+    description:
+      "Корисні статті та рекомендації лікарів медичного центру «ВенОм» у Дрогобичі.",
+    url: "/blog",
+  },
 };
 
 export default async function BlogPage() {
@@ -77,7 +84,7 @@ export default async function BlogPage() {
                   <img
                     src={featured.coverImageUrl}
                     alt={featured.coverImageAlt || featured.title}
-                    className="aspect-[4/3] w-full object-cover lg:aspect-[1.15/1]"
+                    className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] lg:aspect-[1.15/1]"
                   />
                 </div>
               </div>

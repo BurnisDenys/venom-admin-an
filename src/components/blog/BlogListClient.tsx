@@ -25,7 +25,7 @@ export function BlogCard({ post }: { post: BlogPost }) {
           alt={post.coverImageAlt || post.title}
           loading="lazy"
           decoding="async"
-          className="aspect-[16/10.5] w-full object-cover"
+          className="aspect-[16/10.5] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
       </div>
 

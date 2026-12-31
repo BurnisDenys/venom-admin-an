@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { WorldSessionMap } from "@/components/admin/WorldSessionMap";
 import type { AnalyticsPeriodDays, AnalyticsSummary } from "@/lib/db";
-import type { SiteTrafficAnalytics } from "@/lib/site-analytics";
+import type { SiteTrafficAnalytics, TrafficSourceCategory } from "@/lib/site-analytics";
 import { cn } from "@/lib/utils";
 
 function formatDuration(sec: number): string {
@@ -312,6 +312,7 @@ export function DetailedAnalyticsView({
   const [analytics, setAnalytics] = useState<AnalyticsSummary>(initialAnalytics);
   const [loading, setLoading] = useState(false);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
+  const [sourceCategory, setSourceCategory] = useState<"all" | TrafficSourceCategory>("all");
 
   const refreshAnalytics = async (targetPeriod: AnalyticsPeriodDays) => {
     setLoading(true);
@@ -342,7 +343,6 @@ export function DetailedAnalyticsView({
     await refreshAnalytics(days);
   };
 
-  const maxSource = Math.max(1, ...traffic.trafficSources.map((s) => s.count));
   const maxPage = Math.max(1, ...traffic.topPages.map((p) => p.count));
   const maxCity = Math.max(1, ...traffic.locations.map((l) => l.count));
   const conversionRate =
@@ -462,31 +462,77 @@ export function DetailedAnalyticsView({
             </div>
           </div>
 
-          {/* 2. Основні джерела трафіку */}
+          {/* 2. Сеанси за джерелом і категорією */}
           <div className="rounded-2xl border border-[#e4e7ec] bg-[#fcfcfd] p-4">
-            <p className="text-sm font-semibold text-ink">Основні джерела трафіку</p>
-            <p className="mt-0.5 text-xs text-ink-muted">Звідки приходять пацієнти</p>
-            <div className="mt-4 space-y-4">
-              {traffic.trafficSources.length === 0 ? (
-                <p className="text-xs text-ink-muted">Ще немає зафіксованих переходів.</p>
-              ) : (
-                traffic.trafficSources.map((src) => (
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-ink">Сеанси за джерелом і категорією</p>
+                <p className="mt-0.5 text-xs text-ink-muted">Пошук, ШІ-платформи, соцмережі, прямі</p>
+              </div>
+              <select
+                value={sourceCategory}
+                onChange={(e) =>
+                  setSourceCategory(e.target.value as "all" | TrafficSourceCategory)
+                }
+                aria-label="Фільтр категорії джерел"
+                className="rounded-lg border border-[#e4e7ec] bg-white px-2 py-1 text-[11px] font-medium text-ink focus:border-brand focus:outline-none"
+              >
+                <option value="all">Усі категорії</option>
+                <option value="search">Пошукові системи</option>
+                <option value="ai">Платформи ШІ</option>
+                <option value="social">Соцмережі</option>
+                <option value="messenger">Месенджери</option>
+                <option value="direct">Прямий перехід</option>
+              </select>
+            </div>
+            <div className="mt-4 space-y-3.5">
+              {(() => {
+                const visibleSources =
+                  sourceCategory === "all"
+                    ? traffic.trafficSources
+                    : traffic.trafficSources.filter((s) => s.category === sourceCategory);
+                const localMax = Math.max(1, ...visibleSources.map((s) => s.count));
+
+                if (visibleSources.length === 0) {
+                  return (
+                    <p className="text-xs text-ink-muted">
+                      У цій категорії ще немає зафіксованих переходів.
+                    </p>
+                  );
+                }
+
+                return visibleSources.map((src) => (
                   <div key={src.source}>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-ink">{src.label}</span>
-                      <span className="tabular-nums font-semibold text-ink">
-                        {src.count} ({src.pct}%)
-                      </span>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate font-medium text-ink">{src.label}</span>
+                      <div className="flex shrink-0 items-center gap-2 tabular-nums">
+                        {src.changePct !== 0 ? (
+                          <span
+                            className={cn(
+                              "text-[11px] font-semibold",
+                              src.changePct > 0 ? "text-emerald-600" : "text-rose-500"
+                            )}
+                          >
+                            {src.changePct > 0 ? `↗ ${src.changePct}%` : `↘ ${Math.abs(src.changePct)}%`}
+                          </span>
+                        ) : null}
+                        <span className="font-semibold text-ink">{src.count}</span>
+                      </div>
                     </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#e8ecf4]">
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#e8ecf4]">
                       <div
-                        className="h-full rounded-full bg-brand transition-all duration-500"
-                        style={{ width: `${Math.max(4, (src.count / maxSource) * 100)}%` }}
+                        className={cn(
+                          "h-full rounded-full transition-all duration-500",
+                          src.category === "ai" ? "bg-violet-500" : "bg-brand"
+                        )}
+                        style={{
+                          width: `${src.count > 0 ? Math.max(4, (src.count / localMax) * 100) : 0}%`,
+                        }}
                       />
                     </div>
                   </div>
-                ))
-              )}
+                ));
+              })()}
             </div>
           </div>
 

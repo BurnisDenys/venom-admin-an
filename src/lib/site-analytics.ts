@@ -8,6 +8,24 @@ export type KpiWithTrend = {
   sparkline: number[];
 };
 
+export type TrafficSourceCategory =
+  | "search"
+  | "direct"
+  | "social"
+  | "ai"
+  | "messenger"
+  | "other";
+
+export type TrafficSourceItem = {
+  source: TrafficSource;
+  label: string;
+  category: TrafficSourceCategory;
+  categoryLabel: string;
+  count: number;
+  pct: number;
+  changePct: number;
+};
+
 export type SiteTrafficAnalytics = {
   periodDays: number;
   activeLast30Min: number;
@@ -15,7 +33,7 @@ export type SiteTrafficAnalytics = {
   uniqueVisitors: KpiWithTrend;
   contactClicks: KpiWithTrend;
   sessionsByDay: { date: string; label: string; sessions: number; visitors: number }[];
-  trafficSources: { source: TrafficSource; label: string; count: number; pct: number }[];
+  trafficSources: TrafficSourceItem[];
   locations: { city: string; count: number; lat?: number; lng?: number }[];
   topPages: { path: string; count: number }[];
   topClicks: { label: string; count: number }[];
@@ -61,13 +79,73 @@ export type SiteTrafficAnalytics = {
   }>;
 };
 
-const SOURCE_LABELS: Record<TrafficSource, string> = {
-  google: "Google (органічний)",
-  direct: "Прямий перехід",
-  instagram: "Instagram (органічний)",
-  facebook: "Facebook",
-  other: "Інші джерела",
+const SOURCE_META: Record<
+  TrafficSource,
+  { label: string; category: TrafficSourceCategory; categoryLabel: string }
+> = {
+  google: {
+    label: "Google (органічний)",
+    category: "search",
+    categoryLabel: "Пошукові системи",
+  },
+  bing: {
+    label: "Bing (органічний)",
+    category: "search",
+    categoryLabel: "Пошукові системи",
+  },
+  direct: {
+    label: "Прямий перехід",
+    category: "direct",
+    categoryLabel: "Прямий перехід",
+  },
+  instagram: {
+    label: "Instagram (органічний)",
+    category: "social",
+    categoryLabel: "Соцмережі",
+  },
+  facebook: {
+    label: "Facebook (соцмережі)",
+    category: "social",
+    categoryLabel: "Соцмережі",
+  },
+  chatgpt: {
+    label: "ChatGPT (Платформи ШІ)",
+    category: "ai",
+    categoryLabel: "Платформи ШІ",
+  },
+  perplexity: {
+    label: "Perplexity (Платформи ШІ)",
+    category: "ai",
+    categoryLabel: "Платформи ШІ",
+  },
+  claude: {
+    label: "Claude (Платформи ШІ)",
+    category: "ai",
+    categoryLabel: "Платформи ШІ",
+  },
+  gemini: {
+    label: "Gemini (Платформи ШІ)",
+    category: "ai",
+    categoryLabel: "Платформи ШІ",
+  },
+  telegram: {
+    label: "Telegram (месенджери)",
+    category: "messenger",
+    categoryLabel: "Месенджери",
+  },
+  viber: {
+    label: "Viber (месенджери)",
+    category: "messenger",
+    categoryLabel: "Месенджери",
+  },
+  other: {
+    label: "Інші джерела",
+    category: "other",
+    categoryLabel: "Інші джерела",
+  },
 };
+
+const ALL_SOURCES = Object.keys(SOURCE_META) as TrafficSource[];
 
 function formatLocalDayKey(d: Date): string {
   const y = d.getFullYear();
@@ -158,6 +236,7 @@ export function computeSiteTrafficAnalytics(
   let prevClicks = 0;
 
   const sourceSessions = new Map<TrafficSource, Set<string>>();
+  const prevSourceSessions = new Map<TrafficSource, Set<string>>();
   const citySessions = new Map<string, Set<string>>();
   const cityCoords = new Map<string, { lat: number; lng: number }>();
   const pageViews = new Map<string, number>();
@@ -190,6 +269,9 @@ export function computeSiteTrafficAnalytics(
   for (const e of prevEvents) {
     prevSessions.add(e.sessionId);
     prevVisitors.add(e.visitorId);
+    const pSrcSet = prevSourceSessions.get(e.referrerSource) ?? new Set<string>();
+    pSrcSet.add(e.sessionId);
+    prevSourceSessions.set(e.referrerSource, pSrcSet);
     if (e.eventType === "contact_click" || e.eventType === "cta_click") prevClicks += 1;
   }
 
@@ -255,7 +337,7 @@ export function computeSiteTrafficAnalytics(
           path: e.path,
           lastSeenTs: ts,
           lastSeenAt: e.createdAt,
-          sourceLabel: SOURCE_LABELS[e.referrerSource],
+          sourceLabel: (SOURCE_META[e.referrerSource] ?? SOURCE_META.other).label,
         });
       }
     }
@@ -291,16 +373,20 @@ export function computeSiteTrafficAnalytics(
   });
 
   const sessionCount = totalSessions.size;
-  const trafficSources = (["google", "direct", "instagram", "facebook", "other"] as TrafficSource[])
-    .map((src) => {
-      const count = sourceSessions.get(src)?.size ?? 0;
-      return {
-        source: src,
-        label: SOURCE_LABELS[src],
-        count,
-        pct: sessionCount > 0 ? Math.round((count / sessionCount) * 100) : 0,
-      };
-    })
+  const trafficSources: TrafficSourceItem[] = ALL_SOURCES.map((src) => {
+    const count = sourceSessions.get(src)?.size ?? 0;
+    const prevCount = prevSourceSessions.get(src)?.size ?? 0;
+    const meta = SOURCE_META[src];
+    return {
+      source: src,
+      label: meta.label,
+      category: meta.category,
+      categoryLabel: meta.categoryLabel,
+      count,
+      pct: sessionCount > 0 ? Math.round((count / sessionCount) * 100) : 0,
+      changePct: pctDiff(count, prevCount),
+    };
+  })
     .filter((s) => s.count > 0 || s.source === "google" || s.source === "direct")
     .sort((a, b) => b.count - a.count);
 
@@ -397,7 +483,10 @@ export function computeSiteTrafficAnalytics(
     .slice(0, 4);
 
   const sources30m = Array.from(rtSources.entries())
-    .map(([src, set]) => ({ label: SOURCE_LABELS[src], count: set.size }))
+    .map(([src, set]) => ({
+      label: (SOURCE_META[src] ?? SOURCE_META.other).label,
+      count: set.size,
+    }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 4);
 

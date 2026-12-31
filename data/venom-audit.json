@@ -1,5 +1,20 @@
 [
   {
+    "id": "d77b7eea-cd35-42fb-8080-88c7336420d5",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-vascular-neck",
+    "details": {
+      "title": "УЗД судин шиї",
+      "priceLabel": "800 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T13:29:24.076Z"
+  },
+  {
     "id": "a8e68b83-6812-4e7f-a522-ca2d1991cb31",
     "userId": "env-admin",
     "userEmail": "admin@venomclinic.com",

@@ -81,7 +81,7 @@ export function SiteOverviewManager({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-brand">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand">
             Сайт і база даних
           </p>
           <h1 className="mt-1 text-2xl font-semibold text-ink sm:text-3xl">Огляд сайту</h1>

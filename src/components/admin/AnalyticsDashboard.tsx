@@ -546,85 +546,132 @@ export function AnalyticsDashboard({
       {/* Charts */}
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="rounded-2xl border border-[#e4e7ec] bg-white p-6 lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-ink">
-              Звернення (останні {period} днів)
-            </h2>
-            <span className="text-xs text-ink-muted">
-              {loadingPeriod ? "Оновлення..." : "Щоденна кількість"}
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-ink">
+                Звернення (останні {period} днів)
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Наведіть на стовпчик для детальної кількості
+              </p>
+            </div>
+            <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink-muted">
+              {loadingPeriod ? "Оновлення..." : `Всього: ${analytics.totalLeads}`}
             </span>
           </div>
-          <div className="relative mt-6 h-48">
-            {/* Subtle horizontal reference gridlines */}
+
+          <div className="relative mt-6 flex h-52 gap-2.5">
+            {/* Y-axis scale */}
             <div
-              className="pointer-events-none absolute inset-x-0 bottom-6 top-4 flex flex-col justify-between"
+              className="flex flex-col justify-between pb-6 pt-4 text-right text-[10px] font-medium text-ink-placeholder tabular-nums"
               aria-hidden="true"
             >
-              <div className="border-b border-dashed border-[#eef0f3]" />
-              <div className="border-b border-dashed border-[#eef0f3]" />
-              <div className="border-b border-[#e4e7ec]" />
+              <span>{maxDayCount}</span>
+              <span>{Math.max(1, Math.round(maxDayCount / 2))}</span>
+              <span>0</span>
             </div>
 
-            <div className="relative flex h-full items-end gap-1.5 sm:gap-2">
-              {analytics.last14Days.map((day) => {
-                const heightPct =
-                  day.count === 0 ? 0 : Math.max(12, Math.round((day.count / maxDayCount) * 100));
-                return (
-                  <div
-                    key={day.date}
-                    className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-                    title={`${day.label}: ${day.count}`}
-                  >
-                    <div className="flex w-full flex-1 flex-col items-center justify-end pt-4">
-                      <span className="mb-1 h-4 text-[11px] font-semibold text-ink tabular-nums">
-                        {day.count > 0 ? day.count : ""}
-                      </span>
-                      <div className="flex w-full flex-1 items-end justify-center">
-                        {day.count > 0 ? (
-                          <div
-                            className="w-full max-w-[28px] rounded-t-md bg-brand transition-all duration-300 group-hover:bg-brand-hover"
-                            style={{ height: `${heightPct}%`, minHeight: "8px" }}
-                          />
-                        ) : (
-                          <div className="h-[3px] w-full max-w-[28px] rounded-full bg-[#e4e7ec]" />
-                        )}
+            <div className="relative flex-1">
+              {/* Subtle horizontal reference gridlines */}
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-6 top-4 flex flex-col justify-between"
+                aria-hidden="true"
+              >
+                <div className="border-b border-dashed border-[#eef0f3]" />
+                <div className="border-b border-dashed border-[#eef0f3]" />
+                <div className="border-b border-[#e4e7ec]" />
+              </div>
+
+              <div className="relative flex h-full items-end gap-1 sm:gap-1.5">
+                {analytics.last14Days.map((day) => {
+                  const heightPct =
+                    day.count === 0 ? 0 : Math.max(10, Math.round((day.count / maxDayCount) * 100));
+                  return (
+                    <div
+                      key={day.date}
+                      className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1.5 rounded-lg transition-colors duration-200 hover:bg-brand-soft/35"
+                    >
+                      {/* Hover Tooltip */}
+                      <div className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-ink px-2 py-1 text-[10px] font-medium text-white opacity-0 shadow-sm transition-all duration-150 group-hover:opacity-100">
+                        {day.label}: <strong className="tabular-nums">{day.count}</strong>
                       </div>
+
+                      <div className="flex w-full flex-1 flex-col items-center justify-end pt-4">
+                        <span className="mb-1 h-4 text-[11px] font-semibold text-ink-secondary tabular-nums transition-colors group-hover:text-brand">
+                          {day.count > 0 ? day.count : ""}
+                        </span>
+                        <div className="flex w-full flex-1 items-end justify-center px-0.5">
+                          {day.count > 0 ? (
+                            <div
+                              className="w-full max-w-[26px] rounded-t-md bg-gradient-to-t from-brand to-[#3d86ff] transition-all duration-500 ease-out group-hover:scale-x-105 group-hover:from-brand-hover group-hover:to-brand group-hover:shadow-sm"
+                              style={{ height: `${heightPct}%`, minHeight: "8px" }}
+                            />
+                          ) : (
+                            <div className="h-[3px] w-full max-w-[26px] rounded-full bg-[#e4e7ec] transition-colors group-hover:bg-[#cbd5e1]" />
+                          )}
+                        </div>
+                      </div>
+                      {period <= 14 ? (
+                        <span className="text-[10px] font-medium text-ink-muted tabular-nums transition-colors group-hover:text-ink">
+                          {day.label.split(" ")[0]}
+                        </span>
+                      ) : null}
                     </div>
-                    {period <= 14 ? (
-                      <span className="text-[10px] font-medium text-ink-muted tabular-nums">
-                        {day.label.split(" ")[0]}
-                      </span>
-                    ) : null}
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
 
         <div className="rounded-2xl border border-[#e4e7ec] bg-white p-6 lg:col-span-5">
-          <h2 className="text-base font-semibold text-ink">За статусами</h2>
-          <div className="mt-5 space-y-3.5">
-            {analytics.byStatus.map((row) => (
-              <Link
-                key={row.status}
-                href={`/admin/leads?status=${row.status}`}
-                className="block rounded-lg p-1 -mx-1 transition-colors hover:bg-surface-subtle"
-              >
-                <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="font-medium text-ink">
-                    {STATUS_NAMES[row.status] ?? row.status}
-                  </span>
-                  <span className="font-semibold text-ink-muted tabular-nums">{row.count}</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-[#f2f4f7]">
-                  <div
-                    className="h-full rounded-full bg-brand"
-                    style={{ width: `${(row.count / maxStatusCount) * 100}%` }}
-                  />
-                </div>
-              </Link>
-            ))}
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-ink">За статусами</h2>
+            <span className="text-xs text-ink-muted">Розподіл заявок</span>
+          </div>
+          <div className="mt-5 space-y-3">
+            {analytics.byStatus.map((row) => {
+              const totalStatusCount = analytics.byStatus.reduce((s, r) => s + r.count, 0);
+              const pct = totalStatusCount > 0 ? Math.round((row.count / totalStatusCount) * 100) : 0;
+              const barColor =
+                row.status === "new"
+                  ? "bg-brand"
+                  : row.status === "contacted"
+                    ? "bg-amber-500"
+                    : row.status === "scheduled"
+                      ? "bg-emerald-500"
+                      : row.status === "completed"
+                        ? "bg-slate-600"
+                        : "bg-slate-300";
+
+              return (
+                <Link
+                  key={row.status}
+                  href={`/admin/leads?status=${row.status}`}
+                  className="group -mx-2 block rounded-xl px-2.5 py-2 transition-colors hover:bg-surface-subtle"
+                >
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-medium text-ink transition-colors group-hover:text-brand">
+                      {STATUS_NAMES[row.status] ?? row.status}
+                    </span>
+                    <span className="font-semibold text-ink-secondary tabular-nums">
+                      {row.count} <span className="font-normal text-ink-muted">({pct}%)</span>
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-[#f2f4f7]">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all duration-700 ease-out group-hover:brightness-110",
+                        barColor
+                      )}
+                      style={{
+                        width: `${row.count > 0 ? Math.max(4, (row.count / maxStatusCount) * 100) : 0}%`,
+                      }}
+                    />
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -632,30 +679,84 @@ export function AnalyticsDashboard({
       {/* Breakdown by Source & Service */}
       <div className="grid gap-5 md:grid-cols-2">
         <div className="rounded-2xl border border-[#e4e7ec] bg-white p-6">
-          <h2 className="text-base font-semibold text-ink">Джерела заявок</h2>
-          <ul className="mt-4 divide-y divide-[#e4e7ec]">
-            {analytics.bySource.map((item) => (
-              <li key={item.source} className="flex items-center justify-between py-2.5 text-sm">
-                <span className="text-ink-body">{SOURCE_NAMES[item.source] ?? item.source}</span>
-                <span className="font-semibold text-ink tabular-nums">{item.count}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-ink">Джерела заявок</h2>
+            <span className="text-xs text-ink-muted">Форми та канали</span>
+          </div>
+          <div className="mt-4 space-y-3">
+            {(() => {
+              const maxLeadSource = Math.max(1, ...analytics.bySource.map((s) => s.count));
+              const totalLeadSources = analytics.bySource.reduce((s, i) => s + i.count, 0);
+              return analytics.bySource.map((item) => {
+                const pct = totalLeadSources > 0 ? Math.round((item.count / totalLeadSources) * 100) : 0;
+                return (
+                  <div
+                    key={item.source}
+                    className="group -mx-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface-subtle"
+                  >
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="font-medium text-ink-body group-hover:text-ink">
+                        {SOURCE_NAMES[item.source] ?? item.source}
+                      </span>
+                      <span className="font-semibold text-ink tabular-nums">
+                        {item.count} <span className="font-normal text-ink-muted">({pct}%)</span>
+                      </span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-[#f2f4f7]">
+                      <div
+                        className="h-full rounded-full bg-brand transition-all duration-700 ease-out group-hover:bg-brand-hover"
+                        style={{
+                          width: `${item.count > 0 ? Math.max(4, (item.count / maxLeadSource) * 100) : 0}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              });
+            })()}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-[#e4e7ec] bg-white p-6">
-          <h2 className="text-base font-semibold text-ink">Найпопулярніші напрямки</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-ink">Найпопулярніші напрямки</h2>
+            <span className="text-xs text-ink-muted">Топ запитів</span>
+          </div>
           {analytics.byService.length === 0 ? (
             <p className="mt-4 text-sm text-ink-muted">Заявок за обраний період ще немає.</p>
           ) : (
-            <ul className="mt-4 divide-y divide-[#e4e7ec]">
-              {analytics.byService.map((item) => (
-                <li key={item.label} className="flex items-center justify-between gap-4 py-2.5 text-sm">
-                  <span className="truncate text-ink-body">{item.label}</span>
-                  <span className="shrink-0 font-semibold text-ink tabular-nums">{item.count}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-4 space-y-3">
+              {(() => {
+                const maxService = Math.max(1, ...analytics.byService.map((s) => s.count));
+                const totalServices = analytics.byService.reduce((s, i) => s + i.count, 0);
+                return analytics.byService.map((item) => {
+                  const pct = totalServices > 0 ? Math.round((item.count / totalServices) * 100) : 0;
+                  return (
+                    <div
+                      key={item.label}
+                      className="group -mx-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface-subtle"
+                    >
+                      <div className="mb-1.5 flex items-center justify-between gap-4 text-xs">
+                        <span className="truncate font-medium text-ink-body group-hover:text-ink">
+                          {item.label}
+                        </span>
+                        <span className="shrink-0 font-semibold text-ink tabular-nums">
+                          {item.count} <span className="font-normal text-ink-muted">({pct}%)</span>
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-[#f2f4f7]">
+                        <div
+                          className="h-full rounded-full bg-[#3d86ff] transition-all duration-700 ease-out group-hover:bg-brand"
+                          style={{
+                            width: `${item.count > 0 ? Math.max(4, (item.count / maxService) * 100) : 0}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
           )}
         </div>
       </div>

@@ -9,6 +9,11 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { formatBlogDateUk } from "@/lib/blog-data";
 import { getRepository } from "@/lib/db";
 import { resolveSiteMedia } from "@/lib/site-media";
+import {
+  buildBlogPostingJsonLd,
+  buildBreadcrumbJsonLd,
+  resolveCanonicalBase,
+} from "@/lib/seo";
 import { getInitials } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +29,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: post.title,
     description: post.excerpt,
+    keywords: post.tags,
+    alternates: { canonical: `/blog/${post.slug}` },
+    openGraph: {
+      title: post.title,
+      description: post.excerpt,
+      url: `/blog/${post.slug}`,
+      type: "article",
+      publishedTime: post.publishedAt,
+      modifiedTime: post.updatedAt || post.publishedAt,
+      authors: [post.authorName],
+      images: post.coverImageUrl ? [{ url: post.coverImageUrl, alt: post.coverImageAlt || post.title }] : undefined,
+    },
   };
 }
 
@@ -38,9 +55,27 @@ export default async function BlogArticlePage({ params }: Props) {
     repo.getClinic(),
   ]);
   const siteMedia = resolveSiteMedia(clinic.siteMedia);
+  const baseUrl = resolveCanonicalBase(clinic.seoCanonicalBase);
+  const articleJsonLd = buildBlogPostingJsonLd(post, clinic, baseUrl);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: "Головна", path: "/" },
+      { name: "Блог", path: "/blog" },
+      { name: post.title, path: `/blog/${post.slug}` },
+    ],
+    baseUrl
+  );
 
   return (
     <PublicChrome locale="uk">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <article className="py-12 md:py-20">
         <div className="container-clinic max-w-3xl">
           <Link
@@ -80,24 +115,79 @@ export default async function BlogArticlePage({ params }: Props) {
             </div>
           </div>
 
-          <div className="animate-hero-up-delay-3 mt-10 overflow-hidden rounded-[24px] bg-[#f4f5f7] sm:rounded-[30px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={post.coverImageUrl}
-              alt={post.coverImageAlt || post.title}
-              className="aspect-[16/9] w-full object-cover"
-            />
-          </div>
+          <figure className="animate-hero-up-delay-3 mt-10">
+            <div className="overflow-hidden rounded-[24px] bg-[#f4f5f7] ring-1 ring-border-subtle/70 sm:rounded-[30px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={post.coverImageUrl}
+                alt={post.coverImageAlt || post.title}
+                className="aspect-[16/9] w-full object-cover"
+              />
+            </div>
+            {post.coverImageAlt ? (
+              <figcaption className="mt-2.5 text-center text-xs text-ink-muted">
+                {post.coverImageAlt}
+              </figcaption>
+            ) : null}
+          </figure>
 
           <div className="mt-12 space-y-9">
-            {post.sections.map((section) => (
-              <section key={section.heading}>
-                <h2 className="text-2xl font-normal tracking-[-0.02em] text-ink sm:text-[1.75rem]">
-                  {section.heading}
-                </h2>
-                <p className="mt-3 text-base leading-relaxed text-ink-body">{section.body}</p>
-              </section>
-            ))}
+            {post.sections.map((section) => {
+              const blocks = section.body
+                .split(/\n\s*\n/)
+                .map((block) => block.trim())
+                .filter(Boolean);
+
+              return (
+                <section key={section.heading}>
+                  <h2 className="text-2xl font-normal tracking-[-0.02em] text-ink sm:text-[1.75rem]">
+                    {section.heading}
+                  </h2>
+                  <div className="mt-3.5 space-y-3.5">
+                    {blocks.map((block, blockIdx) => {
+                      const lines = block
+                        .split("\n")
+                        .map((l) => l.trim())
+                        .filter(Boolean);
+                      const isBulletList =
+                        lines.length > 0 &&
+                        lines.every((l) => l.startsWith("•") || l.startsWith("- "));
+
+                      if (isBulletList) {
+                        return (
+                          <ul
+                            key={blockIdx}
+                            className="space-y-2 rounded-2xl border border-border-subtle/80 bg-[#f8f9fb] p-4 sm:p-5"
+                          >
+                            {lines.map((line, lineIdx) => (
+                              <li
+                                key={lineIdx}
+                                className="flex items-start gap-2.5 text-[0.95rem] leading-relaxed text-ink-body sm:text-base"
+                              >
+                                <span
+                                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+                                  aria-hidden="true"
+                                />
+                                <span>{line.replace(/^[•-]\s*/, "")}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        );
+                      }
+
+                      return (
+                        <p
+                          key={blockIdx}
+                          className="text-base leading-relaxed text-ink-body"
+                        >
+                          {block}
+                        </p>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
           </div>
 
           {post.tags.length > 0 ? (

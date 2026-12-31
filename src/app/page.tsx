@@ -17,6 +17,7 @@ import { syncGoogleMapsRatingIfStale } from "@/lib/google-maps-sync";
 import { resolveSiteMedia } from "@/lib/site-media";
 import {
   buildClinicJsonLd,
+  buildFaqJsonLd,
   DEFAULT_OG_IMAGE,
   DEFAULT_SEO_DESCRIPTION,
   resolveCanonicalBase,
@@ -96,9 +97,10 @@ export default async function HomePage() {
     { value: `${experienceYears}+`, label: "Років досвіду" },
   ];
 
-  const jsonLd = buildClinicJsonLd(clinic, resolveCanonicalBase(clinic.seoCanonicalBase));
-
+  const canonicalBase = resolveCanonicalBase(clinic.seoCanonicalBase);
+  const jsonLd = buildClinicJsonLd(clinic, canonicalBase);
   const homeFaqs = clinic.homeFaqs && clinic.homeFaqs.length > 0 ? clinic.homeFaqs : HOME_FAQS_UK;
+  const faqJsonLd = buildFaqJsonLd(homeFaqs);
 
   return (
     <PublicChrome locale="uk">
@@ -106,6 +108,12 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      {faqJsonLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      ) : null}
       {/* Slide 1: Hero — bright crisp photo, light typography, clean hierarchy */}
       <section className="relative overflow-hidden bg-[#0a1a3a] text-white">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">

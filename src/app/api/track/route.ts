@@ -30,11 +30,29 @@ function detectTrafficSource(referrer: string | undefined, host: string | null):
   if (!referrer) return "direct";
   const lower = referrer.toLowerCase();
   if (host && lower.includes(host.toLowerCase())) return "direct";
-  if (lower.includes("google.")) return "google";
+
+  // AI platforms
+  if (lower.includes("chatgpt.com") || lower.includes("chat.openai.com") || lower.includes("openai.com")) {
+    return "chatgpt";
+  }
+  if (lower.includes("perplexity.ai")) return "perplexity";
+  if (lower.includes("claude.ai") || lower.includes("anthropic.com")) return "claude";
+  if (lower.includes("gemini.google.com") || lower.includes("bard.google.com")) return "gemini";
+
+  // Search engines
+  if (lower.includes("google.") || lower.includes("android-app://com.google.android.googlequicksearchbox")) {
+    return "google";
+  }
+  if (lower.includes("bing.com")) return "bing";
+
+  // Social & messengers
   if (lower.includes("instagram.") || lower.includes("l.instagram")) return "instagram";
   if (lower.includes("facebook.") || lower.includes("fb.") || lower.includes("l.facebook")) {
     return "facebook";
   }
+  if (lower.includes("t.me") || lower.includes("telegram.")) return "telegram";
+  if (lower.includes("viber.")) return "viber";
+
   return "other";
 }
 

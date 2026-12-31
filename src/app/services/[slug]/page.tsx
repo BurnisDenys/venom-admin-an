@@ -9,6 +9,12 @@ import { PillLink } from "@/components/ui/PillButton";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { getRepository } from "@/lib/db";
 import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildServiceJsonLd,
+  resolveCanonicalBase,
+} from "@/lib/seo";
+import {
   CLINIC_UK,
   getServiceDetailUk,
   localizeServiceCategoryUk,
@@ -29,16 +35,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: "Послугу не знайдено" };
   }
   const service = localizeServiceUk(raw);
+  const description = `${service.title} у медичному центрі «ВенОм» у Дрогобичі (${service.priceLabel}). ${service.note}`;
   return {
-    title: service.title,
-    description: `${service.title} у медичному центрі ВенОм у Дрогобичі. ${service.note}`,
+    title: `${service.title} — Дрогобич`,
+    description,
+    alternates: { canonical: `/services/${service.slug}` },
+    openGraph: {
+      title: `${service.title} | Медичний центр «ВенОм»`,
+      description,
+      url: `/services/${service.slug}`,
+      type: "website",
+    },
   };
 }
 
 export default async function ServiceDetailPage({ params }: Props) {
   const { slug } = await params;
   const repo = getRepository();
-  const { categories, services } = await repo.getServices();
+  const [{ categories, services }, clinic] = await Promise.all([
+    repo.getServices(),
+    repo.getClinic(),
+  ]);
 
   const activeServices = services.filter((s) => s.active !== false).map(localizeServiceUk);
   const service = activeServices.find((s) => s.slug === slug);
@@ -49,6 +66,17 @@ export default async function ServiceDetailPage({ params }: Props) {
   const localizedCategories = categories.map(localizeServiceCategoryUk);
   const category = localizedCategories.find((c) => c.slug === service.category);
   const detail = getServiceDetailUk(service);
+  const baseUrl = resolveCanonicalBase(clinic.seoCanonicalBase);
+  const serviceJsonLd = buildServiceJsonLd(service, clinic, baseUrl, category?.title);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: "Головна", path: "/" },
+      { name: "Послуги та ціни", path: "/services" },
+      { name: service.title, path: `/services/${service.slug}` },
+    ],
+    baseUrl
+  );
+  const faqJsonLd = buildFaqJsonLd(detail.faqs);
 
   const sameCategory = activeServices.filter(
     (s) => s.slug !== service.slug && s.category === service.category
@@ -60,6 +88,20 @@ export default async function ServiceDetailPage({ params }: Props) {
 
   return (
     <PublicChrome locale="uk">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      {faqJsonLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      ) : null}
       {/* 1. Hero: Full-bleed photo + category pill + title + short description */}
       <section className="relative overflow-hidden bg-[#0a1a3a] text-white">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">

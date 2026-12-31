@@ -10,6 +10,11 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { getRepository } from "@/lib/db";
 import { resolveSiteMedia } from "@/lib/site-media";
 import { formatExperienceUk, getInitials } from "@/lib/utils";
+import {
+  buildBreadcrumbJsonLd,
+  buildPhysicianJsonLd,
+  resolveCanonicalBase,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +36,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!doctor) {
     return { title: "Спеціаліста не знайдено" };
   }
+  const description = `${doctor.fullName} — ${doctor.shortRole} у медичному центрі «ВенОм», Дрогобич. ${doctor.focus}`;
   return {
-    title: doctor.fullName,
-    description: `${doctor.fullName} — ${doctor.shortRole} у медичному центрі VenOM, Дрогобич. ${doctor.focus}`,
+    title: `${doctor.fullName} — ${doctor.shortRole}`,
+    description,
+    alternates: { canonical: `/doctors/${doctor.slug}` },
+    openGraph: {
+      title: `${doctor.fullName} | Медичний центр «ВенОм»`,
+      description,
+      url: `/doctors/${doctor.slug}`,
+      type: "profile",
+      ...(doctor.portraitUrl ? { images: [{ url: doctor.portraitUrl }] } : {}),
+    },
   };
 }
 
@@ -61,9 +75,27 @@ export default async function DoctorProfilePage({ params }: Props) {
   const otherDoctors = [...sameSpecialty, ...othersFallback].slice(0, 3);
 
   const publicCertificates = doctor.certificates.filter((c) => c.isPublic !== false);
+  const baseUrl = resolveCanonicalBase(clinic.seoCanonicalBase);
+  const physicianJsonLd = buildPhysicianJsonLd(doctor, clinic, baseUrl);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: "Головна", path: "/" },
+      { name: "Лікарі", path: "/doctors" },
+      { name: doctor.fullName, path: `/doctors/${doctor.slug}` },
+    ],
+    baseUrl
+  );
 
   return (
     <PublicChrome locale="uk">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(physicianJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       {/* Profile Header */}
       <section className="py-12 md:py-16 lg:py-20">
         <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">

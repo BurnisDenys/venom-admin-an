@@ -97,7 +97,7 @@ export function PillLink({
       {!arrow && dot ? (
         <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", dotClasses[variant])} aria-hidden="true" />
       ) : null}
-      <span>{children}</span>
+      <span className="inline-flex items-center gap-2">{children}</span>
       {arrow ? <ArrowBadge variant={variant} /> : null}
     </Link>
   );
@@ -135,7 +135,7 @@ export function PillButton({
       {!arrow && dot ? (
         <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", dotClasses[variant])} aria-hidden="true" />
       ) : null}
-      <span>{children}</span>
+      <span className="inline-flex items-center gap-2">{children}</span>
       {arrow ? <ArrowBadge variant={variant} /> : null}
     </button>
   );

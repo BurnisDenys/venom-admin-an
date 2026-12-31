@@ -181,7 +181,19 @@ export type AutoReplySettings = {
 };
 
 export type SiteEventType = "pageview" | "contact_click" | "cta_click";
-export type TrafficSource = "google" | "direct" | "instagram" | "facebook" | "other";
+export type TrafficSource =
+  | "google"
+  | "bing"
+  | "chatgpt"
+  | "perplexity"
+  | "claude"
+  | "gemini"
+  | "instagram"
+  | "facebook"
+  | "telegram"
+  | "viber"
+  | "direct"
+  | "other";
 
 export type SiteEvent = {
   id: string;
