@@ -528,7 +528,7 @@ export function AdminShell({
           </div>
 
           {/* Global Search */}
-          <div ref={searchBoxRef} className="relative max-w-md flex-1">
+          <div ref={searchBoxRef} className="relative min-w-0 flex-1 sm:max-w-md">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
@@ -541,11 +541,30 @@ export function AdminShell({
                 if (searchHits.length > 0) setSearchOpen(true);
               }}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Пошук лікарів, постів, послуг, функцій... (Ctrl+K)"
-              className="h-9 w-full rounded-xl border border-[#e4e7ec] bg-[#f9fafb] pl-9 pr-3 text-xs text-ink outline-none focus:border-brand focus:bg-white"
+              placeholder="Пошук..."
+              aria-label="Глобальний пошук в адмін-панелі"
+              className="h-9 w-full rounded-xl border border-[#e4e7ec] bg-[#f9fafb] pl-9 pr-14 text-xs text-ink outline-none transition-colors focus:border-brand focus:bg-white sm:pr-16"
             />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSearchHits([]);
+                  setSearchOpen(false);
+                }}
+                aria-label="Очистити пошук"
+                className="absolute right-2.5 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:bg-surface-muted hover:text-ink"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 items-center rounded-md border border-[#e4e7ec] bg-white px-1.5 py-0.5 text-[10px] font-medium text-ink-muted sm:inline-flex">
+                Ctrl+K
+              </kbd>
+            )}
             {searchOpen && searchQuery.trim().length >= 2 ? (
-              <div className="absolute left-0 right-0 top-11 z-50 max-h-80 overflow-y-auto rounded-2xl border border-[#e4e7ec] bg-white p-1.5 shadow-lg">
+              <div className="fixed inset-x-3 top-[4.25rem] z-50 max-h-[70vh] overflow-y-auto rounded-2xl border border-[#e4e7ec] bg-white p-1.5 shadow-xl sm:absolute sm:inset-x-auto sm:left-0 sm:right-0 sm:top-11 sm:max-h-80">
                 {searching ? (
                   <p className="px-3 py-2.5 text-xs text-ink-muted">Пошук...</p>
                 ) : searchHits.length === 0 ? (
@@ -595,7 +614,7 @@ export function AdminShell({
               </button>
 
               {notifOpen ? (
-                <div className="absolute right-0 top-11 z-50 w-80 rounded-2xl border border-[#e4e7ec] bg-white p-3 shadow-xl animate-[popIn_180ms_cubic-bezier(0.22,1,0.36,1)]">
+                <div className="fixed right-3 top-[4.25rem] z-50 w-[calc(100vw-1.5rem)] max-w-80 rounded-2xl border border-[#e4e7ec] bg-white p-3 shadow-xl animate-[popIn_180ms_cubic-bezier(0.22,1,0.36,1)] sm:absolute sm:right-0 sm:top-11 sm:w-80">
                   <div className="flex items-center justify-between border-b border-[#f0f2f5] pb-2">
                     <p className="text-xs font-semibold text-ink">Сповіщення</p>
                     <span className="text-[11px] text-ink-muted">

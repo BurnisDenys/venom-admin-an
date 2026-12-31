@@ -1,13 +1,13 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Mail, Save, Send } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { AlertTriangle, Bot, CheckCircle2, Download, Mail, Save, Send } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { PillButton } from "@/components/ui/PillButton";
 import { FaqListEditor } from "@/components/admin/FaqListEditor";
 import { showAdminToast } from "@/lib/admin-toast";
 import { validateEmailInput, validatePhoneInput } from "@/lib/form-validation";
 import { HOME_FAQS_UK } from "@/lib/home-uk";
-import type { ClinicInfo, FaqItem, WorkingHour } from "@/lib/types";
+import type { AutoReplySettings, ClinicInfo, FaqItem, Lead, WorkingHour } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function ClinicSettingsManager({
@@ -56,6 +56,87 @@ export function ClinicSettingsManager({
   const [smtpFeedback, setSmtpFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
+  const [autoReply, setAutoReply] = useState<AutoReplySettings>({
+    enabled: true,
+    subject: "Дякуємо за звернення до медичного центру VenOM",
+    message:
+      "Вітаємо! Ми отримали вашу заявку. Адміністратор медичного центру VenOM зв'яжеться з вами найближчим часом.",
+    sendEmail: true,
+  });
+  const [savingAutoReply, setSavingAutoReply] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/admin/auto-reply")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { settings?: AutoReplySettings } | null) => {
+        if (data?.settings) setAutoReply(data.settings);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const handleSaveAutoReply = async () => {
+    setSavingAutoReply(true);
+    try {
+      const res = await fetch("/api/admin/auto-reply", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(autoReply),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        settings?: AutoReplySettings;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.settings) {
+        throw new Error(data?.error || "Не вдалося зберегти автовідповідь.");
+      }
+      setAutoReply(data.settings);
+      showAdminToast("Автовідповідь збережено");
+    } catch (err) {
+      showAdminToast(err instanceof Error ? err.message : "Помилка збереження", "err");
+    } finally {
+      setSavingAutoReply(false);
+    }
+  };
+
+  const handleExportLeadsCsv = async () => {
+    setExportingCsv(true);
+    try {
+      const res = await fetch("/api/admin/leads", { cache: "no-store" });
+      if (!res.ok) throw new Error("Не вдалося завантажити заявки.");
+      const data = (await res.json()) as { leads?: Lead[] };
+      const list = data.leads ?? [];
+      const headers = ["Дата", "Пацієнт", "Телефон", "Email", "Джерело", "Послуга", "Лікар", "Статус", "Коментар"];
+      const rows = list.map((lead) =>
+        [
+          lead.createdAt,
+          lead.fullName,
+          lead.phone,
+          lead.email ?? "",
+          lead.source,
+          lead.serviceName || lead.subject || "",
+          lead.doctorName ?? "",
+          lead.status,
+          lead.message ?? "",
+        ]
+          .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+          .join(",")
+      );
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `venom-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showAdminToast("Заявки експортовано у CSV");
+    } catch (err) {
+      showAdminToast(err instanceof Error ? err.message : "Помилка експорту", "err");
+    } finally {
+      setExportingCsv(false);
+    }
+  };
 
   const phoneError = phone.trim() ? validatePhoneInput(phone, "uk") : "Введіть телефон клініки.";
   const emailError = validateEmailInput(email, { required: true, locale: "uk" });
@@ -609,10 +690,100 @@ export function ClinicSettingsManager({
           />
         </div>
 
+        {/* Автовідповідь та експорт заявок */}
+        <div className="rounded-3xl border border-[#e4e7ec] bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
+                <Bot className="h-5 w-5 text-brand" aria-hidden="true" />
+                <span>Автовідповідь та експорт заявок</span>
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Налаштуйте автоматичну відповідь пацієнтам та завантажте базу заявок у форматі CSV.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleExportLeadsCsv}
+              disabled={exportingCsv}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#e4e7ec] bg-[#f8fafc] px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-brand hover:text-brand disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{exportingCsv ? "Завантаження..." : "Завантажити заявки (CSV)"}</span>
+            </button>
+          </div>
+
+          <div className="mt-4 space-y-4">
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#e4e7ec] bg-[#f8fafc] px-4 py-3 text-sm font-medium text-ink">
+              <span>Увімкнути автовідповідь після звернення</span>
+              <input
+                type="checkbox"
+                checked={autoReply.enabled}
+                onChange={(e) =>
+                  setAutoReply((prev) => ({ ...prev, enabled: e.target.checked }))
+                }
+                className="h-4 w-4 accent-brand"
+              />
+            </label>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-ink">Тема листа</label>
+                <input
+                  type="text"
+                  value={autoReply.subject}
+                  onChange={(e) =>
+                    setAutoReply((prev) => ({ ...prev, subject: e.target.value }))
+                  }
+                  className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3.5 text-sm outline-none focus:border-brand"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-ink">
+                  Текст автовідповіді
+                </label>
+                <textarea
+                  rows={3}
+                  value={autoReply.message}
+                  onChange={(e) =>
+                    setAutoReply((prev) => ({ ...prev, message: e.target.value }))
+                  }
+                  className="w-full rounded-xl border border-[#e4e7ec] px-3.5 py-2.5 text-sm outline-none focus:border-brand"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-secondary">
+                <input
+                  type="checkbox"
+                  checked={autoReply.sendEmail}
+                  onChange={(e) =>
+                    setAutoReply((prev) => ({ ...prev, sendEmail: e.target.checked }))
+                  }
+                  className="h-4 w-4 accent-brand"
+                />
+                <span>Надсилати на Email пацієнта, якщо вказано</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={handleSaveAutoReply}
+                disabled={savingAutoReply}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-brand/30 bg-brand-soft px-4 py-2 text-xs font-semibold text-brand transition-colors hover:bg-brand hover:text-white disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{savingAutoReply ? "Збереження..." : "Зберегти автовідповідь"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div className="flex justify-end">
           <PillButton type="submit" variant="primary" size="lg" dot={false} disabled={saving}>
-            <Save className="h-4 w-4" />
-            {saving ? "Збереження..." : "Зберегти всі налаштування"}
+            <Save className="h-4 w-4 shrink-0" />
+            <span>{saving ? "Збереження..." : "Зберегти всі налаштування"}</span>
           </PillButton>
         </div>
       </form>

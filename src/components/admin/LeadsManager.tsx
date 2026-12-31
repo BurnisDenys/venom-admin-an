@@ -3,12 +3,10 @@
 import {
   Archive,
   ArrowDownUp,
-  Bot,
   Calendar,
   CalendarPlus,
   Check,
   Copy,
-  Download,
   Globe,
   MessageSquare,
   MessageSquareText,
@@ -27,7 +25,6 @@ import { PillButton } from "@/components/ui/PillButton";
 import { filterDoctorsForService } from "@/lib/directions";
 import type {
   AuditLogEntry,
-  AutoReplySettings,
   Doctor,
   Lead,
   LeadMessage,
@@ -272,26 +269,6 @@ export function LeadsManager({
   const [newMessage, setNewMessage] = useState("");
   const [creating, setCreating] = useState(false);
 
-  // Auto-reply modal
-  const [autoReplyOpen, setAutoReplyOpen] = useState(false);
-  const [autoReply, setAutoReply] = useState<AutoReplySettings>({
-    enabled: true,
-    subject: "Дякуємо за звернення до медичного центру VenOM",
-    message:
-      "Вітаємо! Ми отримали вашу заявку. Адміністратор медичного центру VenOM зв'яжеться з вами найближчим часом.",
-    sendEmail: true,
-  });
-  const [savingAutoReply, setSavingAutoReply] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/admin/auto-reply")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { settings?: AutoReplySettings } | null) => {
-        if (data?.settings) setAutoReply(data.settings);
-      })
-      .catch(() => undefined);
-  }, []);
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -404,31 +381,6 @@ export function LeadsManager({
       }
     } finally {
       setSendingReply(false);
-    }
-  };
-
-  const handleSaveAutoReply = async (e: FormEvent) => {
-    e.preventDefault();
-    setSavingAutoReply(true);
-    try {
-      const res = await fetch("/api/admin/auto-reply", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(autoReply),
-      });
-      const data = (await res.json().catch(() => null)) as {
-        settings?: AutoReplySettings;
-        error?: string;
-      } | null;
-      if (res.ok && data?.settings) {
-        setAutoReply(data.settings);
-        setAutoReplyOpen(false);
-        setMessage("Автовідповідь збережено.");
-      } else if (data?.error) {
-        setMessage(data.error);
-      }
-    } finally {
-      setSavingAutoReply(false);
     }
   };
 
@@ -670,46 +622,6 @@ export function LeadsManager({
     setMessage(nextStatus === "archived" ? "Переміщено в архів." : "Відновлено з архіву.");
   };
 
-  const exportCsv = () => {
-    const headers = [
-      "Дата",
-      "Пацієнт",
-      "Телефон",
-      "Email",
-      "Джерело",
-      "Послуга",
-      "Лікар",
-      "Бажана дата",
-      "Статус",
-      "Коментар",
-    ];
-    const rows = filtered.map((lead) =>
-      [
-        lead.createdAt,
-        lead.fullName,
-        lead.phone,
-        lead.email ?? "",
-        SOURCE_LABELS[lead.source] ?? lead.source,
-        getServiceDisplay(lead),
-        lead.doctorName ?? "",
-        lead.preferredDate ?? "",
-        STATUS_LABELS[lead.status] ?? lead.status,
-        lead.message ?? "",
-      ]
-        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
-        .join(",")
-    );
-
-    const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `venom-leads-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="space-y-4">
       {/* Page Header */}
@@ -736,15 +648,6 @@ export function LeadsManager({
 
           <button
             type="button"
-            onClick={() => setAutoReplyOpen(true)}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#e4e7ec] bg-white px-3.5 text-xs font-medium text-[#3b3f46] transition-colors hover:border-[#0b63f6]/40 hover:text-[#0b63f6]"
-          >
-            <Bot className="h-3.5 w-3.5 text-[#0b63f6]" />
-            <span>Автовідповідь</span>
-          </button>
-
-          <button
-            type="button"
             onClick={refreshLeads}
             disabled={refreshing}
             title="Оновити"
@@ -759,7 +662,7 @@ export function LeadsManager({
             onClick={() => setCreateOpen(true)}
             className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#0b0c0f] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#22262e]"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Створити</span>
           </button>
         </div>
@@ -800,30 +703,29 @@ export function LeadsManager({
             })}
           </div>
 
-          {/* Search & Export */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9aa0a8]"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Пошук..."
-                className="h-9 w-48 rounded-full border border-[#e4e7ec] bg-white pl-8.5 pr-3 text-xs text-[#0b0c0f] placeholder:text-[#9aa0a8] outline-none transition-colors focus:border-[#0b63f6] sm:w-56"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={exportCsv}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#e4e7ec] bg-white px-3.5 text-xs font-medium text-[#3b3f46] transition-colors hover:bg-[#f5f6f8]"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Експорт</span>
-            </button>
+          {/* Search */}
+          <div className="relative w-full sm:w-64">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9aa0a8]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Пошук за ім'ям, телефоном, послугою..."
+              className="h-9 w-full rounded-full border border-[#e4e7ec] bg-white pl-8.5 pr-8 text-xs text-[#0b0c0f] placeholder:text-[#9aa0a8] outline-none transition-colors focus:border-[#0b63f6]"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Очистити пошук"
+                className="absolute right-2.5 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-[#9aa0a8] hover:bg-[#f2f4f7] hover:text-[#0b0c0f]"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -837,8 +739,104 @@ export function LeadsManager({
             <p className="mt-1 text-xs text-[#6b7280]">Спробуйте змінити фільтр або пошуковий запит</p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-b-2xl">
-            <table className="w-full min-w-[740px] text-left">
+          <>
+            {/* Mobile Cards View */}
+            <div className="divide-y divide-[#f0f2f5] md:hidden">
+              {filtered.map((lead) => {
+                const isSelected = selectedLeadId === lead.id;
+                const callable = isCallablePhone(lead.phone);
+                const displayPhone = formatDisplayPhone(lead.phone);
+                const serviceLabel = getServiceDisplay(lead);
+
+                return (
+                  <div
+                    key={lead.id}
+                    onClick={() => openLeadDrawer(lead.id)}
+                    className={cn(
+                      "cursor-pointer p-4 transition-colors",
+                      isSelected
+                        ? "bg-[#f2f7ff]"
+                        : lead.status === "new"
+                          ? "bg-[#f8fbff]/80"
+                          : "bg-white"
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className={cn(
+                            "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                            getAvatarTone(lead.fullName || lead.id)
+                          )}
+                        >
+                          {getInitials(lead.fullName)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#0b0c0f]">
+                            {lead.fullName}
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#6b7280] tabular-nums">
+                            {callable ? (
+                              <a
+                                href={`tel:${displayPhone.replace(/\s+/g, "")}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="font-medium text-[#0b63f6]"
+                              >
+                                {displayPhone}
+                              </a>
+                            ) : (
+                              displayPhone
+                            )}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={cn(
+                          "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                          STATUS_BADGE_STYLES[lead.status]
+                        )}
+                      >
+                        <span
+                          className={cn("h-1.5 w-1.5 rounded-full", STATUS_DOT_STYLES[lead.status])}
+                        />
+                        {STATUS_LABELS[lead.status]}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="rounded-full bg-[#f5f6f8] px-2.5 py-0.5 font-medium text-[#3b3f46]">
+                          {serviceLabel}
+                        </span>
+                        <span className="text-[#6b7280] tabular-nums">
+                          {formatActivityDisplay(lead.createdAt, nowMs).primary}
+                        </span>
+                      </div>
+
+                      {lead.status !== "archived" && lead.status !== "completed" ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedLeadId(lead.id);
+                            openConfirmCalendarModal(lead);
+                          }}
+                          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#0b63f6] px-3 text-xs font-semibold text-white"
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5 shrink-0" />
+                          <span>В календар</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden overflow-x-auto rounded-b-2xl md:block">
+              <table className="w-full min-w-[740px] text-left">
               <thead>
                 <tr className="border-b border-[#eef0f3] bg-[#fafbfc] text-[12px] font-medium text-[#6b7280]">
                   <th className="w-16 py-3 pl-5 pr-2" aria-label="Аватар" />
@@ -1006,6 +1004,7 @@ export function LeadsManager({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -1479,105 +1478,6 @@ export function LeadsManager({
                   disabled={confirmingToCal || !confirmTime}
                 >
                   {confirmingToCal ? "Додаємо..." : "Підтвердити запис"}
-                </PillButton>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Auto-Reply Settings Modal */}
-      {autoReplyOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05163f]/45 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-lg rounded-3xl border border-[#e4e7ec] bg-white p-6 shadow-2xl animate-[popIn_200ms_cubic-bezier(0.22,1,0.36,1)]">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold text-[#0b0c0f]">Налаштування автовідповіді</h2>
-                <p className="text-xs text-[#6b7280]">
-                  Автоматична відповідь одразу після звернення.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAutoReplyOpen(false)}
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#e4e7ec] text-[#6b7280] hover:text-[#0b0c0f]"
-                aria-label="Закрити"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveAutoReply} className="mt-5 space-y-4">
-              <label className="flex items-center justify-between gap-3 rounded-2xl border border-[#e4e7ec] bg-[#fafbfc] px-4 py-3 text-sm font-medium text-[#0b0c0f]">
-                <span>Увімкнути автовідповідь</span>
-                <input
-                  type="checkbox"
-                  checked={autoReply.enabled}
-                  onChange={(e) =>
-                    setAutoReply((prev) => ({ ...prev, enabled: e.target.checked }))
-                  }
-                  className="h-4 w-4 accent-[#0b63f6]"
-                />
-              </label>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
-                  Тема листа
-                </label>
-                <input
-                  type="text"
-                  value={autoReply.subject}
-                  onChange={(e) =>
-                    setAutoReply((prev) => ({ ...prev, subject: e.target.value }))
-                  }
-                  className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-[#0b63f6]"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0b0c0f]">
-                  Текст автовідповіді
-                </label>
-                <textarea
-                  rows={4}
-                  required
-                  value={autoReply.message}
-                  onChange={(e) =>
-                    setAutoReply((prev) => ({ ...prev, message: e.target.value }))
-                  }
-                  className="w-full rounded-xl border border-[#e4e7ec] p-3 text-sm outline-none focus:border-[#0b63f6]"
-                />
-              </div>
-
-              <label className="flex items-center gap-2.5 text-xs text-[#475467]">
-                <input
-                  type="checkbox"
-                  checked={autoReply.sendEmail}
-                  onChange={(e) =>
-                    setAutoReply((prev) => ({ ...prev, sendEmail: e.target.checked }))
-                  }
-                  className="h-4 w-4 accent-[#0b63f6]"
-                />
-                <span>Надсилати на Email пацієнта, якщо вказано</span>
-              </label>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <PillButton
-                  variant="outline"
-                  size="md"
-                  dot={false}
-                  onClick={() => setAutoReplyOpen(false)}
-                >
-                  Скасувати
-                </PillButton>
-                <PillButton
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  dot={false}
-                  disabled={savingAutoReply}
-                >
-                  {savingAutoReply ? "Збереження..." : "Зберегти"}
                 </PillButton>
               </div>
             </form>

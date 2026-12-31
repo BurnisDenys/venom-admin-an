@@ -537,20 +537,6 @@ export function DoctorsManager({
                 <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-ink-body">
                   {doctor.focus}
                 </p>
-
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCertDoctorId(doctor.id);
-                      setFeedback(null);
-                    }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#e4e7ec] bg-[#f9fafb] px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-brand hover:text-brand"
-                  >
-                    <Award className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
-                    <span>Сертифікати ({doctor.certificates.length})</span>
-                  </button>
-                </div>
               </div>
 
               <div className="mt-4 flex items-center justify-between border-t border-[#e4e7ec] pt-3">
