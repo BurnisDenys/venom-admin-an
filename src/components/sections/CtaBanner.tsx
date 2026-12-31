@@ -1,4 +1,5 @@
 import { PillLink } from "@/components/ui/PillButton";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { cn } from "@/lib/utils";
 
 type CtaBannerProps = {
@@ -60,7 +61,7 @@ export function CtaBanner({
           </div>
 
           {/* Right rounded photograph matching reference screenshot */}
-          <div className="lg:col-span-6">
+          <ScrollReveal variant="clip" delay={140} className="lg:col-span-6">
             <div className="overflow-hidden rounded-[1.25rem] bg-white/10 sm:rounded-[1.5rem]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -74,7 +75,7 @@ export function CtaBanner({
                 )}
               />
             </div>
-          </div>
+          </ScrollReveal>
         </div>
       </div>
     </section>

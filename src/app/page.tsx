@@ -115,7 +115,7 @@ export default async function HomePage() {
             alt="Рецепція та вхідна зона медичного центру ВенОм"
             fetchPriority="high"
             decoding="async"
-            className="h-full w-full object-cover object-center"
+            className="animate-hero-bg h-full w-full object-cover object-center"
           />
           {/* Subtle directional scrim: keeps left text razor-sharp while letting the photo breathe */}
           <div className="absolute inset-0 bg-[linear-gradient(95deg,rgba(7,20,48,0.82)_0%,rgba(7,20,48,0.52)_48%,rgba(7,20,48,0.12)_100%)]" />
@@ -144,6 +144,7 @@ export default async function HomePage() {
                 href="#services"
                 variant="ghost-light"
                 size="lg"
+                dot={false}
                 className="h-12 w-full border-white/30 bg-[#0b1b3a]/40 py-0 hover:bg-[#0b1b3a]/60 sm:w-auto"
               >
                 Наші послуги
@@ -219,54 +220,64 @@ export default async function HomePage() {
       <div className="relative bg-white">
         {/* Slide 3: Trust Section — normal flow on mobile; sticky parallax curtain on desktop */}
         <section className="relative z-0 flex items-center border-t border-border-subtle/70 bg-white py-16 sm:py-20 lg:sticky lg:top-0 lg:min-h-[76svh] lg:pb-40 lg:pt-28">
-          <ScrollReveal className="container-clinic flex flex-col items-center text-center">
-            <div className="flex items-center -space-x-2.5" aria-hidden="true">
-              {TRUST_AVATARS.map((avatar) => (
-                <span
-                  key={avatar.initials}
-                  className={`inline-flex h-12 w-12 items-center justify-center rounded-full text-xs font-semibold ring-4 ring-white shadow-xs sm:h-14 sm:w-14 sm:text-sm ${avatar.bg} ${avatar.text}`}
-                >
-                  {avatar.initials}
-                </span>
-              ))}
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#f1f5f9] text-ink-secondary ring-4 ring-white shadow-xs sm:h-14 sm:w-14">
-                <MoreHorizontal className="h-5 w-5" />
-              </span>
-            </div>
-
-            <div className="mt-4 flex items-center justify-center gap-2">
-              <div className="flex items-center gap-0.5" aria-label={`Рейтинг ${clinic.rating} з 5`}>
-                {Array.from({ length: 5 }).map((_, idx) => (
-                  <Star
-                    key={idx}
-                    className="h-4 w-4 fill-brand text-brand"
-                    aria-hidden="true"
-                  />
+          <div className="container-clinic flex flex-col items-center text-center">
+            <ScrollReveal delay={0} className="flex flex-col items-center">
+              <div className="flex items-center -space-x-2.5" aria-hidden="true">
+                {TRUST_AVATARS.map((avatar) => (
+                  <span
+                    key={avatar.initials}
+                    className={`inline-flex h-12 w-12 items-center justify-center rounded-full text-xs font-semibold ring-4 ring-white shadow-xs sm:h-14 sm:w-14 sm:text-sm ${avatar.bg} ${avatar.text}`}
+                  >
+                    {avatar.initials}
+                  </span>
                 ))}
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#f1f5f9] text-ink-secondary ring-4 ring-white shadow-xs sm:h-14 sm:w-14">
+                  <MoreHorizontal className="h-5 w-5" />
+                </span>
               </div>
-              <span className="text-xs font-semibold text-ink tabular-nums sm:text-sm">
-                {clinic.rating}/5
-              </span>
-            </div>
 
-            <h2 className="mt-5 max-w-2xl text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl">
-              Нам довіряють пацієнти,
-              <br />
-              нас цінують за турботу.
-            </h2>
-            <p className="mt-3 hidden max-w-md text-[0.95rem] leading-relaxed text-ink-body sm:mt-4 sm:block">
-              Точна діагностика у {CLINIC_UK.city}і для всієї родини.
-            </p>
+              <div className="mt-4 flex items-center justify-center gap-2">
+                <div className="flex items-center gap-0.5" aria-label={`Рейтинг ${clinic.rating} з 5`}>
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <Star
+                      key={idx}
+                      className="h-4 w-4 fill-brand text-brand"
+                      aria-hidden="true"
+                    />
+                  ))}
+                </div>
+                <span className="text-xs font-semibold text-ink tabular-nums sm:text-sm">
+                  {clinic.rating}/5
+                </span>
+              </div>
+            </ScrollReveal>
 
-            <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <ScrollReveal delay={110} className="flex flex-col items-center">
+              <h2 className="mt-5 max-w-2xl text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl">
+                Нам довіряють пацієнти,
+                <br />
+                нас цінують за турботу.
+              </h2>
+              <p className="mt-3 hidden max-w-md text-[0.95rem] leading-relaxed text-ink-body sm:mt-4 sm:block">
+                Точна діагностика у {CLINIC_UK.city}і для всієї родини.
+              </p>
+            </ScrollReveal>
+
+            <ScrollReveal delay={220} className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:mt-10 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
               <PillLink href="/doctors" variant="dark" size="lg" arrow className="w-full sm:w-auto">
                 Наша команда
               </PillLink>
-              <PillLink href="#reviews" variant="outline" size="lg" className="h-12 w-full px-6 text-[0.9375rem] sm:w-auto">
+              <PillLink
+                href="#reviews"
+                variant="outline"
+                size="lg"
+                dot={false}
+                className="h-12 w-full px-6 text-[0.9375rem] sm:w-auto"
+              >
                 Читати відгуки
               </PillLink>
-            </div>
-          </ScrollReveal>
+            </ScrollReveal>
+          </div>
         </section>
 
         {/* Slide 4: Blue Interactive Clinic Directions Showcase gliding over Trust */}
@@ -306,7 +317,7 @@ export default async function HomePage() {
               {displayedDoctors.map((doctor, index) => (
                 <ScrollReveal
                   key={doctor.id}
-                  delay={index * 90}
+                  delay={index * 110}
                   className="w-[78vw] max-w-[300px] shrink-0 snap-start snap-always sm:w-auto sm:max-w-none"
                 >
                   <DoctorCard doctor={doctor} locale="uk" toneIndex={index} />
@@ -346,7 +357,7 @@ export default async function HomePage() {
             {latestBlogPosts.map((post, index) => (
               <ScrollReveal
                 key={post.id || post.slug}
-                delay={index * 90}
+                delay={index * 110}
                 className="flex w-[80vw] max-w-[320px] shrink-0 snap-start snap-always sm:w-auto sm:max-w-none"
               >
               <Link

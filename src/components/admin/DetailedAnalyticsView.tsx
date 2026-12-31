@@ -42,6 +42,11 @@ const PATH_LABELS: Record<string, string> = {
 
 const DIRECTION_LABELS: Record<string, string> = {
   consultations: "Консультації лікарів",
+  vascular: "Судини",
+  "ultrasound-general": "УЗД загальне",
+  "ultrasound-complex": "Комплексні УЗД",
+  "ultrasound-packages": "Пакетні УЗД",
+  compression: "Компресійні панчохи",
   "ultrasound-diagnostics": "УЗД діагностика",
   "vascular-surgery": "Хірургія вен",
   cardiology: "Кардіологія",

@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { PublicChrome } from "@/components/layout/PublicChrome";
-import { ServiceCard } from "@/components/services/ServiceCard";
+import { ServicesCatalogClient } from "@/components/services/ServicesCatalogClient";
 import { CtaBanner } from "@/components/sections/CtaBanner";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { getRepository } from "@/lib/db";
 import { resolveSiteMedia } from "@/lib/site-media";
-import { getServiceDetailUk, localizeServiceCategoryUk, localizeServiceUk } from "@/lib/home-uk";
+import { localizeServiceCategoryUk, localizeServiceUk } from "@/lib/home-uk";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Послуги",
+  title: "Послуги та ціни",
   description:
-    "УЗД судин, флебологія, ехокардіографія, ЕКГ, холтерівське моніторування та діагностичне УЗД у медичному центрі ВенОм у Дрогобичі.",
+    "УЗД судин, лазерна коагуляція вен, склеротерапія, кардіологія, травматологія, гінекологія, чек-ап пакети та консультації вузьких спеціалістів у медичному центрі ВенОм у Дрогобичі.",
 };
 
 const STANDARD_STEPS = [
@@ -22,7 +22,13 @@ const STANDARD_STEPS = [
   "04 Консультація одразу",
 ];
 
-export default async function ServicesPage() {
+export default async function ServicesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ q?: string }>;
+}) {
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const initialQuery = resolvedSearchParams?.q?.trim() ?? "";
   const repo = getRepository();
   const [{ categories, services }, clinic] = await Promise.all([
     repo.getServices(),
@@ -31,7 +37,6 @@ export default async function ServicesPage() {
   const siteMedia = resolveSiteMedia(clinic.siteMedia);
   const localizedCategories = categories.map(localizeServiceCategoryUk);
   const localizedServices = services.filter((s) => s.active !== false).map(localizeServiceUk);
-  const coreSix = localizedServices.filter((s) => s.featured);
 
   return (
     <PublicChrome locale="uk">
@@ -44,7 +49,7 @@ export default async function ServicesPage() {
             alt="Кабінет ультразвукової діагностики медичного центру ВенОм"
             fetchPriority="high"
             decoding="async"
-            className="h-full w-full object-cover object-center"
+            className="animate-hero-bg h-full w-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(12,22,48,0.16)_0%,rgba(12,22,48,0.38)_54%,rgba(7,18,46,0.86)_100%)]" />
         </div>
@@ -56,59 +61,28 @@ export default async function ServicesPage() {
                 Наші послуги
               </span>
               <h1 className="animate-hero-up-delay-1 mt-4 text-[2.05rem] font-normal leading-[1.08] tracking-[-0.035em] sm:mt-5 sm:text-5xl lg:text-[4.15rem]">
-                Діагностика серця,
+                Діагностика, лікування
                 <br />
-                судин та УЗД.
+                та консультації.
               </h1>
             </div>
 
             <p className="animate-hero-up-delay-2 max-w-xs text-[0.95rem] leading-relaxed text-white/85 sm:text-base lg:max-w-sm">
-              УЗД судин, кардіологія та ультразвукові обстеження з консультацією одразу після
-              сканування.
+              Широкий спектр УЗД, судинна хірургія, кардіологія, травматологія, гінекологія та
+              консультації вузьких спеціалістів.
             </p>
           </div>
         </div>
       </section>
 
-      {/* S2: Overview (6 Core Treatments) */}
-      <section className="bg-white py-16 md:py-20">
-        <div className="container-clinic">
-          <ScrollReveal>
-            <p className="eyebrow-dot text-brand">Основні напрямки</p>
-            <h2 className="mt-3 text-3xl font-normal tracking-[-0.035em] text-ink sm:text-4xl">
-              Шість ключових обстежень.
-            </h2>
-            <p className="mt-2 max-w-2xl text-base text-ink-body">
-              Серцево-судинна діагностика та флебологія з чітким планом дій одразу після візиту.
-            </p>
-          </ScrollReveal>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {coreSix.map((service, index) => {
-              const cat = localizedCategories.find((c) => c.slug === service.category);
-              const detail = getServiceDetailUk(service);
-              return (
-                <ScrollReveal key={`core-${service.id}`} delay={index * 50}>
-                  <ServiceCard
-                    service={service}
-                    categoryLabel={cat?.shortTitle ?? "Послуга"}
-                    imageUrl={detail.heroImage}
-                  />
-                </ScrollReveal>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* S3: In Detail (Full categorized list + 4-step standard) */}
-      <section className="border-t border-border-subtle bg-surface-subtle py-16 md:py-20">
+      {/* S2: Compact Filterable Services & Prices Catalog */}
+      <section className="bg-surface-subtle py-14 md:py-20">
         <div className="container-clinic">
           <ScrollReveal className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="eyebrow-dot text-brand">Детальніше</p>
+              <p className="eyebrow-dot text-brand">Послуги та ціни</p>
               <h2 className="mt-3 text-3xl font-normal tracking-[-0.035em] text-ink sm:text-4xl">
-                Усі обстеження та що в них входить.
+                Усі обстеження та консультації.
               </h2>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -123,42 +97,15 @@ export default async function ServicesPage() {
             </div>
           </ScrollReveal>
 
-          <div className="mt-12 space-y-12">
-            {localizedCategories.map((category) => {
-              const groupServices = localizedServices.filter((s) => s.category === category.slug);
-              return (
-                <div key={category.slug} id={category.slug} className="scroll-mt-24">
-                  <ScrollReveal className="mb-5 flex flex-wrap items-end justify-between gap-2 border-b border-border-subtle pb-4">
-                    <div>
-                      <h3 className="text-2xl font-medium tracking-tight text-ink">
-                        {category.title}
-                      </h3>
-                      <p className="mt-1 text-sm text-ink-muted">{category.summary}</p>
-                    </div>
-                  </ScrollReveal>
-
-                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {groupServices.map((service, index) => {
-                      const detail = getServiceDetailUk(service);
-                      return (
-                        <ScrollReveal key={service.id} delay={(index % 3) * 65}>
-                          <ServiceCard
-                            service={service}
-                            categoryLabel={category.shortTitle}
-                            imageUrl={detail.heroImage}
-                          />
-                        </ScrollReveal>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ServicesCatalogClient
+            categories={localizedCategories}
+            services={localizedServices}
+            initialQuery={initialQuery}
+          />
         </div>
       </section>
 
-      {/* S4: CTA */}
+      {/* S3: CTA */}
       <ScrollReveal>
         <CtaBanner
           eyebrow="Запис на візит"

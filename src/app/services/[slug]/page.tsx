@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Phone } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Phone } from "lucide-react";
 import { PublicChrome } from "@/components/layout/PublicChrome";
 import { FaqAccordion } from "@/components/sections/FaqAccordion";
 import { ServiceCard } from "@/components/services/ServiceCard";
@@ -73,8 +74,16 @@ export default async function ServiceDetailPage({ params }: Props) {
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(12,22,48,0.22)_0%,rgba(12,22,48,0.48)_54%,rgba(7,18,46,0.88)_100%)]" />
         </div>
 
-        <div className="container-clinic relative flex min-h-[380px] flex-col justify-end pb-9 pt-20 sm:min-h-[470px] sm:pb-14 sm:pt-24 lg:min-h-[540px] lg:pb-18">
-          <div className="flex flex-col gap-4 sm:gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
+        <div className="container-clinic relative flex min-h-[380px] flex-col justify-between pb-9 pt-6 sm:min-h-[470px] sm:pb-14 sm:pt-8 lg:min-h-[540px] lg:pb-18 lg:pt-10">
+          <Link
+            href="/services"
+            className="inline-flex items-center gap-2 self-start rounded-full border border-white/25 bg-[#071430]/45 px-3.5 py-2 text-xs font-medium text-white backdrop-blur-md transition-colors duration-200 hover:bg-[#071430]/65 sm:px-4 sm:text-sm"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Назад до послуг</span>
+          </Link>
+
+          <div className="mt-10 flex flex-col gap-4 sm:gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
             <div className="max-w-2xl">
               <span className="animate-hero-up inline-flex items-center rounded-full bg-white/20 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm">
                 {category?.title ?? "Послуги клініки"}

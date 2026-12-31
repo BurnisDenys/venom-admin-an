@@ -91,9 +91,10 @@ export default function RootLayout({
   return (
     <html
       lang="uk"
+      suppressHydrationWarning
       className={`${manrope.variable} ${plusJakartaSans.variable} ${anonymousPro.variable}`}
     >
-      <body className="font-sans antialiased">{children}</body>
+      <body suppressHydrationWarning className="font-sans antialiased">{children}</body>
     </html>
   );
 }

@@ -138,8 +138,8 @@ export function SiteHeader({
         className={cn(
           "mx-auto flex w-full items-center justify-between gap-3 transition-[max-width,height,padding,border-radius,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:gap-4",
           isFloating
-            ? "h-[54px] max-w-[1120px] rounded-full border border-white/75 bg-white/85 px-4 shadow-[0_12px_32px_-14px_rgba(5,22,63,0.2)] ring-1 ring-ink/[0.06] backdrop-blur-md sm:px-6 lg:h-[60px] lg:px-7"
-            : "h-16 max-w-full rounded-none border-b border-border-subtle/80 bg-white/95 px-4 shadow-none backdrop-blur-sm sm:px-6 lg:h-[76px] lg:px-8"
+            ? "h-[54px] max-w-[1120px] rounded-full border border-white/60 bg-white/65 px-4 shadow-[0_12px_36px_-14px_rgba(5,22,63,0.18)] ring-1 ring-ink/[0.06] backdrop-blur-xl backdrop-saturate-150 sm:px-6 lg:h-[60px] lg:px-7"
+            : "h-16 max-w-full rounded-none border-b border-ink/[0.06] bg-white/75 px-4 shadow-none backdrop-blur-lg backdrop-saturate-150 sm:px-6 lg:h-[76px] lg:px-8"
         )}
       >
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 lg:gap-4">

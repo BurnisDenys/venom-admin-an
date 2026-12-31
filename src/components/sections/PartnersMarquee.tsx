@@ -1,4 +1,5 @@
 import { Marquee } from "@/components/ui/Marquee";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 function SiemensLogo() {
   return (
@@ -90,7 +91,7 @@ export function PartnersMarquee() {
       aria-label="Партнери клініки"
       className="border-b border-border-subtle/60 bg-white py-5 sm:py-7"
     >
-      <div className="relative mx-auto max-w-[1360px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+      <ScrollReveal variant="fade" y={16} subtleScale={false} className="relative mx-auto max-w-[1360px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
         <Marquee pauseOnHover className="[--duration:36s] [--gap:3.5rem] sm:[--gap:4.5rem]">
           <SiemensLogo />
           <EsculabLogo />
@@ -99,7 +100,7 @@ export function PartnersMarquee() {
           <MindrayLogo />
           <MedtronicLogo />
         </Marquee>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

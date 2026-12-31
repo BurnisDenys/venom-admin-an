@@ -158,6 +158,51 @@ const SERVICE_CATEGORY_UK_MAP: Record<
   string,
   { title: string; shortTitle: string; summary: string }
 > = {
+  vascular: {
+    title: "Судини",
+    shortTitle: "Судини",
+    summary: "Дуплексне сканування вен та артерій, лазерна коагуляція та склеротерапія.",
+  },
+  cardiology: {
+    title: "Серце",
+    shortTitle: "Серце",
+    summary: "Ехокардіографія, ЕКГ та холтерівське моніторування.",
+  },
+  traumatology: {
+    title: "Травматологія",
+    shortTitle: "Травматологія",
+    summary: "УЗД суглобів і м'яких тканин, введення ліків під контролем УЗД та плазмотерапія (PRP).",
+  },
+  "ultrasound-general": {
+    title: "УЗД загальне",
+    shortTitle: "УЗД загальне",
+    summary: "УЗД внутрішніх органів, легень, щитоподібної та молочних залоз, урологія та еластографія.",
+  },
+  "ultrasound-complex": {
+    title: "Комплексні УЗД",
+    shortTitle: "Комплексні УЗД",
+    summary: "Комплексні чек-ап програми УЗД усього організму.",
+  },
+  "ultrasound-packages": {
+    title: "Пакетні УЗД",
+    shortTitle: "Пакетні УЗД",
+    summary: "Спеціалізовані чек-апи: судинний, кардіологічний, урологічний та андрологічний.",
+  },
+  consultations: {
+    title: "Консультації вузьких спеціалістів",
+    shortTitle: "Консультації",
+    summary: "Прийом профільних спеціалістів, консультації після УЗД, дерматоскопія та перев'язки.",
+  },
+  gynecology: {
+    title: "Гінекологія",
+    shortTitle: "Гінекологія",
+    summary: "УЗД органів малого тазу, онкопрофогляд, гінекологічний чекап, фолікулометрія та УЗД при вагітності.",
+  },
+  compression: {
+    title: "Компресійні панчохи та гольфи",
+    shortTitle: "Компресія",
+    summary: "Підбір компресійних панчіх та гольфів.",
+  },
   "cardiovascular-phlebology": {
     title: "Кардіологія та флебологія",
     shortTitle: "Серце і судини",
@@ -804,12 +849,26 @@ const SERVICE_DETAIL_UK_MAP: Record<string, ServiceDetailUk> = {
   },
 };
 
+const CATEGORY_STOCK_HERO_IMAGES: Record<string, string> = {
+  vascular: "/images/vascular-doppler.jpg",
+  cardiology: "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=1200&q=80",
+  traumatology: "https://images.unsplash.com/photo-1666886573590-5815157da865?auto=format&fit=crop&w=1200&q=80",
+  "ultrasound-general": "/images/clinic/ultrasound-siemens.jpg",
+  "ultrasound-complex": "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80",
+  "ultrasound-packages": "/images/clinic/siemens-closeup.jpg",
+  consultations: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1200&q=80",
+  gynecology: "/images/office/ultrasound-cabinet.jpg",
+  compression: "https://images.unsplash.com/photo-1605176173609-a0067079b419?auto=format&fit=crop&w=1200&q=80",
+};
+
 export function getServiceDetailUk(service: LocalizedService): ServiceDetailUk {
   const mapped = SERVICE_DETAIL_UK_MAP[service.slug];
   const custom = service.detailContent;
+  const categoryImage =
+    CATEGORY_STOCK_HERO_IMAGES[service.category] ?? "/images/office/ultrasound-room.jpg";
 
   const fallback: ServiceDetailUk = mapped ?? {
-    heroImage: "/images/office/ultrasound-room.jpg",
+    heroImage: categoryImage,
     heroAlt: `${service.title} у медичному центрі ВенОм`,
     overviewTitle: `Чому обирають ${service.title.toLowerCase()} у VenOM?`,
     overviewParagraphs: [

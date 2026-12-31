@@ -177,6 +177,15 @@ export const totpCodeSchema = z.object({
 });
 
 export const serviceCategorySlugSchema = z.enum([
+  "vascular",
+  "cardiology",
+  "traumatology",
+  "ultrasound-general",
+  "ultrasound-complex",
+  "ultrasound-packages",
+  "consultations",
+  "gynecology",
+  "compression",
   "cardiovascular-phlebology",
   "ultrasound-diagnostics",
   "consultation",

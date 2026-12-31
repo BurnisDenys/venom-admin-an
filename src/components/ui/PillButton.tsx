@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "dark" | "primary" | "light" | "ghost-light" | "outline";
+type Variant = "dark" | "primary" | "light" | "ghost-light" | "outline" | "text";
 type Size = "sm" | "md" | "lg";
 
 const baseClasses =
@@ -20,6 +20,7 @@ const variantClasses: Record<Variant, string> = {
     "bg-white/10 text-white border border-white/25 hover:bg-white/20 backdrop-blur-sm",
   outline:
     "bg-white text-ink border border-border-subtle hover:bg-[#f2f4f7] shadow-sm",
+  text: "bg-transparent text-ink-secondary hover:text-brand hover:bg-surface-muted/70",
 };
 
 const dotClasses: Record<Variant, string> = {
@@ -28,6 +29,7 @@ const dotClasses: Record<Variant, string> = {
   light: "bg-brand",
   "ghost-light": "bg-white",
   outline: "bg-brand",
+  text: "bg-brand",
 };
 
 const arrowCircleClasses: Record<Variant, string> = {
@@ -36,6 +38,7 @@ const arrowCircleClasses: Record<Variant, string> = {
   light: "bg-ink text-white group-hover:bg-brand",
   "ghost-light": "bg-white text-ink",
   outline: "bg-ink text-white group-hover:bg-brand",
+  text: "bg-ink text-white group-hover:bg-brand",
 };
 
 const sizeClasses: Record<Size, string> = {

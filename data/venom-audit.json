@@ -1,5 +1,281 @@
 [
   {
+    "id": "a8e68b83-6812-4e7f-a522-ca2d1991cb31",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-vascular-neck",
+    "details": {
+      "title": "УЗД судин шиї",
+      "priceLabel": "800 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:41:34.136Z"
+  },
+  {
+    "id": "5dfffaf8-83a3-4186-a6dd-01f47d5de3ed",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-evlk",
+    "details": {
+      "title": "Лазерна коагуляція вен (1 нога)",
+      "priceLabel": "20000 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:41:21.958Z"
+  },
+  {
+    "id": "2ba10b76-a6c8-4806-8e9f-9dd35c30d0ae",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-sclerotherapy",
+    "details": {
+      "title": "Склеротерапія (1 нога)",
+      "priceLabel": "6000 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:41:21.297Z"
+  },
+  {
+    "id": "81f6b754-f696-4998-bb72-45cd199cd59d",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-echo",
+    "details": {
+      "title": "Ехокардіографія (ЕХО)",
+      "priceLabel": "750 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:41:20.904Z"
+  },
+  {
+    "id": "bcbfe7b1-93d4-4289-8434-b9905c5b422b",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-us-lungs",
+    "details": {
+      "title": "УЗД легень",
+      "priceLabel": "550 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:41:20.171Z"
+  },
+  {
+    "id": "89842869-909f-474d-a170-00c711ef250f",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-urologist-consult",
+    "details": {
+      "title": "Консультація уролога",
+      "priceLabel": "Уточнюйте при записі"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:28:29.062Z"
+  },
+  {
+    "id": "ad52f6c3-87a5-4ffe-9e60-6a0be99dc826",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798712906394-f576aa88.png",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:28:26.425Z"
+  },
+  {
+    "id": "48ba9659-1e41-4bfd-b583-980605344c12",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-traumatologist-consult",
+    "details": {
+      "title": "Консультація травматолога-ортопеда",
+      "priceLabel": "Уточнюйте при записі"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:25:00.401Z"
+  },
+  {
+    "id": "629d0f3f-b24e-461e-acbe-51433a714a48",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798712698804-90537aa8.png",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:24:58.815Z"
+  },
+  {
+    "id": "b6fbadce-ec75-4538-9b5a-36a76769dd79",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-vascular-surgeon-consult",
+    "details": {
+      "title": "Консультація судинного хірурга",
+      "priceLabel": "Уточнюйте при записі"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:24:45.594Z"
+  },
+  {
+    "id": "a2f8fd6c-c60d-4ab4-9d6a-10b6268daf06",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798712683846-353c4b73.png",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:24:43.857Z"
+  },
+  {
+    "id": "0d2f329e-55d7-4c5e-91d9-22704997d806",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-endocrinologist-consult",
+    "details": {
+      "title": "Консультація ендокринолога",
+      "priceLabel": "Уточнюйте при записі"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:17:04.539Z"
+  },
+  {
+    "id": "e90bccb8-4af5-4999-a1ec-d4b4665a64c3",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798712223020-92fd76c8.png",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:17:03.028Z"
+  },
+  {
+    "id": "ced0d867-149b-41c2-b354-0ccd8d421010",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-neurologist-consult",
+    "details": {
+      "title": "Консультація невролога",
+      "priceLabel": "Уточнюйте при записі"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:15:34.546Z"
+  },
+  {
+    "id": "1a47b732-3df8-422b-8f95-86ea600061d8",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798712132798-a14d2cba.png",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:15:32.806Z"
+  },
+  {
+    "id": "c9908a97-c9a2-4ff2-bd52-431fa5c7f351",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-therapist-consult",
+    "details": {
+      "title": "Консультація терапевта",
+      "priceLabel": "Уточнюйте при записі"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:14:17.780Z"
+  },
+  {
+    "id": "9d2bfed4-fe51-4765-bdc1-b32beb09b47c",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798712055614-6dcad9e2.png",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:14:15.622Z"
+  },
+  {
+    "id": "ee3bfa19-0623-406c-aadb-68dd245f12aa",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-post-scan-consult",
+    "details": {
+      "title": "Консультація після УЗД",
+      "priceLabel": "Під час візиту"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:12:28.610Z"
+  },
+  {
+    "id": "af918aa5-4159-49b0-afa9-2a8acb027829",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "media_upload",
+    "entityType": "services",
+    "entityId": "/uploads/services/1798711944791-a00106e1.jpg",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:12:24.795Z"
+  },
+  {
+    "id": "c2b08504-ccb2-429d-92d3-3b71bcb11c94",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "login",
+    "entityType": "auth",
+    "entityId": null,
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2026-12-31T10:10:41.705Z"
+  },
+  {
     "id": "80666af0-f182-4709-87fa-ce5fe76bb866",
     "userId": "env-admin",
     "userEmail": "admin@venomclinic.com",

@@ -52,22 +52,22 @@ export default async function BlogArticlePage({ params }: Props) {
           </Link>
 
           <div className="mt-8 text-center">
-            <div className="inline-flex items-center gap-3 text-xs">
+            <div className="animate-hero-up inline-flex items-center gap-3 text-xs">
               <span className="rounded-full bg-[#e6efff] px-3.5 py-1 font-medium text-brand">
                 {post.category}
               </span>
               <span className="text-ink-muted">{post.readTime}</span>
             </div>
 
-            <h1 className="mt-5 text-3xl font-normal leading-[1.08] tracking-[-0.035em] text-ink sm:text-5xl">
+            <h1 className="animate-hero-up-delay-1 mt-5 text-3xl font-normal leading-[1.08] tracking-[-0.035em] text-ink sm:text-5xl">
               {post.title}
             </h1>
 
-            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
+            <p className="animate-hero-up-delay-2 mx-auto mt-4 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
               {post.excerpt}
             </p>
 
-            <div className="mt-7 inline-flex items-center gap-3 text-left">
+            <div className="animate-hero-up-delay-3 mt-7 inline-flex items-center gap-3 text-left">
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#e6efff] text-xs font-semibold text-brand">
                 {getInitials(post.authorName)}
               </span>
@@ -80,7 +80,7 @@ export default async function BlogArticlePage({ params }: Props) {
             </div>
           </div>
 
-          <div className="mt-10 overflow-hidden rounded-[24px] bg-[#f4f5f7] sm:rounded-[30px]">
+          <div className="animate-hero-up-delay-3 mt-10 overflow-hidden rounded-[24px] bg-[#f4f5f7] sm:rounded-[30px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={post.coverImageUrl}

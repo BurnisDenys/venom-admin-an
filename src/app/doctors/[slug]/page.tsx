@@ -67,7 +67,7 @@ export default async function DoctorProfilePage({ params }: Props) {
       {/* Profile Header */}
       <section className="py-12 md:py-16 lg:py-20">
         <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-          <div className="lg:col-span-5">
+          <div className="animate-hero-up lg:col-span-5">
             <div className="relative aspect-[3/3.55] overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-soft via-surface-muted to-[#e8edf5]">
               {doctor.portraitUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -101,15 +101,15 @@ export default async function DoctorProfilePage({ params }: Props) {
           </div>
 
           <div className="lg:col-span-7">
-            <span className="inline-flex items-center rounded-full bg-brand-soft px-3.5 py-1 text-xs font-semibold text-brand">
+            <span className="animate-hero-up inline-flex items-center rounded-full bg-brand-soft px-3.5 py-1 text-xs font-semibold text-brand">
               {doctor.specialtyBadge}
             </span>
 
-            <h1 className="mt-4 text-3xl font-normal leading-[1.06] tracking-[-0.035em] text-ink sm:text-5xl">
+            <h1 className="animate-hero-up-delay-1 mt-4 text-3xl font-normal leading-[1.06] tracking-[-0.035em] text-ink sm:text-5xl">
               {doctor.fullName}
             </h1>
 
-            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
+            <p className="animate-hero-up-delay-2 mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
               <span className="font-medium text-brand">{doctor.shortRole}</span>
               {doctor.experienceYears !== null ? (
                 <>
@@ -121,24 +121,25 @@ export default async function DoctorProfilePage({ params }: Props) {
               ) : null}
             </p>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-body">
+            <p className="animate-hero-up-delay-2 mt-5 max-w-xl text-base leading-relaxed text-ink-body">
               {doctor.focus}
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="animate-hero-up-delay-3 mt-7 flex flex-wrap items-center gap-3">
               <PillLink
                 href="/contact"
                 variant="primary"
                 size="lg"
+                dot={false}
               >
                 Записатись на прийом
               </PillLink>
-              <PillLink href="/doctors" variant="outline" size="lg">
+              <PillLink href="/doctors" variant="text" size="lg" dot={false}>
                 Усі спеціалісти
               </PillLink>
             </div>
 
-            <div className="mt-10 border-t border-border-subtle pt-8">
+            <div className="animate-hero-up-delay-4 mt-10 border-t border-border-subtle pt-8">
               <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-brand">
                 Про спеціаліста
               </h2>

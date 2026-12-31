@@ -66,6 +66,15 @@ export type SiteMedia = {
 };
 
 export type ServiceCategorySlug =
+  | "vascular"
+  | "cardiology"
+  | "traumatology"
+  | "ultrasound-general"
+  | "ultrasound-complex"
+  | "ultrasound-packages"
+  | "consultations"
+  | "gynecology"
+  | "compression"
   | "cardiovascular-phlebology"
   | "ultrasound-diagnostics"
   | "consultation"

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogIn, RefreshCw, Search } from "lucide-react";
 import { PillButton, PillLink } from "@/components/ui/PillButton";
@@ -11,6 +10,7 @@ export type SupportedErrorCode =
   | "401"
   | "403"
   | "404"
+  | "405"
   | "410"
   | "429"
   | "500"
@@ -48,6 +48,12 @@ const ERROR_COPY: Record<
     title: "Ой, сторінку не знайдено.",
     description:
       "Можливо, посилання застаріло або сторінку переміщено. Скористайтеся пошуком або перейдіть до потрібного розділу.",
+  },
+  "405": {
+    badge: "HTTP 405 · Метод не дозволено",
+    title: "Метод запиту не підтримується.",
+    description:
+      "Ця дія або спосіб звернення до сторінки недоступний. Поверніться на головну або скористайтеся навігацією.",
   },
   "410": {
     badge: "HTTP 410 · Ресурс видалено",
@@ -110,63 +116,202 @@ function PillBottleZero({
   softFill?: string;
   tintFill?: string;
 }) {
+  const uid = accent.replace("#", "");
+  const isRose = accent.toLowerCase() === "#e11d48";
+  const darkAccent = isRose ? "#9f1239" : "#0537a8";
+  const midAccent = isRose ? "#be123c" : "#084fd1";
+  const innerDeep = isRose ? "#4c0519" : "#041642";
+  const innerMid = isRose ? "#881337" : "#0a2a6e";
+
   return (
     <svg
-      viewBox="0 0 220 175"
+      viewBox="0 0 240 190"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
-      {/* Cap lying on the left */}
-      <rect x="6" y="114" width="84" height="22" rx="4" fill="#ffffff" stroke={accent} strokeWidth="3.5" />
-      <rect x="12" y="136" width="72" height="7" rx="2" fill={softFill} stroke={accent} strokeWidth="2.5" />
-      {[18, 26, 34, 42, 50, 58, 66, 74, 82].map((x) => (
-        <line key={x} x1={x} y1="115" x2={x} y2="128" stroke={accent} strokeWidth="2" strokeLinecap="round" />
-      ))}
+      <defs>
+        {/* Ground shadow */}
+        <radialGradient id={`shadow-${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#05163f" stopOpacity="0.22" />
+          <stop offset="65%" stopColor="#05163f" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#05163f" stopOpacity="0" />
+        </radialGradient>
 
-      {/* Bottle body lying horizontally (forms the "0") */}
+        {/* Cylindrical bottle body */}
+        <linearGradient id={`body-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="22%" stopColor={tintFill} />
+          <stop offset="72%" stopColor={softFill} />
+          <stop offset="100%" stopColor={accent} stopOpacity="0.32" />
+        </linearGradient>
+
+        {/* Bottle label */}
+        <linearGradient id={`label-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="60%" stopColor="#f8fafc" />
+          <stop offset="100%" stopColor="#e2e8f0" />
+        </linearGradient>
+
+        {/* Bold "0" rim gradient */}
+        <linearGradient id={`rim-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={accent} />
+          <stop offset="55%" stopColor={midAccent} />
+          <stop offset="100%" stopColor={darkAccent} />
+        </linearGradient>
+
+        {/* Deep interior cavity so "0" pops clearly */}
+        <radialGradient id={`cavity-${uid}`} cx="42%" cy="45%" r="60%">
+          <stop offset="0%" stopColor={innerMid} />
+          <stop offset="70%" stopColor={innerDeep} />
+          <stop offset="100%" stopColor="#020b24" />
+        </radialGradient>
+
+        {/* Cap shading */}
+        <linearGradient id={`cap-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="55%" stopColor={softFill} />
+          <stop offset="100%" stopColor={accent} stopOpacity="0.28" />
+        </linearGradient>
+
+        {/* Capsule accent half */}
+        <linearGradient id={`pill-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={accent} />
+          <stop offset="100%" stopColor={darkAccent} />
+        </linearGradient>
+      </defs>
+
+      {/* Soft ambient ground shadows */}
+      <ellipse cx="142" cy="158" rx="76" ry="13" fill={`url(#shadow-${uid})`} />
+      <ellipse cx="48" cy="162" rx="42" ry="9" fill={`url(#shadow-${uid})`} />
+      <ellipse cx="100" cy="173" rx="22" ry="5" fill={`url(#shadow-${uid})`} />
+
+      {/* Bottle body lying back-right in 3D perspective */}
       <path
-        d="M112 24 C86 24 68 48 68 78 C68 108 86 132 112 132 L176 132 C196 132 210 108 210 78 C210 48 196 24 176 24 Z"
-        fill="#ffffff"
-        stroke={accent}
-        strokeWidth="4"
+        d="M112 24 H184 C208 24 224 52 224 88 C224 124 208 152 184 152 H112 Z"
+        fill={`url(#body-${uid})`}
+        stroke={darkAccent}
+        strokeWidth="2.5"
       />
-      {/* Bottle neck ring */}
-      <ellipse cx="110" cy="78" rx="34" ry="52" fill={tintFill} stroke={accent} strokeWidth="3.5" />
-      <ellipse cx="110" cy="78" rx="24" ry="40" fill={softFill} stroke={accent} strokeWidth="2.5" />
-      {/* Bottle thread lines */}
-      <path d="M168 25 C186 35 194 56 194 78 C194 100 186 121 168 131" stroke={accent} strokeWidth="2.5" strokeLinecap="round" />
+      {/* Top glossy specular highlight on bottle */}
+      <path
+        d="M134 33 H186 C198 33 206 42 210 52 H134 Z"
+        fill="#ffffff"
+        fillOpacity="0.72"
+      />
+      {/* Pharmacy label wrapped on bottle */}
+      <path
+        d="M148 38 H196 C206 50 211 68 211 88 C211 108 206 126 196 138 H148 C156 122 160 105 160 88 C160 71 156 54 148 38 Z"
+        fill={`url(#label-${uid})`}
+        stroke={accent}
+        strokeOpacity="0.28"
+        strokeWidth="1.5"
+      />
+      {/* Subtle medical cross & label lines */}
+      <path d="M174 62 V74 M168 68 H180" stroke={accent} strokeWidth="2.6" strokeLinecap="round" opacity="0.75" />
+      <line x1="167" y1="86" x2="195" y2="86" stroke={accent} strokeOpacity="0.35" strokeWidth="2.2" strokeLinecap="round" />
+      <line x1="169" y1="95" x2="192" y2="95" stroke={accent} strokeOpacity="0.22" strokeWidth="2" strokeLinecap="round" />
+      <line x1="166" y1="104" x2="188" y2="104" stroke={accent} strokeOpacity="0.22" strokeWidth="2" strokeLinecap="round" />
 
-      {/* Pills inside bottle */}
-      <g transform="translate(96 58) rotate(-25)">
-        <rect x="0" y="0" width="34" height="14" rx="7" fill="#ffffff" stroke={accent} strokeWidth="2.5" />
-        <path d="M17 0 H27 A7 7 0 0 1 27 14 H17 Z" fill={accent} fillOpacity="0.16" stroke={accent} strokeWidth="2" />
+      {/* BOLD "0" OPENING: Deep cavity + thick sculpted rim matching the "4"s */}
+      <ellipse
+        cx="112"
+        cy="88"
+        rx="44"
+        ry="64"
+        fill={`url(#rim-${uid})`}
+      />
+      {/* Inner beveled highlight on the 0 rim */}
+      <ellipse
+        cx="112"
+        cy="88"
+        rx="40"
+        ry="59.5"
+        fill="none"
+        stroke="#ffffff"
+        strokeOpacity="0.28"
+        strokeWidth="2"
+      />
+      {/* Dark inner hollow of the "0" */}
+      <ellipse
+        cx="112"
+        cy="88"
+        rx="26"
+        ry="43"
+        fill={`url(#cavity-${uid})`}
+      />
+      {/* Subtle inner thread ring inside bottle mouth */}
+      <path
+        d="M94 56 C88 66 86 77 86 88 C86 100 89 112 95 121"
+        stroke="#ffffff"
+        strokeOpacity="0.16"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+
+      {/* Realistic Pills inside the "0" cavity */}
+      <g transform="translate(97 65) rotate(-26)">
+        <rect x="0" y="0" width="32" height="14" rx="7" fill="#ffffff" stroke={darkAccent} strokeWidth="1.4" />
+        <path d="M16 0 H25 A7 7 0 0 1 25 14 H16 Z" fill={`url(#pill-${uid})`} />
+        <line x1="6" y1="4" x2="13" y2="4" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="1.8" strokeLinecap="round" />
       </g>
-      <g transform="translate(88 86) rotate(18)">
-        <rect x="0" y="0" width="34" height="14" rx="7" fill="#ffffff" stroke={accent} strokeWidth="2.5" />
-        <path d="M17 0 H27 A7 7 0 0 1 27 14 H17 Z" fill={accent} fillOpacity="0.16" stroke={accent} strokeWidth="2" />
+      <g transform="translate(94 94) rotate(14)">
+        <rect x="0" y="0" width="30" height="13" rx="6.5" fill="#ffffff" stroke={darkAccent} strokeWidth="1.4" />
+        <path d="M0 6.5 A6.5 6.5 0 0 1 6.5 0 H15 V13 H6.5 A6.5 6.5 0 0 1 0 6.5 Z" fill={`url(#pill-${uid})`} />
       </g>
 
-      {/* Scattered pills spilling out */}
-      <g transform="translate(64 104) rotate(-32)">
-        <rect x="0" y="0" width="34" height="14" rx="7" fill="#ffffff" stroke={accent} strokeWidth="2.5" />
-        <line x1="17" y1="0" x2="17" y2="14" stroke={accent} strokeWidth="2" />
-        <circle cx="8" cy="5" r="1.5" fill={accent} />
+      {/* Realistic ribbed cap lying on the left */}
+      <g transform="translate(10 120)">
+        <rect x="4" y="24" width="70" height="7" rx="3.5" fill={softFill} stroke={darkAccent} strokeWidth="1.8" />
+        <rect x="0" y="0" width="78" height="25" rx="6" fill={`url(#cap-${uid})`} stroke={darkAccent} strokeWidth="2" />
+        <line x1="6" y1="4" x2="72" y2="4" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+        {[10, 18, 26, 34, 42, 50, 58, 66].map((x) => (
+          <line key={x} x1={x} y1="6" x2={x} y2="21" stroke={accent} strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
+        ))}
       </g>
-      <g transform="translate(46 144)">
-        <rect x="0" y="0" width="36" height="15" rx="7.5" fill="#ffffff" stroke={accent} strokeWidth="2.5" />
-        <path d="M18 0 H28.5 A7.5 7.5 0 0 1 28.5 15 H18 Z" fill={softFill} stroke={accent} strokeWidth="2" />
-        <line x1="7" y1="5" x2="13" y2="5" stroke={accent} strokeWidth="1.8" strokeLinecap="round" />
+
+      {/* Spilled realistic capsules & scored tablet */}
+      {/* Capsule spilling over the bottom-left rim */}
+      <g transform="translate(76 122) rotate(-32)">
+        <ellipse cx="16" cy="14" rx="14" ry="3.5" fill="#05163f" fillOpacity="0.16" />
+        <rect x="0" y="0" width="34" height="14" rx="7" fill="#ffffff" stroke={darkAccent} strokeWidth="1.6" />
+        <path d="M17 0 H27 A7 7 0 0 1 27 14 H17 Z" fill={`url(#pill-${uid})`} />
+        <line x1="6" y1="4" x2="14" y2="4" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="19" y1="4" x2="26" y2="4" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" />
       </g>
-      <g transform="translate(124 146)">
-        <rect x="0" y="0" width="36" height="15" rx="7.5" fill="#ffffff" stroke={accent} strokeWidth="2.5" />
-        <path d="M0 7.5 A7.5 7.5 0 0 1 7.5 0 H18 V15 H7.5 A7.5 7.5 0 0 1 0 7.5 Z" fill={accent} fillOpacity="0.15" stroke={accent} strokeWidth="2" />
-        <line x1="23" y1="5" x2="29" y2="5" stroke={accent} strokeWidth="1.8" strokeLinecap="round" />
+
+      {/* Capsule in foreground left */}
+      <g transform="translate(36 155) rotate(-8)">
+        <ellipse cx="18" cy="15.5" rx="16" ry="3.5" fill="#05163f" fillOpacity="0.14" />
+        <rect x="0" y="0" width="36" height="15" rx="7.5" fill="#ffffff" stroke={darkAccent} strokeWidth="1.6" />
+        <path d="M18 0 H28.5 A7.5 7.5 0 0 1 28.5 15 H18 Z" fill={`url(#pill-${uid})`} />
+        <line x1="6" y1="4.5" x2="15" y2="4.5" stroke="#e2e8f0" strokeWidth="1.6" strokeLinecap="round" />
+        <line x1="20" y1="4.5" x2="28" y2="4.5" stroke="#ffffff" strokeOpacity="0.6" strokeWidth="1.6" strokeLinecap="round" />
       </g>
-      <g transform="translate(168 118) rotate(22)">
-        <rect x="0" y="0" width="30" height="13" rx="6.5" fill="#ffffff" stroke={accent} strokeWidth="2.5" />
-        <line x1="15" y1="0" x2="15" y2="13" stroke={accent} strokeWidth="2" />
+
+      {/* Round scored tablet in foreground center */}
+      <g transform="translate(92 154)">
+        <ellipse cx="12" cy="21" rx="11" ry="3.5" fill="#05163f" fillOpacity="0.14" />
+        <circle cx="12" cy="11" r="10.5" fill="#ffffff" stroke={darkAccent} strokeWidth="1.6" />
+        <circle cx="12" cy="11" r="8" fill={tintFill} />
+        <line x1="6.5" y1="11" x2="17.5" y2="11" stroke={accent} strokeOpacity="0.55" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M6.5 6.5 A7 7 0 0 1 16 5.5" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+      </g>
+
+      {/* Capsule in foreground right */}
+      <g transform="translate(132 158) rotate(14)">
+        <ellipse cx="17" cy="15" rx="15" ry="3" fill="#05163f" fillOpacity="0.14" />
+        <rect x="0" y="0" width="34" height="14" rx="7" fill="#ffffff" stroke={darkAccent} strokeWidth="1.6" />
+        <path d="M0 7 A7 7 0 0 1 7 0 H17 V14 H7 A7 7 0 0 1 0 7 Z" fill={`url(#pill-${uid})`} />
+        <line x1="6" y1="4" x2="14" y2="4" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" />
+      </g>
+
+      {/* Small tablet on far right */}
+      <g transform="translate(182 146)">
+        <circle cx="8" cy="8" r="7.5" fill="#ffffff" stroke={darkAccent} strokeWidth="1.5" />
+        <circle cx="8" cy="8" r="5.5" fill={softFill} />
+        <line x1="4.5" y1="8" x2="11.5" y2="8" stroke={accent} strokeOpacity="0.5" strokeWidth="1.5" strokeLinecap="round" />
       </g>
     </svg>
   );
@@ -227,14 +372,18 @@ export function ErrorStateView({
 
       <div className="container-clinic relative z-10 flex flex-col items-center px-0 text-center sm:px-8">
         <span
-          className={`mb-4 inline-flex items-center rounded-full border px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider sm:mb-6 sm:text-xs ${badgeClass}`}
+          className={`animate-hero-up mb-4 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-display text-xs font-semibold tracking-[0.02em] shadow-2xs sm:mb-6 sm:text-[0.8125rem] ${badgeClass}`}
         >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${is5xx ? "bg-rose-500" : "bg-brand"}`}
+            aria-hidden="true"
+          />
           {copy.badge}
         </span>
 
         {/* Big status code with Pill Bottle as "0" */}
         <div
-          className="flex items-center justify-center gap-1 select-none sm:gap-3"
+          className="animate-hero-up-delay-1 flex items-center justify-center gap-1 select-none sm:gap-3"
           aria-label={`Помилка ${normalized}`}
         >
           {digits.map((char, idx) =>
@@ -257,11 +406,11 @@ export function ErrorStateView({
           )}
         </div>
 
-        <h1 className="mt-4 max-w-xl text-xl font-medium tracking-[-0.025em] text-brand-navy sm:mt-6 sm:text-4xl">
+        <h1 className="animate-hero-up-delay-2 mt-4 max-w-xl text-2xl font-normal tracking-[-0.03em] text-brand-navy sm:mt-6 sm:text-4xl">
           {title ?? copy.title}
         </h1>
 
-        <p className="mt-2.5 max-w-md text-sm leading-relaxed text-ink-body sm:mt-3 sm:text-base">
+        <p className="animate-hero-up-delay-2 mt-2.5 max-w-md text-sm leading-relaxed text-ink-body sm:mt-3 sm:text-base">
           {description ?? copy.description}
         </p>
 
@@ -295,16 +444,16 @@ export function ErrorStateView({
           </form>
         ) : null}
 
-        <div className="mt-7 flex w-full max-w-xs flex-col items-stretch gap-2.5 sm:mt-8 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
+        <div className="animate-hero-up-delay-3 mt-7 flex w-full max-w-xs flex-col items-stretch gap-2.5 sm:mt-8 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
           {normalized === "401" ? (
-            <PillLink href="/admin/login" variant="primary" size="lg" className="w-full sm:w-auto">
+            <PillLink href="/admin/login" variant="primary" size="lg" dot={false} className="w-full sm:w-auto">
               <LogIn className="h-4 w-4" aria-hidden="true" />
               Увійти в кабінет
             </PillLink>
           ) : null}
 
           {onRetry ? (
-            <PillButton variant="primary" size="lg" onClick={onRetry} className="w-full sm:w-auto">
+            <PillButton variant="primary" size="lg" dot={false} onClick={onRetry} className="w-full sm:w-auto">
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Спробувати ще раз
             </PillButton>
@@ -314,39 +463,12 @@ export function ErrorStateView({
             href="/"
             variant={onRetry || normalized === "401" ? "outline" : "primary"}
             size="lg"
+            dot={false}
             className="w-full sm:w-auto"
           >
             Повернутися на головну
           </PillLink>
-
-          <Link
-            href="/contact"
-            className="inline-flex w-full items-center justify-center rounded-full border border-border-subtle bg-white px-5 py-3 text-sm font-medium text-ink transition-colors hover:border-brand hover:text-brand sm:w-auto"
-          >
-            Контакти клініки
-          </Link>
         </div>
-
-        {/* Helpful quick navigation for 404 */}
-        {normalized === "404" ? (
-          <nav
-            aria-label="Швидка навігація"
-            className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-ink-muted sm:text-sm"
-          >
-            <Link href="/services" className="hover:text-brand">
-              Послуги
-            </Link>
-            <Link href="/doctors" className="hover:text-brand">
-              Лікарі та напрямки
-            </Link>
-            <Link href="/about" className="hover:text-brand">
-              Про нас
-            </Link>
-            <Link href="/blog" className="hover:text-brand">
-              Блог
-            </Link>
-          </nav>
-        ) : null}
       </div>
     </section>
   );

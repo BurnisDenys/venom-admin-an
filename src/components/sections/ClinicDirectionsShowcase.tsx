@@ -7,6 +7,7 @@ import { MedicalDirectionIcon } from "@/components/services/MedicalDirectionIcon
 import type { Doctor } from "@/lib/types";
 import { CLINIC_DIRECTIONS } from "@/lib/directions";
 import { cn } from "@/lib/utils";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 function DirectionIcon({ slug, className }: { slug: string; className?: string }) {
   return <MedicalDirectionIcon slug={slug} className={className} />;
@@ -132,17 +133,17 @@ export function ClinicDirectionsShowcase({
 
         <div className="container-clinic relative">
           {/* Section Header */}
-          <div className="max-w-2xl">
+          <ScrollReveal className="max-w-2xl">
             <h2 className="text-[1.95rem] font-normal leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.45rem]">
               Напрямки клініки.
             </h2>
             <p className="mt-1.5 text-[0.9rem] leading-relaxed text-white/80 lg:text-[0.9375rem]">
               Оберіть потрібний медичний напрямок, щоб переглянути деталі, послуги та спеціалістів.
             </p>
-          </div>
+          </ScrollReveal>
 
           {/* Mobile & Tablet: Lightweight high-contrast list */}
-          <div className="mt-7 border-t border-white/25 lg:hidden">
+          <ScrollReveal delay={80} className="mt-7 border-t border-white/25 lg:hidden">
             {directions.map((dir) => (
               <Link
                 key={dir.badge}
@@ -163,10 +164,10 @@ export function ClinicDirectionsShowcase({
                 </span>
               </Link>
             ))}
-          </div>
+          </ScrollReveal>
 
           {/* Desktop: Smooth Pinned Split (Left Scroll-Driven List + Right Crossfade Preview) */}
-          <div className="mt-5 hidden lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
+          <ScrollReveal delay={100} className="mt-5 hidden lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
             {/* Left Column: Smooth Interactive Directions List — all 8 fit in viewport */}
             <div className="border-t border-white/20 lg:col-span-7">
               {directions.map((dir, index) => {
@@ -290,7 +291,7 @@ export function ClinicDirectionsShowcase({
                 </div>
               </Link>
             </div>
-          </div>
+          </ScrollReveal>
         </div>
       </div>
     </section>

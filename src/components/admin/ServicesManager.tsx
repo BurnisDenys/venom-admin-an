@@ -32,7 +32,7 @@ type ServiceForm = {
 
 const EMPTY_SERVICE: ServiceForm = {
   title: "",
-  category: "ultrasound-diagnostics",
+  category: "ultrasound-general",
   priceLabel: "",
   durationMin: "30",
   note: "",
@@ -157,7 +157,9 @@ export function ServicesManager({
       aftercare: dc?.aftercare ?? "",
       detailsText: dc?.details?.join("\n") ?? "",
       includedItemsText: dc?.includedItems?.join("\n") ?? "",
-      faqs: dc?.faqs?.length ? dc.faqs : [],
+      faqs: dc?.faqs?.length
+        ? dc.faqs
+        : getServiceDetailUk(localizeServiceUk(service)).faqs,
     });
     setAdvancedOpen(false);
     setEditorOpen(true);

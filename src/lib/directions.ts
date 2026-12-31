@@ -27,7 +27,7 @@ export const CLINIC_DIRECTIONS: DirectionConfig[] = [
       "Прийом за попереднім записом без черг",
     ],
     image: "/images/office/consultation-ultrasound.jpg",
-    serviceCategories: ["consultation"],
+    serviceCategories: ["consultations"],
     matchingBadges: ["Терапія", "Неврологія", "Ендокринологія", "Кардіологія", "Судинна хірургія"],
     order: 1,
   },
@@ -46,7 +46,7 @@ export const CLINIC_DIRECTIONS: DirectionConfig[] = [
       "Детальний протокол обстеження та рекомендації одразу після процедури",
     ],
     image: "/images/clinic/ultrasound-siemens.jpg",
-    serviceCategories: ["ultrasound-diagnostics", "consultation"],
+    serviceCategories: ["ultrasound-general", "ultrasound-complex", "ultrasound-packages"],
     matchingBadges: ["УЗД діагностика"],
     order: 2,
   },
@@ -65,7 +65,7 @@ export const CLINIC_DIRECTIONS: DirectionConfig[] = [
       "Підбір консервативної терапії, компресійного трикотажу та профілактики",
     ],
     image: "/images/vascular-doppler.jpg",
-    serviceCategories: ["cardiovascular-phlebology"],
+    serviceCategories: ["vascular", "compression"],
     matchingBadges: ["Судинна хірургія"],
     order: 3,
   },
@@ -84,7 +84,7 @@ export const CLINIC_DIRECTIONS: DirectionConfig[] = [
       "Персоналізовані схеми лікування та профілактичний супровід",
     ],
     image: "/images/cardiology-ecg.jpg",
-    serviceCategories: ["cardiovascular-phlebology"],
+    serviceCategories: ["cardiology"],
     matchingBadges: ["Кардіологія"],
     order: 4,
   },
@@ -103,7 +103,7 @@ export const CLINIC_DIRECTIONS: DirectionConfig[] = [
       "Індивідуальні програми відновлення рухливості",
     ],
     image: "/images/office/diagnostic-room.jpg",
-    serviceCategories: ["ultrasound-diagnostics", "consultation"],
+    serviceCategories: ["traumatology"],
     matchingBadges: ["Травматологія"],
     order: 5,
   },
@@ -122,7 +122,7 @@ export const CLINIC_DIRECTIONS: DirectionConfig[] = [
       "Рекомендації щодо догляду за шкірою та подальшого спостереження",
     ],
     image: "/images/clinic/siemens-closeup.jpg",
-    serviceCategories: ["consultation"],
+    serviceCategories: ["consultations"],
     matchingBadges: ["Онкологія", "Судинна хірургія"],
     order: 6,
   },
@@ -141,7 +141,7 @@ export const CLINIC_DIRECTIONS: DirectionConfig[] = [
       "Профілактичні огляди чоловічого здоров'я",
     ],
     image: "/images/office/ultrasound-desk.jpg",
-    serviceCategories: ["ultrasound-diagnostics", "consultation"],
+    serviceCategories: ["ultrasound-packages", "ultrasound-general", "consultations"],
     matchingBadges: ["Урологія"],
     order: 7,
   },
@@ -160,7 +160,7 @@ export const CLINIC_DIRECTIONS: DirectionConfig[] = [
       "Конфіденційність, делікатність і чіткий план подальших кроків",
     ],
     image: "/images/office/ultrasound-cabinet.jpg",
-    serviceCategories: ["ultrasound-diagnostics", "consultation"],
+    serviceCategories: ["gynecology"],
     matchingBadges: ["Онкогінекологія"],
     order: 8,
   },
@@ -268,7 +268,21 @@ export function getMatchingBadgesForService(
     return ["УЗД діагностика"];
   }
 
-  if (serviceCategory === "ultrasound-diagnostics") return ["УЗД діагностика"];
+  if (serviceCategory === "ultrasound-diagnostics" || serviceCategory === "ultrasound-general" || serviceCategory === "ultrasound-complex") {
+    return ["УЗД діагностика"];
+  }
+  if (serviceCategory === "vascular" || serviceCategory === "compression") {
+    return ["Судинна хірургія"];
+  }
+  if (serviceCategory === "cardiology") {
+    return ["Кардіологія"];
+  }
+  if (serviceCategory === "traumatology") {
+    return ["Травматологія"];
+  }
+  if (serviceCategory === "gynecology") {
+    return ["Онкогінекологія", "УЗД діагностика"];
+  }
   if (serviceCategory === "cardiovascular-phlebology") {
     return ["Кардіологія", "Судинна хірургія"];
   }
