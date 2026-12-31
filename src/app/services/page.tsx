@@ -15,13 +15,6 @@ export const metadata: Metadata = {
     "УЗД судин, лазерна коагуляція вен, склеротерапія, кардіологія, травматологія, гінекологія, чек-ап пакети та консультації вузьких спеціалістів у медичному центрі ВенОм у Дрогобичі.",
 };
 
-const STANDARD_STEPS = [
-  "01 Короткий огляд",
-  "02 Точне УЗД",
-  "03 Розбір результатів",
-  "04 Консультація одразу",
-];
-
 export default async function ServicesPage({
   searchParams,
 }: {
@@ -78,22 +71,12 @@ export default async function ServicesPage({
       {/* S2: Compact Filterable Services & Prices Catalog */}
       <section className="bg-surface-subtle py-14 md:py-20">
         <div className="container-clinic">
-          <ScrollReveal className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <ScrollReveal>
             <div>
               <p className="eyebrow-dot text-brand">Послуги та ціни</p>
               <h2 className="mt-3 text-3xl font-normal tracking-[-0.035em] text-ink sm:text-4xl">
                 Усі обстеження та консультації.
               </h2>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {STANDARD_STEPS.map((step) => (
-                <span
-                  key={step}
-                  className="rounded-full border border-border-subtle bg-white px-3 py-1 text-xs font-medium text-ink-secondary"
-                >
-                  {step}
-                </span>
-              ))}
             </div>
           </ScrollReveal>
 
