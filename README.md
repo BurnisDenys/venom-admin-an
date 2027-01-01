@@ -71,3 +71,4 @@ ADMIN_PASSWORD_HASH=<saltHex:hashHex>
 5. Replace the hero gradient backdrop with approved clinic photography if desired, and review `/legal` privacy policy with legal counsel.
 6. Verify whether persistent storage requires migrating `JsonClinicRepository` + local `public/uploads/` to a managed database and object storage (recommended for serverless hosts like Vercel).
 # venom-an
+# venom-admin-an
