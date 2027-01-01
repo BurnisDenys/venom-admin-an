@@ -46,15 +46,15 @@ function createTransporter() {
     secure,
     auth: {
       user: process.env.SMTP_USER!.trim(),
-      pass: process.env.SMTP_PASS!.trim(),
+      pass: process.env.SMTP_PASS!.replace(/\s+/g, ""),
     },
   });
 }
 
 function getFromAddress(): string {
   const custom = process.env.SMTP_FROM?.trim();
-  if (custom) return custom;
   const user = process.env.SMTP_USER?.trim() || "noreply@venomclinic.com";
+  if (custom && !custom.includes("your-clinic-email")) return custom;
   return `"Медичний центр VenOM" <${user}>`;
 }
 

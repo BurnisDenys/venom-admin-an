@@ -175,8 +175,8 @@ export default async function HomePage() {
       <PartnersMarquee />
 
       {/* Slide 2: Booking Form — clean minimal match to uploaded screenshot */}
-      <section id="booking" className="bg-white py-16 md:py-24">
-        <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
+      <section id="booking" className="scroll-mt-24 bg-white py-16 md:py-24">
+        <div className="container-clinic grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-16">
           <ScrollReveal className="lg:col-span-5 lg:pt-6">
             <h2 className="text-3xl font-normal leading-[1.08] tracking-[-0.03em] text-ink sm:text-[2.75rem]">
               Подбаймо про ваше
@@ -209,7 +209,7 @@ export default async function HomePage() {
             </p>
           </ScrollReveal>
 
-          <ScrollReveal delay={100} className="lg:col-span-7">
+          <ScrollReveal delay={100} className="lg:col-span-7 lg:pt-4">
             <BookingForm
               services={localizedServices}
               doctors={localizedDoctors}
@@ -450,7 +450,7 @@ export default async function HomePage() {
             </div>
           </ScrollReveal>
 
-          <ScrollReveal delay={100} className="lg:col-span-7">
+          <ScrollReveal delay={100} className="lg:col-span-7 lg:pt-4">
             <FaqAccordion items={homeFaqs} variant="dark" defaultOpenIndex={-1} />
           </ScrollReveal>
         </div>

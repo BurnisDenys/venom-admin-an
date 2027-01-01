@@ -1,8 +1,8 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Confetti } from "@/components/ui/Confetti";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Confetti, type ConfettiRef } from "@/components/ui/Confetti";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { PillButton } from "@/components/ui/PillButton";
 import { ServiceSelect } from "@/components/ui/ServiceSelect";
@@ -118,6 +118,8 @@ export function BookingForm({
   const [serviceId, setServiceId] = useState(defaultServiceId || services[0]?.id || "unsure");
   const [doctorId, setDoctorId] = useState(defaultDoctorId);
   const [preferredDate, setPreferredDate] = useState("");
+  const successCardRef = useRef<HTMLDivElement>(null);
+  const confettiRef = useRef<ConfettiRef>(null);
   const [selectedHour, setSelectedHour] = useState("");
   const [availableSlots, setAvailableSlots] = useState<AvailableSlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
@@ -328,6 +330,16 @@ export function BookingForm({
       }
 
       setSubmitted(true);
+      window.requestAnimationFrame(() => {
+        successCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        window.setTimeout(() => {
+          confettiRef.current?.fire({
+            particleCount: 75,
+            spread: 85,
+            origin: { x: 0.5, y: 0.55 },
+          });
+        }, 240);
+      });
     } catch (err) {
       setError(
         err instanceof Error
@@ -344,9 +356,10 @@ export function BookingForm({
   if (submitted) {
     return (
       <div
-        className={`relative overflow-hidden rounded-[2rem] border border-border-subtle/70 bg-[#f3f4f6] p-8 text-center sm:p-10 ${className}`}
+        ref={successCardRef}
+        className={`relative scroll-mt-28 overflow-hidden rounded-[2rem] border border-border-subtle/70 bg-[#f3f4f6] p-8 text-center sm:p-10 ${className}`}
       >
-        <Confetti autoFire className="z-0" />
+        <Confetti ref={confettiRef} autoFire className="z-0" />
         <div className="relative z-10">
           <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand animate-[popIn_320ms_cubic-bezier(0.22,1,0.36,1)]">
             <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
