@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronDown, EyeOff, Image as ImageIcon, Pencil, Plus, Search, Star, Trash2, Upload, X } from "lucide-react";
+import { ChevronDown, EyeOff, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
+import { ServiceIcon } from "@/components/services/ServiceIcon";
 import { PillButton } from "@/components/ui/PillButton";
 import { FaqListEditor } from "@/components/admin/FaqListEditor";
 import { showAdminToast } from "@/lib/admin-toast";
@@ -20,7 +21,6 @@ type ServiceForm = {
   icon: ServiceItem["icon"];
   featured: boolean;
   active: boolean;
-  heroImage: string;
   overviewTitle: string;
   overviewParagraphsText: string;
   whatToExpect: string;
@@ -40,7 +40,6 @@ const EMPTY_SERVICE: ServiceForm = {
   icon: "stethoscope",
   featured: false,
   active: true,
-  heroImage: "",
   overviewTitle: "",
   overviewParagraphsText: "",
   whatToExpect: "",
@@ -88,7 +87,6 @@ export function ServicesManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ServiceForm>(EMPTY_SERVICE);
   const [saving, setSaving] = useState(false);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const categoryMap = useMemo(
@@ -150,7 +148,6 @@ export function ServicesManager({
       icon: service.icon,
       featured: Boolean(service.featured),
       active: service.active !== false,
-      heroImage: dc?.heroImage ?? "",
       overviewTitle: dc?.overviewTitle ?? "",
       overviewParagraphsText: dc?.overviewParagraphs?.join("\n") ?? "",
       whatToExpect: dc?.whatToExpect ?? "",
@@ -172,7 +169,6 @@ export function ServicesManager({
     setFeedback(null);
     try {
       const detailContent = {
-        heroImage: form.heroImage.trim() || undefined,
         overviewTitle: form.overviewTitle.trim() || undefined,
         overviewParagraphs: splitLines(form.overviewParagraphsText),
         whatToExpect: form.whatToExpect.trim() || undefined,
@@ -386,7 +382,6 @@ export function ServicesManager({
               </thead>
               <tbody className="divide-y divide-[#e4e7ec]">
                 {filtered.map((srv) => {
-                  const thumb = srv.detailContent?.heroImage;
                   return (
                     <tr
                       key={srv.id}
@@ -397,18 +392,13 @@ export function ServicesManager({
                     >
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
-                          {thumb ? (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                              src={thumb}
-                              alt={srv.title}
-                              className="h-10 w-14 shrink-0 rounded-lg border border-[#e4e7ec] object-cover"
-                            />
-                          ) : (
-                            <span className="inline-flex h-10 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-[#d8dee8] bg-[#f8fafc] text-ink-muted">
-                              <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                          )}
+                          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                            {srv.icon === "none" ? (
+                              <span className="text-xs font-medium text-ink-muted">—</span>
+                            ) : (
+                              <ServiceIcon name={srv.icon} className="h-5 w-5" />
+                            )}
+                          </span>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <p className="font-semibold text-ink">{srv.title}</p>
@@ -589,20 +579,61 @@ export function ServicesManager({
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-ink">Іконка</label>
-                  <select
-                    value={form.icon}
-                    onChange={(e) =>
-                      setForm({ ...form, icon: e.target.value as ServiceItem["icon"] })
-                    }
-                    className="h-10 w-full rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-brand"
-                  >
-                    {ICON_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e4e7ec] bg-brand-soft text-brand"
+                      title="Обрана іконка"
+                    >
+                      {form.icon === "none" ? (
+                        <span className="text-xs font-medium text-ink-muted">—</span>
+                      ) : (
+                        <ServiceIcon name={form.icon} className="h-5 w-5" />
+                      )}
+                    </span>
+                    <select
+                      value={form.icon}
+                      onChange={(e) =>
+                        setForm({ ...form, icon: e.target.value as ServiceItem["icon"] })
+                      }
+                      className="h-10 min-w-0 flex-1 rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-brand"
+                    >
+                      {ICON_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
+              </div>
+
+              {/* Visual icon quick-picker */}
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {ICON_OPTIONS.map((opt) => {
+                  const selected = form.icon === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setForm({ ...form, icon: opt.value })}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-medium transition-colors",
+                        selected
+                          ? "border-brand bg-brand-soft text-brand"
+                          : "border-[#e4e7ec] bg-white text-ink-secondary hover:border-brand/40 hover:text-ink"
+                      )}
+                    >
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/80">
+                        {opt.value === "none" ? (
+                          <span className="text-[11px] text-ink-muted">—</span>
+                        ) : (
+                          <ServiceIcon name={opt.value} className="h-4 w-4" />
+                        )}
+                      </span>
+                      <span className="truncate">{opt.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div>
@@ -627,91 +658,6 @@ export function ServicesManager({
                   placeholder="Напр.: приходити натщесерце або за 15 хв до прийому"
                   className="w-full rounded-xl border border-[#e4e7ec] p-3 text-sm outline-none focus:border-brand"
                 />
-              </div>
-
-              {/* Photo upload & preview */}
-              <div className="rounded-2xl border border-[#e4e7ec] bg-[#fafbfc] p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-semibold text-ink">Фото послуги</p>
-                    <p className="text-[11px] text-ink-muted">
-                      Показується на сторінці послуги та в таблиці адмінки.
-                    </p>
-                  </div>
-                  {form.heroImage ? (
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, heroImage: "" })}
-                      className="cursor-pointer text-xs font-medium text-danger hover:underline"
-                    >
-                      Видалити фото
-                    </button>
-                  ) : null}
-                </div>
-
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  {form.heroImage ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={form.heroImage}
-                      alt={form.title || "Фото послуги"}
-                      className="h-20 w-28 shrink-0 rounded-xl border border-[#e4e7ec] object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-20 w-28 shrink-0 items-center justify-center rounded-xl border border-dashed border-[#d8dee8] bg-white text-ink-muted">
-                      <ImageIcon className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                  )}
-
-                  <div className="flex flex-1 items-center gap-2">
-                    <input
-                      type="text"
-                      value={form.heroImage}
-                      onChange={(e) => setForm({ ...form, heroImage: e.target.value })}
-                      placeholder="/images/vascular-doppler.jpg або завантажте файл"
-                      className="h-10 min-w-0 flex-1 rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-brand"
-                    />
-                    <label className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[#e4e7ec] bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand hover:text-brand">
-                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{uploadingPhoto ? "Завантаження..." : "Завантажити"}</span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        disabled={uploadingPhoto}
-                        className="sr-only"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          if (!file) return;
-                          setUploadingPhoto(true);
-                          try {
-                            const fd = new FormData();
-                            fd.append("file", file);
-                            fd.append("bucket", "services");
-                            const res = await fetch("/api/admin/media", {
-                              method: "POST",
-                              body: fd,
-                            });
-                            const data = (await res.json().catch(() => null)) as {
-                              url?: string;
-                              error?: string;
-                            } | null;
-                            if (res.ok && data?.url) {
-                              setForm((prev) => ({ ...prev, heroImage: data.url! }));
-                            } else {
-                              setFeedback({
-                                type: "err",
-                                text: data?.error || "Не вдалося завантажити фото послуги.",
-                              });
-                            }
-                          } finally {
-                            setUploadingPhoto(false);
-                          }
-                        }}
-                      />
-                    </label>
-                  </div>
-                </div>
               </div>
 
               {/* Collapsible advanced page details */}

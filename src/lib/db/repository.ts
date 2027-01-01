@@ -63,8 +63,10 @@ export type CreateReviewInput = {
   quote: string;
   status?: ReviewStatus;
   source?: ReviewSource;
+  dateLabel?: string;
   googleMapsUrl?: string;
   avatarUrl?: string;
+  avatarBg?: string;
 };
 
 export type UpdateReviewInput = {
@@ -73,8 +75,10 @@ export type UpdateReviewInput = {
   serviceLabel?: string;
   rating?: number;
   quote?: string;
+  dateLabel?: string;
   googleMapsUrl?: string;
   avatarUrl?: string;
+  avatarBg?: string;
   source?: ReviewSource;
 };
 
@@ -1064,8 +1068,8 @@ export class JsonClinicRepository implements ClinicRepository {
         quote: input.quote.trim(),
         status: input.status ?? "pending",
         source: input.source ?? "site_form",
-        dateLabel: "Відгук пацієнта",
-        avatarBg: palette.bg,
+        dateLabel: input.dateLabel?.trim() || (input.source === "google_seed" ? "Відгук у Google" : "Відгук пацієнта"),
+        avatarBg: input.avatarBg?.trim() || palette.bg,
         avatarText: palette.text,
         avatarUrl: input.avatarUrl?.trim() || undefined,
         googleMapsUrl: input.googleMapsUrl?.trim() || undefined,
@@ -1100,6 +1104,12 @@ export class JsonClinicRepository implements ClinicRepository {
           : {}),
         ...(input.avatarUrl !== undefined
           ? { avatarUrl: input.avatarUrl.trim() || undefined }
+          : {}),
+        ...(input.avatarBg !== undefined && input.avatarBg.trim()
+          ? { avatarBg: input.avatarBg.trim() }
+          : {}),
+        ...(input.dateLabel !== undefined
+          ? { dateLabel: input.dateLabel.trim() || existing.dateLabel }
           : {}),
         ...(input.source !== undefined ? { source: input.source } : {}),
         ...(input.rating !== undefined

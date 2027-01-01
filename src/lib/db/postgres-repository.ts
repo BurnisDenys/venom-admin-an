@@ -1128,6 +1128,9 @@ export class PostgresClinicRepository implements ClinicRepository {
     const serviceLabel = input.serviceLabel?.trim() || "Пацієнт клініки";
     const googleMapsUrl = input.googleMapsUrl?.trim() || null;
     const avatarUrl = input.avatarUrl?.trim() || null;
+    const avatarBg = input.avatarBg?.trim() || "#1a73e8";
+    const dateLabel =
+      input.dateLabel?.trim() || (source === "google_seed" ? "Відгук у Google" : "Відгук пацієнта");
     const verifiedLabel =
       source === "google_seed" || Boolean(googleMapsUrl)
         ? "Підтверджений відгук на Google Картах"
@@ -1135,8 +1138,8 @@ export class PostgresClinicRepository implements ClinicRepository {
 
     await pool.query(
       `INSERT INTO reviews (id, author_name, service_label, rating, quote, status, source, date_label, avatar_bg, avatar_text, avatar_url, google_maps_url, verified_label, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'Відгук пацієнта', 'bg-[#e8f0fe]', 'text-[#0b63f6]', $8, $9, $10, $11, $12)`,
-      [id, input.authorName.trim(), serviceLabel, rating, input.quote.trim(), status, source, avatarUrl, googleMapsUrl, verifiedLabel, now, now]
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'text-white', $10, $11, $12, $13, $14)`,
+      [id, input.authorName.trim(), serviceLabel, rating, input.quote.trim(), status, source, dateLabel, avatarBg, avatarUrl, googleMapsUrl, verifiedLabel, now, now]
     );
 
     return {
@@ -1147,9 +1150,9 @@ export class PostgresClinicRepository implements ClinicRepository {
       quote: input.quote.trim(),
       status,
       source,
-      dateLabel: "Відгук пацієнта",
-      avatarBg: "bg-[#e8f0fe]",
-      avatarText: "text-[#0b63f6]",
+      dateLabel,
+      avatarBg,
+      avatarText: "text-white",
       avatarUrl: avatarUrl ?? undefined,
       googleMapsUrl: googleMapsUrl ?? undefined,
       verifiedLabel,
@@ -1196,6 +1199,14 @@ export class PostgresClinicRepository implements ClinicRepository {
     if (input.avatarUrl !== undefined) {
       params.push(input.avatarUrl.trim() || null);
       sets.push(`avatar_url = $${params.length}`);
+    }
+    if (input.avatarBg !== undefined && input.avatarBg.trim()) {
+      params.push(input.avatarBg.trim());
+      sets.push(`avatar_bg = $${params.length}`);
+    }
+    if (input.dateLabel !== undefined) {
+      params.push(input.dateLabel.trim() || "Відгук у Google");
+      sets.push(`date_label = $${params.length}`);
     }
     if (input.source !== undefined) {
       params.push(input.source);

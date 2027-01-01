@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getClientIp, logAuditEvent } from "@/lib/audit";
 import { requireAdminApi } from "@/lib/auth-guard";
 import { getRepository } from "@/lib/db";
+import { isSmtpConfigured } from "@/lib/mailer";
 import type { LeadSource, LeadStatus } from "@/lib/types";
 import { createLeadSchema, leadSourceSchema, leadStatusSchema } from "@/lib/validation";
 
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   }
 
   const leads = await getRepository().listLeads({ status, source, query });
-  return NextResponse.json({ leads });
+  return NextResponse.json({ leads, smtpConfigured: isSmtpConfigured() });
 }
 
 export async function POST(request: Request) {

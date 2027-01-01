@@ -89,6 +89,7 @@ export function BlogManager({
   const [broadcastMessage, setBroadcastMessage] = useState("");
   const [sendingBroadcast, setSendingBroadcast] = useState(false);
   const [deletingSubscriberId, setDeletingSubscriberId] = useState<string | null>(null);
+  const [notifySubscribersOnPublish, setNotifySubscribersOnPublish] = useState(true);
 
   const openCreate = () => {
     setFeedback(null);
@@ -124,6 +125,7 @@ export function BlogManager({
       sections: editor.sections
         .map((s) => ({ heading: s.heading.trim(), body: s.body.trim() }))
         .filter((s) => s.heading || s.body),
+      ...(!editor.id && editor.published ? { notifySubscribers: notifySubscribersOnPublish } : {}),
     };
 
     try {
@@ -138,7 +140,7 @@ export function BlogManager({
       );
 
       const data = (await response.json().catch(() => null)) as
-        | { post?: BlogPost; error?: string }
+        | { post?: BlogPost; notifiedCount?: number; error?: string }
         | null;
 
       if (!response.ok || !data?.post) {
@@ -155,7 +157,14 @@ export function BlogManager({
           : mapped;
       });
       setEditor(null);
-      setFeedback({ type: "ok", text: isEdit ? "Статтю оновлено." : "Статтю створено." });
+      setFeedback({
+        type: "ok",
+        text: isEdit
+          ? "Статтю оновлено."
+          : data.notifiedCount
+            ? `Статтю створено та надіслано сповіщення ${data.notifiedCount} підписникам.`
+            : "Статтю створено.",
+      });
     } catch (err) {
       setFeedback({
         type: "error",
@@ -799,6 +808,20 @@ export function BlogManager({
                 ))}
               </div>
             </div>
+
+            {!editor.id && editor.published && subscribers.length > 0 ? (
+              <label className="mt-4 flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#e4e7ec] bg-[#f8fafc] px-3.5 py-2.5 text-xs font-medium text-ink">
+                <input
+                  type="checkbox"
+                  checked={notifySubscribersOnPublish}
+                  onChange={(e) => setNotifySubscribersOnPublish(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#d0d5dd] text-brand focus:ring-brand"
+                />
+                <span>
+                  Надіслати email-сповіщення про нову статтю всім підписникам ({subscribers.length})
+                </span>
+              </label>
+            ) : null}
 
             <div className="mt-6 flex items-center justify-end gap-3 border-t border-[#e4e7ec] pt-4">
               <button

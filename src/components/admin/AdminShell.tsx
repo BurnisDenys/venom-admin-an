@@ -14,8 +14,11 @@ import {
   Home,
   Image as ImageIcon,
   Inbox,
+  Laptop,
   LogOut,
+  Mail,
   Menu,
+  MessageCircle,
   MessageSquareQuote,
   Search,
   Settings,
@@ -161,6 +164,7 @@ export function AdminShell({
   const [desktopNotifPerm, setDesktopNotifPerm] = useState<NotificationPermission | "unsupported">(
     "default"
   );
+  const [smtpConfigured, setSmtpConfigured] = useState<boolean | null>(null);
   const [toast, setToast] = useState<AdminToastPayload | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -195,6 +199,19 @@ export function AdminShell({
     }
   };
 
+  const sendTestLaptopNotification = () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    if (Notification.permission !== "granted") {
+      void requestDesktopNotifications();
+      return;
+    }
+    showAdminToast("Тестове сповіщення надіслано на ноутбук");
+    new Notification(`Тестове сповіщення — ${clinicShortName}`, {
+      body: "Сповіщення на ноутбук працюють коректно. Нові заявки з'являтимуться миттєво.",
+      tag: "venom-test-notif",
+    });
+  };
+
   useEffect(() => {
     if (!hasPermission(role, "leads:read")) return;
     let active = true;
@@ -226,8 +243,11 @@ export function AdminShell({
       try {
         const res = await fetch("/api/admin/leads?status=new", { cache: "no-store" });
         if (!res.ok || !active) return;
-        const data = (await res.json()) as { leads?: Lead[] };
+        const data = (await res.json()) as { leads?: Lead[]; smtpConfigured?: boolean };
         const fresh = data.leads ?? [];
+        if (typeof data.smtpConfigured === "boolean") {
+          setSmtpConfigured(data.smtpConfigured);
+        }
         setLiveNewLeads(fresh);
 
         const newlyArrived = fresh.filter((l) => !seenLeadIdsRef.current.has(l.id));
@@ -614,61 +634,129 @@ export function AdminShell({
               </button>
 
               {notifOpen ? (
-                <div className="fixed right-3 top-[4.25rem] z-50 w-[calc(100vw-1.5rem)] max-w-80 rounded-2xl border border-[#e4e7ec] bg-white p-3 shadow-xl animate-[popIn_180ms_cubic-bezier(0.22,1,0.36,1)] sm:absolute sm:right-0 sm:top-11 sm:w-80">
-                  <div className="flex items-center justify-between border-b border-[#f0f2f5] pb-2">
-                    <p className="text-xs font-semibold text-ink">Сповіщення</p>
-                    <span className="text-[11px] text-ink-muted">
-                      {totalNotifications > 0 ? `${totalNotifications} активних` : "Усе чисто"}
-                    </span>
+                <div className="fixed right-3 top-[4.25rem] z-50 w-[calc(100vw-1.5rem)] max-w-[23.5rem] overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white shadow-2xl animate-[popIn_180ms_cubic-bezier(0.22,1,0.36,1)] sm:absolute sm:right-0 sm:top-11 sm:w-[23.5rem]">
+                  {/* Header */}
+                  <div className="flex items-center justify-between border-b border-[#eef0f4] bg-[#fafbfc] px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                        <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <p className="text-xs font-semibold text-ink">Сповіщення</p>
+                      {totalNotifications > 0 ? (
+                        <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+                          {totalNotifications}
+                        </span>
+                      ) : null}
+                    </div>
+                    <Link
+                      href="/admin/leads"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-[11px] font-semibold text-brand hover:underline"
+                    >
+                      Усі заявки →
+                    </Link>
                   </div>
 
-                  {/* Desktop / Laptop Notification Toggle */}
-                  {desktopNotifPerm !== "unsupported" ? (
-                    <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#f8fafc] px-3 py-2 text-[11px]">
-                      <span className="font-medium text-ink-secondary">На ноутбук:</span>
-                      {desktopNotifPerm === "granted" ? (
-                        <span className="rounded-full bg-[#ecfdf3] px-2 py-0.5 font-semibold text-[#027a48]">
-                          Увімкнено
+                  {/* Channels status */}
+                  <div className="space-y-1.5 border-b border-[#eef0f4] bg-white px-3.5 py-2.5">
+                    {desktopNotifPerm !== "unsupported" ? (
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-[#f8fafc] px-3 py-2 text-[11px]">
+                        <span className="flex items-center gap-2 font-medium text-ink">
+                          <Laptop className="h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
+                          <span>На ноутбук</span>
                         </span>
-                      ) : desktopNotifPerm === "denied" ? (
-                        <span className="text-ink-muted">Заблоковано в браузері</span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={requestDesktopNotifications}
-                          className="cursor-pointer rounded-full bg-brand px-2.5 py-0.5 font-semibold text-white transition-colors hover:bg-brand-hover"
-                        >
-                          Увімкнути
-                        </button>
-                      )}
-                    </div>
-                  ) : null}
+                        {desktopNotifPerm === "granted" ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded-full bg-[#ecfdf3] px-2 py-0.5 font-semibold text-[#027a48]">
+                              Увімкнено
+                            </span>
+                            <button
+                              type="button"
+                              onClick={sendTestLaptopNotification}
+                              className="cursor-pointer rounded-full border border-[#e4e7ec] bg-white px-2 py-0.5 font-semibold text-ink-secondary transition-colors hover:border-brand hover:text-brand"
+                            >
+                              Тест
+                            </button>
+                          </div>
+                        ) : desktopNotifPerm === "denied" ? (
+                          <span className="text-danger">Заблоковано в браузері</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={requestDesktopNotifications}
+                            className="cursor-pointer rounded-full bg-brand px-2.5 py-0.5 font-semibold text-white transition-colors hover:bg-brand-hover"
+                          >
+                            Увімкнути
+                          </button>
+                        )}
+                      </div>
+                    ) : null}
 
-                  <div className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-[#f8fafc] px-3 py-2 text-[11px]">
+                      <span className="flex items-center gap-2 font-medium text-ink">
+                        <Mail className="h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
+                        <span>На телефон (Email)</span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {smtpConfigured === true ? (
+                          <span className="rounded-full bg-[#ecfdf3] px-2 py-0.5 font-semibold text-[#027a48]">
+                            Активно
+                          </span>
+                        ) : smtpConfigured === false ? (
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
+                            Потрібен SMTP
+                          </span>
+                        ) : null}
+                        <Link
+                          href="/admin/clinic"
+                          onClick={() => setNotifOpen(false)}
+                          className="rounded-full border border-[#e4e7ec] bg-white px-2 py-0.5 font-semibold text-ink-secondary transition-colors hover:border-brand hover:text-brand"
+                        >
+                          Налаштувати
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Notifications list */}
+                  <div className="max-h-72 space-y-1.5 overflow-y-auto p-3">
                     {liveNewLeads.map((lead) => {
                       const timeStr = new Intl.DateTimeFormat("uk-UA", {
                         hour: "2-digit",
                         minute: "2-digit",
                       }).format(new Date(lead.createdAt));
+                      const isChat = lead.source === "floating_drawer";
                       return (
                         <Link
                           key={lead.id}
                           href={`/admin/leads?leadId=${lead.id}`}
                           onClick={() => setNotifOpen(false)}
-                          className="flex items-start justify-between gap-2 rounded-xl bg-[#f5f9ff] px-3 py-2 text-xs transition-colors hover:bg-[#e8f0fe]"
+                          className="flex items-start gap-2.5 rounded-xl border border-[#eef2f8] bg-[#f8fbff] p-2.5 text-xs transition-colors hover:border-brand/30 hover:bg-[#edf4ff]"
                         >
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-ink">
-                              Нова заявка · {lead.fullName}
-                            </p>
+                          <span
+                            className={cn(
+                              "mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
+                              isChat ? "bg-brand text-white" : "bg-brand-soft text-brand"
+                            )}
+                          >
+                            {isChat ? (
+                              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="truncate font-semibold text-ink">{lead.fullName}</p>
+                              <span className="shrink-0 text-[10px] font-semibold text-brand tabular-nums">
+                                {timeStr}
+                              </span>
+                            </div>
                             <p className="mt-0.5 truncate text-[11px] text-ink-muted">
-                              {lead.serviceName || lead.subject || "Звернення"} ·{" "}
-                              {lead.phone && lead.phone !== "—" ? lead.phone : "Чат"}
+                              {isChat ? "Швидкий чат" : lead.serviceName || lead.subject || "Нова заявка"} ·{" "}
+                              {lead.phone && lead.phone !== "—" ? lead.phone : "Без номера"}
                             </p>
                           </div>
-                          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-brand tabular-nums ring-1 ring-[#e4e7ec]">
-                            {timeStr}
-                          </span>
                         </Link>
                       );
                     })}
@@ -677,7 +765,7 @@ export function AdminShell({
                       <Link
                         href="/admin/reviews"
                         onClick={() => setNotifOpen(false)}
-                        className="flex items-center justify-between rounded-xl bg-amber-50/80 px-3 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100/80"
+                        className="flex items-center justify-between rounded-xl border border-amber-200/70 bg-amber-50/80 px-3 py-2.5 text-xs font-medium text-amber-900 hover:bg-amber-100/80"
                       >
                         <span>Відгуки на модерації</span>
                         <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">
@@ -687,9 +775,12 @@ export function AdminShell({
                     ) : null}
 
                     {totalNotifications === 0 ? (
-                      <p className="py-4 text-center text-xs text-ink-muted">
-                        Нових сповіщень немає
-                      </p>
+                      <div className="py-6 text-center">
+                        <Bell className="mx-auto h-5 w-5 text-ink-muted/50" aria-hidden="true" />
+                        <p className="mt-1.5 text-xs font-medium text-ink-muted">
+                          Нових сповіщень немає
+                        </p>
+                      </div>
                     ) : null}
                   </div>
                 </div>

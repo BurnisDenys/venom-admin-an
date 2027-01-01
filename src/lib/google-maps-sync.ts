@@ -1,12 +1,26 @@
 import { getRepository } from "@/lib/db";
 import type { ClinicInfo } from "@/lib/types";
 
-const DEFAULT_SYNC_DAYS = 3;
+const DEFAULT_SYNC_DAYS = 7;
 const RETRY_COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6 hours after a failed or unconfigured attempt
-const FETCH_TIMEOUT_MS = 3500;
+const FETCH_TIMEOUT_MS = 4500;
 
 let inFlightSync: Promise<GoogleSyncResult> | null = null;
 let lastAttemptAt = 0;
+
+export type GooglePlaceReviewPayload = {
+  name?: string;
+  rating?: number;
+  relativePublishTimeDescription?: string;
+  publishTime?: string;
+  text?: { text?: string; languageCode?: string };
+  originalText?: { text?: string; languageCode?: string };
+  authorAttribution?: {
+    displayName?: string;
+    uri?: string;
+    photoUri?: string;
+  };
+};
 
 export type GoogleSyncResult = {
   updated: boolean;
@@ -14,6 +28,9 @@ export type GoogleSyncResult = {
   reviewCount: number;
   ratingUpdatedAt?: string;
   googlePlaceId?: string;
+  syncedReviewsCount?: number;
+  createdReviewsCount?: number;
+  updatedReviewsCount?: number;
   source?: "places-api" | "maps-html" | "cache";
   reason?: string;
 };
@@ -44,7 +61,12 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
 async function fetchViaPlacesApi(
   clinic: ClinicInfo,
   apiKey: string
-): Promise<{ rating: number; reviewCount: number; placeId: string } | null> {
+): Promise<{
+  rating: number;
+  reviewCount: number;
+  placeId: string;
+  reviews: GooglePlaceReviewPayload[];
+} | null> {
   let placeId = process.env.GOOGLE_PLACE_ID?.trim() || clinic.googlePlaceId?.trim() || "";
 
   if (!placeId) {
@@ -56,7 +78,7 @@ async function fetchViaPlacesApi(
       headers: {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": apiKey,
-        "X-Goog-FieldMask": "places.id,places.rating,places.userRatingCount",
+        "X-Goog-FieldMask": "places.id,places.rating,places.userRatingCount,places.reviews",
       },
       body: JSON.stringify({ textQuery: query, languageCode: "uk" }),
     });
@@ -66,7 +88,12 @@ async function fetchViaPlacesApi(
     }
 
     const searchData = (await searchRes.json()) as {
-      places?: Array<{ id?: string; rating?: number; userRatingCount?: number }>;
+      places?: Array<{
+        id?: string;
+        rating?: number;
+        userRatingCount?: number;
+        reviews?: GooglePlaceReviewPayload[];
+      }>;
     };
     const first = searchData.places?.[0];
     if (!first) return null;
@@ -80,6 +107,7 @@ async function fetchViaPlacesApi(
         rating: Math.round(first.rating * 10) / 10,
         reviewCount: Math.round(first.userRatingCount),
         placeId: first.id,
+        reviews: Array.isArray(first.reviews) ? first.reviews : [],
       };
     }
 
@@ -89,12 +117,12 @@ async function fetchViaPlacesApi(
   if (!placeId) return null;
 
   const detailsRes = await fetchWithTimeout(
-    `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`,
+    `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=uk`,
     {
       method: "GET",
       headers: {
         "X-Goog-Api-Key": apiKey,
-        "X-Goog-FieldMask": "id,rating,userRatingCount",
+        "X-Goog-FieldMask": "id,rating,userRatingCount,reviews",
       },
     }
   );
@@ -107,6 +135,7 @@ async function fetchViaPlacesApi(
     id?: string;
     rating?: number;
     userRatingCount?: number;
+    reviews?: GooglePlaceReviewPayload[];
   };
 
   if (typeof data.rating !== "number" || typeof data.userRatingCount !== "number") {
@@ -117,6 +146,101 @@ async function fetchViaPlacesApi(
     rating: Math.round(data.rating * 10) / 10,
     reviewCount: Math.round(data.userRatingCount),
     placeId: data.id || placeId,
+    reviews: Array.isArray(data.reviews) ? data.reviews : [],
+  };
+}
+
+function normalizePhotoUri(raw?: string): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("//")) return `https:${trimmed}`;
+  return trimmed;
+}
+
+async function upsertGooglePlaceReviews(
+  googleReviews: GooglePlaceReviewPayload[]
+): Promise<{ syncedReviewsCount: number; createdReviewsCount: number; updatedReviewsCount: number }> {
+  if (googleReviews.length === 0) {
+    return { syncedReviewsCount: 0, createdReviewsCount: 0, updatedReviewsCount: 0 };
+  }
+
+  // Only import 4★ and 5★ reviews, prioritizing 5★ reviews first
+  const eligibleReviews = [...googleReviews]
+    .filter((item) => {
+      const r = typeof item.rating === "number" ? Math.round(item.rating) : 0;
+      return r >= 4;
+    })
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+
+  const repo = getRepository();
+  const existing = await repo.listReviews();
+  let createdReviewsCount = 0;
+  let updatedReviewsCount = 0;
+
+  for (const item of eligibleReviews) {
+    const authorName = item.authorAttribution?.displayName?.trim();
+    const quote = (item.text?.text || item.originalText?.text || "").trim();
+    const rating = typeof item.rating === "number" ? Math.min(5, Math.max(4, Math.round(item.rating))) : 5;
+    if (!authorName || quote.length < 5) continue;
+
+    // Only store the real Google user profile/contributor URL, never a generic clinic search URL
+    const googleMapsUrl = item.authorAttribution?.uri?.trim() || undefined;
+    const avatarUrl = normalizePhotoUri(item.authorAttribution?.photoUri);
+    const dateLabel = item.relativePublishTimeDescription?.trim() || "Відгук у Google";
+
+    const match = existing.find((rev) => {
+      if (item.authorAttribution?.uri && rev.googleMapsUrl === item.authorAttribution.uri.trim()) {
+        return true;
+      }
+      return (
+        rev.source === "google_seed" &&
+        rev.authorName.trim().toLowerCase() === authorName.toLowerCase()
+      );
+    });
+
+    if (match) {
+      // Respect admin rejection if admin explicitly hid this review
+      if (match.status === "rejected") continue;
+
+      const needsUpdate =
+        match.quote !== quote ||
+        match.rating !== rating ||
+        (avatarUrl && match.avatarUrl !== avatarUrl) ||
+        (googleMapsUrl && match.googleMapsUrl !== googleMapsUrl) ||
+        match.dateLabel !== dateLabel;
+
+      if (needsUpdate) {
+        await repo.updateReview(match.id, {
+          rating,
+          quote,
+          dateLabel,
+          ...(googleMapsUrl ? { googleMapsUrl } : {}),
+          ...(avatarUrl ? { avatarUrl } : {}),
+          source: "google_seed",
+        });
+        updatedReviewsCount += 1;
+      }
+    } else {
+      const created = await repo.createReview({
+        authorName,
+        serviceLabel: "Пацієнт клініки · Google",
+        rating,
+        quote,
+        status: "approved",
+        source: "google_seed",
+        dateLabel,
+        googleMapsUrl,
+        avatarUrl,
+      });
+      existing.unshift(created);
+      createdReviewsCount += 1;
+    }
+  }
+
+  return {
+    syncedReviewsCount: eligibleReviews.length,
+    createdReviewsCount,
+    updatedReviewsCount,
   };
 }
 
@@ -211,18 +335,22 @@ async function performSync(force: boolean): Promise<GoogleSyncResult> {
       const result = await fetchViaPlacesApi(clinic, apiKey);
       if (result) {
         const now = new Date().toISOString();
-        const updated = await repo.updateClinic({
-          rating: result.rating,
-          reviewCount: result.reviewCount,
-          ratingUpdatedAt: now,
-          googlePlaceId: result.placeId,
-        });
+        const [updated, reviewStats] = await Promise.all([
+          repo.updateClinic({
+            rating: result.rating,
+            reviewCount: result.reviewCount,
+            ratingUpdatedAt: now,
+            googlePlaceId: result.placeId,
+          }),
+          upsertGooglePlaceReviews(result.reviews),
+        ]);
         return {
           updated: true,
           rating: updated.rating,
           reviewCount: updated.reviewCount,
           ratingUpdatedAt: updated.ratingUpdatedAt,
           googlePlaceId: updated.googlePlaceId,
+          ...reviewStats,
           source: "places-api",
         };
       }

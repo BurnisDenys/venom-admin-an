@@ -24,6 +24,7 @@ async function handleSync(request: Request) {
     revalidatePath("/");
     revalidatePath("/about");
     revalidatePath("/contact");
+    revalidatePath("/admin/reviews");
   }
 
   return NextResponse.json(result);

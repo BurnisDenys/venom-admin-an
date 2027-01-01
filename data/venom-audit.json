@@ -1,5 +1,443 @@
 [
   {
+    "id": "b8602915-8e7d-4dda-aa63-9f57cb6e430c",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "lead_update",
+    "entityType": "lead",
+    "entityId": "lead-2991a2af",
+    "details": {
+      "status": "contacted"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:36:06.263Z"
+  },
+  {
+    "id": "5c29977c-6f3a-4096-94f9-661da5c87efa",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-vascular-neck",
+    "details": {
+      "title": "УЗД судин шиї",
+      "priceLabel": "800 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:31:13.087Z"
+  },
+  {
+    "id": "403527aa-ac92-41fa-a85f-5f34a4a8c625",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "service_update",
+    "entityType": "service",
+    "entityId": "svc-vascular-neck",
+    "details": {
+      "title": "УЗД судин шиї",
+      "priceLabel": "800 грн"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:31:12.927Z"
+  },
+  {
+    "id": "d98d8bfb-0201-4497-8fac-49fe882fb127",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-6",
+    "details": {
+      "authorName": "Ірина Шуригайло",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Завжди привітний персонал і якісні послуги!",
+      "googleMapsUrl": "https://maps.app.goo.gl/R7gDQgQM4jj8Guh4A",
+      "avatarUrl": "",
+      "avatarBg": "#1a73e8"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:31:02.991Z"
+  },
+  {
+    "id": "4d16a1b3-0bea-491c-83cd-ea3f159de60e",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-5",
+    "details": {
+      "status": "approved"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:30:20.873Z"
+  },
+  {
+    "id": "8c98bbd1-e46d-4957-b16c-7fbfcc2efe6f",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-5",
+    "details": {
+      "status": "rejected"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:30:19.363Z"
+  },
+  {
+    "id": "d54c605b-6cd8-4fdb-8679-a13295488a16",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-5",
+    "details": {
+      "authorName": "Olena Grynchyshyn",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Лікар-травматолог Черненко В.О. детально вислухав мої скарги, провів огляд, усе зрозуміло пояснив і надав необхідні рекомендації щодо лікування.\nРекомендую лікаря як уважного та кваліфікованого",
+      "googleMapsUrl": "https://maps.app.goo.gl/Wpem1NtQsZNaYMuL8",
+      "avatarUrl": "https://lh3.googleusercontent.com/a-/ALV-UjVaQuDanGSUA9fYMulEeJSCeFqwHdFFzpomcwl2tkNkiwSK7oEd=w47-h47-p-rp-mo-br100",
+      "avatarBg": "#ea4335"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:29:45.552Z"
+  },
+  {
+    "id": "e984a0bc-46df-49a9-83c6-9a623eaac8b9",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-4",
+    "details": {
+      "authorName": "Світлана Українець",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Рекомендую медичний центр «Веном»\nПривітні та дбайливі адміністратори, лікарі все зрозуміло пояснюють після діагностики. Все вчасно. Дуже дякую",
+      "googleMapsUrl": "https://maps.app.goo.gl/kXVKoyqJJ6DGH1ia6",
+      "avatarUrl": "",
+      "avatarBg": "#e37400"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:28:35.534Z"
+  },
+  {
+    "id": "d945c304-0448-4d73-8a95-3bf0b09da2b5",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-3",
+    "details": {
+      "authorName": "Віра Коваль",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Велика подяка кардіологу Л.Л.Трефаненко за допомогу і підтримку в лікуванні.Дякую за професіоналізм,спокій і людяність!!!",
+      "googleMapsUrl": "https://maps.app.goo.gl/q8bcodRqJZqdCKJ87",
+      "avatarUrl": "",
+      "avatarBg": "#ea4335"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:27:21.183Z"
+  },
+  {
+    "id": "ed9d66a5-1ed1-404c-8049-33b2ae74d2ea",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-2",
+    "details": {
+      "authorName": "Тетяна Грицай",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Дякую за обстеження, сервіс на висоті. Ольга Василівна Андрусів супер фахівець👍🙂♥️…",
+      "googleMapsUrl": "https://maps.app.goo.gl/ap2ezxS7sPFF6stHA",
+      "avatarUrl": "",
+      "avatarBg": "#1a73e8"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:27:11.134Z"
+  },
+  {
+    "id": "3a342f09-2e94-4c36-85df-3f31aab375c9",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-1",
+    "details": {
+      "authorName": "Христина Ростова",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Була сьогодні у лікаря Мокринського Олега Євгеновича, задоволена , все пояснив розʼяснив дуже чітко і зрозуміло , дав відповідь на всі мої запитання. Щиро дякую за професіоналіз .",
+      "googleMapsUrl": "https://maps.app.goo.gl/Mn2Dq4Y1rQLBLboV7",
+      "avatarUrl": "",
+      "avatarBg": "#34a853"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:26:55.177Z"
+  },
+  {
+    "id": "13740a03-200b-454c-8c11-b01ddf856028",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-1",
+    "details": {
+      "authorName": "Христина Ростова",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Була сьогодні у лікаря Мокринського Олега Євгеновича, задоволена , все пояснив розʼяснив дуже чітко і зрозуміло , дав відповідь на всі мої запитання. Щиро дякую за професіоналіз .",
+      "googleMapsUrl": "https://maps.app.goo.gl/Mn2Dq4Y1rQLBLboV7",
+      "avatarUrl": "",
+      "avatarBg": "#9334e6"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:23:46.716Z"
+  },
+  {
+    "id": "bb55c239-e9c5-4faa-a665-337cc8329910",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-1",
+    "details": {
+      "authorName": "Христина Ростова",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Була сьогодні у лікаря Мокринського Олега Євгеновича, задоволена , все пояснив розʼяснив дуже чітко і зрозуміло , дав відповідь на всі мої запитання. Щиро дякую за професіоналіз .",
+      "googleMapsUrl": "https://maps.app.goo.gl/Mn2Dq4Y1rQLBLboV7",
+      "avatarUrl": "",
+      "avatarBg": "#e37400"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:22:21.104Z"
+  },
+  {
+    "id": "1d717c31-d12e-47db-9bc4-a139f4eabc22",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-1",
+    "details": {
+      "authorName": "Христина Ростова",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Була сьогодні у лікаря Мокринського Олега Євгеновича, задоволена , все пояснив розʼяснив дуже чітко і зрозуміло , дав відповідь на всі мої запитання. Щиро дякую за професіоналіз .",
+      "googleMapsUrl": "https://maps.app.goo.gl/Mn2Dq4Y1rQLBLboV7",
+      "avatarUrl": ""
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:19:34.763Z"
+  },
+  {
+    "id": "1604a6a1-c748-4312-b3cc-8adae172c6f9",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-1",
+    "details": {
+      "authorName": "Христина Ростова",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Була сьогодні у лікаря Мокринського Олега Євгеновича, задоволена , все пояснив розʼяснив дуже чітко і зрозуміло , дав відповідь на всі мої запитання. Щиро дякую за професіоналіз .",
+      "googleMapsUrl": "https://maps.app.goo.gl/Mn2Dq4Y1rQLBLboV7",
+      "avatarUrl": ""
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:19:25.964Z"
+  },
+  {
+    "id": "75cc8a9b-c7e4-4aaa-8f5f-51e009eaa172",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-3",
+    "details": {
+      "authorName": "Віра Коваль",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Велика подяка кардіологу Л.Л.Трефаненко за допомогу і підтримку в лікуванні.Дякую за професіоналізм,спокій і людяність!!!",
+      "googleMapsUrl": "https://maps.app.goo.gl/q8bcodRqJZqdCKJ87",
+      "avatarUrl": ""
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:17:54.396Z"
+  },
+  {
+    "id": "59391850-82b9-4a1b-b2bf-8c1c79a3a97e",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-2",
+    "details": {
+      "authorName": "Тетяна Грицай",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Дякую за обстеження, сервіс на висоті. Ольга Василівна Андрусів супер фахівець👍🙂♥️…",
+      "googleMapsUrl": "https://maps.app.goo.gl/ap2ezxS7sPFF6stHA",
+      "avatarUrl": ""
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:17:13.232Z"
+  },
+  {
+    "id": "ecc53802-2ded-4316-b3ae-6afe249fbfb7",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-1",
+    "details": {
+      "authorName": "Христина Ростова",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Була сьогодні у лікаря Мокринського Олега Євгеновича, задоволена , все пояснив розʼяснив дуже чітко і зрозуміло , дав відповідь на всі мої запитання. Щиро дякую за професіоналіз .",
+      "googleMapsUrl": "https://maps.app.goo.gl/Mn2Dq4Y1rQLBLboV7",
+      "avatarUrl": ""
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:15:17.703Z"
+  },
+  {
+    "id": "a786f02d-4cd2-4193-9265-fdb92206c828",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-1",
+    "details": {
+      "authorName": "Христина Ростова",
+      "serviceLabel": "УЗД судин (флебологія)",
+      "rating": 5,
+      "quote": "Була сьогодні у лікаря Мокринського Олега Євгеновича, задоволена , все пояснив розʼяснив дуже чітко і зрозуміло , дав відповідь на всі мої запитання. Щиро дякую за професіоналіз .",
+      "googleMapsUrl": "https://maps.app.goo.gl/Mn2Dq4Y1rQLBLboV7",
+      "avatarUrl": ""
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:14:23.225Z"
+  },
+  {
+    "id": "00177495-0fcb-4092-99e6-1b58c0883ecc",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-77b4cd6f",
+    "details": {
+      "status": "approved",
+      "authorName": "Оксана Мамчак",
+      "serviceLabel": "УЗД діагностика",
+      "rating": 5,
+      "quote": "Хочу висловити щиру подяку медичному центру та особисто Юлії Вовчиній за професіоналізм, уважність і доброзичливе ставлення. Дуже приємно зустрічати людей, які не просто виконують свою роботу, а й ставляться до пацієнтів із турботою та розумінням. Дякую за Вашу працю, людяність і тепле ставлення! ❤️",
+      "googleMapsUrl": "https://maps.app.goo.gl/9EshhDjGMAQum1xZ9",
+      "avatarUrl": "https://lh3.googleusercontent.com/a-/ALV-UjUMRph5AQshRK6P22cOnRGisDVXtiEjahn1Q_zqkwfs3uaT9Gqo=w47-h47-p-rp-mo-br100"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T13:00:11.191Z"
+  },
+  {
+    "id": "9e7df97d-a442-4704-b42a-de1d29e65e81",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.update",
+    "entityType": "review",
+    "entityId": "rev-77b4cd6f",
+    "details": {
+      "status": "approved",
+      "authorName": "Оксана Мамчак",
+      "serviceLabel": "",
+      "rating": 5,
+      "quote": "Хочу висловити щиру подяку медичному центру та особисто Юлії Вовчиній за професіоналізм, уважність і доброзичливе ставлення. Дуже приємно зустрічати людей, які не просто виконують свою роботу, а й ставляться до пацієнтів із турботою та розумінням. Дякую за Вашу працю, людяність і тепле ставлення! ❤️",
+      "googleMapsUrl": "https://maps.app.goo.gl/9EshhDjGMAQum1xZ9",
+      "avatarUrl": "https://lh3.googleusercontent.com/a-/ALV-UjUMRph5AQshRK6P22cOnRGisDVXtiEjahn1Q_zqkwfs3uaT9Gqo=w47-h47-p-rp-mo-br100"
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T12:59:07.180Z"
+  },
+  {
+    "id": "2e28bda8-a514-41dc-9bb3-ddf4ce205522",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.create",
+    "entityType": "review",
+    "entityId": "rev-77b4cd6f",
+    "details": {
+      "authorName": "Оксана Мамчак",
+      "status": "approved",
+      "rating": 5
+    },
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T11:53:54.867Z"
+  },
+  {
+    "id": "c10655ef-4afc-42af-8eba-03891d5298f3",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.delete",
+    "entityType": "review",
+    "entityId": "rev-790472aa",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T11:46:49.117Z"
+  },
+  {
+    "id": "d8e09b46-6f0f-469e-94ff-d9a4f2461d49",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "review.delete",
+    "entityType": "review",
+    "entityId": "rev-1bfcb38d",
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T11:46:47.198Z"
+  },
+  {
+    "id": "b99a7eab-b6e3-418c-afb3-437d76c25cf9",
+    "userId": "env-admin",
+    "userEmail": "admin@venomclinic.com",
+    "userRole": "super_admin",
+    "action": "login",
+    "entityType": "auth",
+    "entityId": null,
+    "details": {},
+    "ipAddress": "::ffff:127.0.0.1",
+    "createdAt": "2027-01-01T11:34:06.929Z"
+  },
+  {
     "id": "a3996412-c6b0-40bb-96ef-a28b47e07738",
     "userId": "env-admin",
     "userEmail": "admin@venomclinic.com",

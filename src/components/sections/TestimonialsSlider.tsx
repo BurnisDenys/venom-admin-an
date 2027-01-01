@@ -16,6 +16,19 @@ import { GoogleAvatar, GoogleMark } from "@/components/ui/GoogleAvatar";
 import type { PatientReview } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+function isGoogleReviewUrl(url?: string): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.includes("/maps/search/")) return false;
+  return (
+    trimmed.includes("maps.app.goo.gl/") ||
+    trimmed.includes("goo.gl/maps/") ||
+    trimmed.includes("/maps/contrib/") ||
+    trimmed.includes("/maps/reviews/") ||
+    trimmed.includes("/maps/place/")
+  );
+}
+
 type ReviewCardItem = Pick<
   PatientReview,
   | "id"
@@ -226,6 +239,7 @@ export function TestimonialsSlider({
                     <GoogleAvatar
                       authorName={review.authorName}
                       avatarUrl={review.avatarUrl}
+                      avatarBg={review.avatarBg}
                       size="sm"
                     />
                     <div className="min-w-0">
@@ -283,34 +297,62 @@ export function TestimonialsSlider({
                     </p>
                   </div>
 
-                  {/* Author row with clickable name -> direct Google profile link */}
+                  {/* Author row: direct real Google profile link if available, otherwise verified review modal */}
                   <div className="mt-7 flex items-center justify-between gap-3 border-t border-border-subtle/60 pt-4">
-                    <a
-                      href={review.googleMapsUrl || googleMapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex min-w-0 cursor-pointer items-center gap-3.5 text-left"
-                      title="Відкрити профіль користувача в Google"
-                    >
-                      <GoogleAvatar
-                        authorName={review.authorName}
-                        avatarUrl={review.avatarUrl}
-                        size="md"
-                        className="transition-transform duration-200 group-hover:scale-105"
-                      />
-                      <div className="min-w-0">
-                        <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-ink transition-colors group-hover:text-brand">
-                          <span className="truncate underline-offset-4 group-hover:underline">
-                            {review.authorName}
+                    {isGoogleReviewUrl(review.googleMapsUrl) ? (
+                      <a
+                        href={review.googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex min-w-0 cursor-pointer items-center gap-3.5 text-left"
+                        title="Переглянути відгук у Google"
+                      >
+                        <GoogleAvatar
+                          authorName={review.authorName}
+                          avatarUrl={review.avatarUrl}
+                          avatarBg={review.avatarBg}
+                          size="md"
+                        />
+                        <div className="min-w-0">
+                          <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-ink transition-colors group-hover:text-brand">
+                            <span className="truncate underline-offset-4 group-hover:underline">
+                              {review.authorName}
+                            </span>
+                            <BadgeCheck
+                              className="h-4 w-4 shrink-0 text-brand"
+                              aria-hidden="true"
+                            />
                           </span>
-                          <BadgeCheck
-                            className="h-4 w-4 shrink-0 text-brand"
-                            aria-hidden="true"
-                          />
-                        </span>
-                        <p className="truncate text-xs text-ink-muted">{review.serviceLabel}</p>
-                      </div>
-                    </a>
+                          <p className="truncate text-xs text-ink-muted">{review.serviceLabel}</p>
+                        </div>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedReview(review)}
+                        className="group flex min-w-0 cursor-pointer items-center gap-3.5 text-left"
+                        title="Переглянути підтверджений відгук Google"
+                      >
+                        <GoogleAvatar
+                          authorName={review.authorName}
+                          avatarUrl={review.avatarUrl}
+                          avatarBg={review.avatarBg}
+                          size="md"
+                        />
+                        <div className="min-w-0">
+                          <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-ink transition-colors group-hover:text-brand">
+                            <span className="truncate underline-offset-4 group-hover:underline">
+                              {review.authorName}
+                            </span>
+                            <BadgeCheck
+                              className="h-4 w-4 shrink-0 text-brand"
+                              aria-hidden="true"
+                            />
+                          </span>
+                          <p className="truncate text-xs text-ink-muted">{review.serviceLabel}</p>
+                        </div>
+                      </button>
+                    )}
                   </div>
                 </article>
               </div>
@@ -415,6 +457,7 @@ export function TestimonialsSlider({
               <GoogleAvatar
                 authorName={selectedReview.authorName}
                 avatarUrl={selectedReview.avatarUrl}
+                avatarBg={selectedReview.avatarBg}
                 size="lg"
               />
               <div>
@@ -455,13 +498,21 @@ export function TestimonialsSlider({
 
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <a
-                href={selectedReview.googleMapsUrl || googleMapsUrl}
+                href={
+                  isGoogleReviewUrl(selectedReview.googleMapsUrl)
+                    ? selectedReview.googleMapsUrl
+                    : googleMapsUrl
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover"
               >
                 <GoogleMark className="h-4 w-4 rounded-full bg-white p-0.5" />
-                <span>Відкрити на Google Картах</span>
+                <span>
+                  {isGoogleReviewUrl(selectedReview.googleMapsUrl)
+                    ? "Відкрити відгук у Google"
+                    : "Відгуки клініки на Google Картах"}
+                </span>
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
               <button

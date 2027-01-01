@@ -13,7 +13,6 @@ import { PillLink } from "@/components/ui/PillButton";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { formatBlogDateUk } from "@/lib/blog-data";
 import { getRepository } from "@/lib/db";
-import { syncGoogleMapsRatingIfStale } from "@/lib/google-maps-sync";
 import { resolveSiteMedia } from "@/lib/site-media";
 import {
   buildClinicJsonLd,
@@ -69,8 +68,6 @@ const TRUST_AVATARS = [
 ];
 
 export default async function HomePage() {
-  // Never block SSR TTFB on external Google Maps sync — refresh in the background if stale
-  void syncGoogleMapsRatingIfStale().catch(() => null);
   const repo = getRepository();
   const [clinic, { services }, doctors, latestBlogPosts, approvedReviews] = await Promise.all([
     repo.getClinic(),

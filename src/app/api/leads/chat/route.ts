@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getRepository } from "@/lib/db";
+import { sendLeadNotificationEmail } from "@/lib/mailer";
 import { appendLeadMessage, getLeadMessages } from "@/lib/tracking-store";
 
 export async function GET(request: Request) {
@@ -119,6 +120,11 @@ export async function PATCH(request: Request) {
         body: notes.join(" · "),
         channel: "web",
       });
+    }
+
+    if (contact && updated) {
+      const clinic = await repo.getClinic();
+      void sendLeadNotificationEmail(updated, clinic).catch(() => undefined);
     }
 
     revalidatePath("/admin/leads");

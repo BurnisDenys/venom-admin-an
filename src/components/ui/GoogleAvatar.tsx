@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
-const GOOGLE_AVATAR_COLORS = [
+export const GOOGLE_AVATAR_COLORS = [
   "#1a73e8", // Google Blue
   "#ea4335", // Google Red
   "#34a853", // Google Green
@@ -11,15 +11,14 @@ const GOOGLE_AVATAR_COLORS = [
   "#9334e6", // Google Purple
   "#00897b", // Google Teal
   "#c5221f", // Deep Red
-  "#188038", // Deep Green
+  "#3949ab", // Indigo
 ];
 
-function getGoogleAvatarColor(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) {
-    hash = (hash * 31 + name.charCodeAt(i)) | 0;
-  }
-  return GOOGLE_AVATAR_COLORS[Math.abs(hash) % GOOGLE_AVATAR_COLORS.length];
+export function pickRandomGoogleAvatarColor(exclude?: string): string {
+  const pool = exclude
+    ? GOOGLE_AVATAR_COLORS.filter((c) => c.toLowerCase() !== exclude.toLowerCase())
+    : GOOGLE_AVATAR_COLORS;
+  return pool[Math.floor(Math.random() * pool.length)] ?? GOOGLE_AVATAR_COLORS[0];
 }
 
 export function GoogleMark({ className = "h-4 w-4" }: { className?: string }) {
@@ -48,6 +47,7 @@ export function GoogleMark({ className = "h-4 w-4" }: { className?: string }) {
 type GoogleAvatarProps = {
   authorName: string;
   avatarUrl?: string;
+  avatarBg?: string;
   size?: "sm" | "md" | "lg";
   showGoogleBadge?: boolean;
   className?: string;
@@ -68,14 +68,15 @@ const BADGE_CLASSES: Record<NonNullable<GoogleAvatarProps["size"]>, string> = {
 export function GoogleAvatar({
   authorName,
   avatarUrl,
+  avatarBg,
   size = "md",
   showGoogleBadge = true,
   className,
 }: GoogleAvatarProps) {
   const [imgError, setImgError] = useState(false);
+  const bgColor = avatarBg?.trim().startsWith("#") ? avatarBg.trim() : GOOGLE_AVATAR_COLORS[0];
   const trimmedName = authorName.trim();
   const initial = trimmedName ? trimmedName.charAt(0).toUpperCase() : "G";
-  const bgColor = getGoogleAvatarColor(trimmedName || "Google");
   const showImage = Boolean(avatarUrl?.trim()) && !imgError;
 
   return (

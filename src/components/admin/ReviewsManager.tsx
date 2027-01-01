@@ -1,18 +1,20 @@
 "use client";
 
 import {
-  Check,
   ExternalLink,
-  Link2,
   MessageSquarePlus,
-  RefreshCw,
+  Pencil,
   Search,
   Star,
   Trash2,
   X,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
-import { GoogleAvatar, GoogleMark } from "@/components/ui/GoogleAvatar";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  GoogleAvatar,
+  GoogleMark,
+  pickRandomGoogleAvatarColor,
+} from "@/components/ui/GoogleAvatar";
 import { showAdminToast } from "@/lib/admin-toast";
 import type { PatientReview, ReviewSource, ReviewStatus } from "@/lib/types";
 import { cn, formatShortDate } from "@/lib/utils";
@@ -55,23 +57,20 @@ export function ReviewsManager({
   const [sourceFilter, setSourceFilter] = useState<ReviewSource | "all">("all");
   const [query, setQuery] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Manual create modal
-  const [createOpen, setCreateOpen] = useState(false);
+  // Manual create / edit modal
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [authorName, setAuthorName] = useState("");
   const [serviceLabel, setServiceLabel] = useState("");
   const [rating, setRating] = useState(5);
   const [quote, setQuote] = useState("");
   const [googleMapsUrl, setGoogleMapsUrl] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
-  const [creating, setCreating] = useState(false);
-
-  // Inline Google account link edit
-  const [editingUrlId, setEditingUrlId] = useState<string | null>(null);
-  const [editingUrlValue, setEditingUrlValue] = useState("");
-  const [editingAvatarValue, setEditingAvatarValue] = useState("");
+  const [avatarBg, setAvatarBg] = useState("#1a73e8");
+  const [submittingModal, setSubmittingModal] = useState(false);
+  const lastColorLenRef = useRef(0);
 
   const counts = useMemo(() => {
     const map: Record<ReviewStatus | "all", number> = {
@@ -100,17 +99,34 @@ export function ReviewsManager({
     });
   }, [reviews, statusFilter, ratingFilter, sourceFilter, query]);
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    try {
-      const res = await fetch("/api/admin/reviews");
-      if (res.ok) {
-        const data = (await res.json()) as { reviews: PatientReview[] };
-        setReviews(data.reviews);
-      }
-    } finally {
-      setRefreshing(false);
-    }
+  const openCreateModal = () => {
+    setEditingReviewId(null);
+    setAuthorName("");
+    setServiceLabel("");
+    setRating(5);
+    setQuote("");
+    setGoogleMapsUrl("");
+    setAvatarUrl("");
+    setAvatarBg(pickRandomGoogleAvatarColor());
+    lastColorLenRef.current = 0;
+    setNotice(null);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (review: PatientReview) => {
+    setEditingReviewId(review.id);
+    setAuthorName(review.authorName);
+    setServiceLabel(review.serviceLabel === "Пацієнт клініки" ? "" : review.serviceLabel);
+    setRating(review.rating);
+    setQuote(review.quote);
+    setGoogleMapsUrl(review.googleMapsUrl ?? "");
+    setAvatarUrl(review.avatarUrl ?? "");
+    setAvatarBg(
+      review.avatarBg?.startsWith("#") ? review.avatarBg : pickRandomGoogleAvatarColor()
+    );
+    lastColorLenRef.current = review.authorName.length;
+    setNotice(null);
+    setModalOpen(true);
   };
 
   const handleStatusChange = async (id: string, status: ReviewStatus) => {
@@ -150,74 +166,63 @@ export function ReviewsManager({
     }
   };
 
-  const handleSaveGoogleAccount = async (id: string) => {
-    setSavingId(id);
-    setNotice(null);
-    const trimmedUrl = editingUrlValue.trim();
-    const trimmedAvatar = editingAvatarValue.trim();
-    try {
-      const res = await fetch(`/api/admin/reviews/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          googleMapsUrl: trimmedUrl,
-          avatarUrl: trimmedAvatar,
-          ...(trimmedUrl ? { source: "google_seed" as ReviewSource } : {}),
-        }),
-      });
-      const data = (await res.json().catch(() => null)) as { review?: PatientReview; error?: string } | null;
-      if (!res.ok || !data?.review) {
-        setNotice(data?.error || "Не вдалося зберегти прив'язку Google-акаунту.");
-        return;
-      }
-      setReviews((prev) => prev.map((r) => (r.id === id ? data.review! : r)));
-      setEditingUrlId(null);
-      setEditingUrlValue("");
-      setEditingAvatarValue("");
-      showAdminToast("Google-акаунт прив'язано");
-    } finally {
-      setSavingId(null);
-    }
-  };
-
-  const handleCreate = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSaveModal = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!authorName.trim() || !quote.trim()) return;
-    setCreating(true);
+    setSubmittingModal(true);
     setNotice(null);
     const trimmedUrl = googleMapsUrl.trim();
     const trimmedAvatar = avatarUrl.trim();
+
     try {
-      const res = await fetch("/api/admin/reviews", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          authorName: authorName.trim(),
-          serviceLabel: serviceLabel.trim(),
-          rating,
-          quote: quote.trim(),
-          googleMapsUrl: trimmedUrl || undefined,
-          avatarUrl: trimmedAvatar || undefined,
-          status: "approved",
-          source: trimmedUrl ? "google_seed" : "manual_admin",
-        }),
-      });
-      const data = (await res.json().catch(() => null)) as { review?: PatientReview; error?: string } | null;
-      if (!res.ok || !data?.review) {
-        setNotice(data?.error || "Не вдалося додати відгук.");
-        return;
+      if (editingReviewId) {
+        const res = await fetch(`/api/admin/reviews/${editingReviewId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            authorName: authorName.trim(),
+            serviceLabel: serviceLabel.trim(),
+            rating,
+            quote: quote.trim(),
+            googleMapsUrl: trimmedUrl,
+            avatarUrl: trimmedAvatar,
+            avatarBg,
+          }),
+        });
+        const data = (await res.json().catch(() => null)) as { review?: PatientReview; error?: string } | null;
+        if (!res.ok || !data?.review) {
+          setNotice(data?.error || "Не вдалося оновити відгук.");
+          return;
+        }
+        setReviews((prev) => prev.map((r) => (r.id === editingReviewId ? data.review! : r)));
+        showAdminToast("Відгук оновлено");
+      } else {
+        const res = await fetch("/api/admin/reviews", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            authorName: authorName.trim(),
+            serviceLabel: serviceLabel.trim(),
+            rating,
+            quote: quote.trim(),
+            googleMapsUrl: trimmedUrl || undefined,
+            avatarUrl: trimmedAvatar || undefined,
+            avatarBg,
+            status: "approved",
+            source: trimmedUrl ? "google_seed" : "manual_admin",
+          }),
+        });
+        const data = (await res.json().catch(() => null)) as { review?: PatientReview; error?: string } | null;
+        if (!res.ok || !data?.review) {
+          setNotice(data?.error || "Не вдалося додати відгук.");
+          return;
+        }
+        setReviews((prev) => [data.review!, ...prev]);
+        showAdminToast("Відгук додано");
       }
-      setReviews((prev) => [data.review!, ...prev]);
-      showAdminToast("Відгук додано та опубліковано");
-      setCreateOpen(false);
-      setAuthorName("");
-      setServiceLabel("");
-      setRating(5);
-      setQuote("");
-      setGoogleMapsUrl("");
-      setAvatarUrl("");
+      setModalOpen(false);
     } finally {
-      setCreating(false);
+      setSubmittingModal(false);
     }
   };
 
@@ -231,28 +236,16 @@ export function ReviewsManager({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        {canWrite ? (
           <button
             type="button"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border-subtle bg-white px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-subtle disabled:opacity-60"
+            onClick={openCreateModal}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
           >
-            <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
-            <span>Оновити</span>
+            <MessageSquarePlus className="h-3.5 w-3.5" />
+            <span>Додати відгук</span>
           </button>
-
-          {canWrite ? (
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
-            >
-              <MessageSquarePlus className="h-3.5 w-3.5" />
-              <span>Додати відгук</span>
-            </button>
-          ) : null}
-        </div>
+        ) : null}
       </div>
 
       {notice ? (
@@ -349,7 +342,10 @@ export function ReviewsManager({
             return (
               <article
                 key={review.id}
-                className="flex flex-col justify-between rounded-3xl border border-border-subtle bg-white p-5 shadow-xs"
+                className={cn(
+                  "flex flex-col justify-between rounded-3xl border border-border-subtle bg-white p-5 shadow-xs transition-all",
+                  review.status !== "approved" && "bg-[#f8fafc] opacity-60"
+                )}
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -357,6 +353,7 @@ export function ReviewsManager({
                       <GoogleAvatar
                         authorName={review.authorName}
                         avatarUrl={review.avatarUrl}
+                        avatarBg={review.avatarBg}
                         size="sm"
                       />
                       <div>
@@ -396,119 +393,75 @@ export function ReviewsManager({
                     &ldquo;{review.quote}&rdquo;
                   </p>
 
-                  {canWrite ? (
-                    editingUrlId === review.id ? (
-                      <div className="mt-3 space-y-2 rounded-2xl border border-border-subtle bg-surface-subtle p-3">
-                        <p className="text-[11px] font-semibold text-ink">Прив&apos;язка Google-акаунту</p>
-                        <input
-                          type="url"
-                          value={editingUrlValue}
-                          onChange={(e) => setEditingUrlValue(e.target.value)}
-                          placeholder="Посилання на профіль Google: https://www.google.com/maps/contrib/..."
-                          className="w-full rounded-xl border border-border-subtle bg-white px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
-                        />
-                        <input
-                          type="url"
-                          value={editingAvatarValue}
-                          onChange={(e) => setEditingAvatarValue(e.target.value)}
-                          placeholder="URL фото профілю Google (https://lh3.googleusercontent.com/...)"
-                          className="w-full rounded-xl border border-border-subtle bg-white px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
-                        />
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingUrlId(null);
-                              setEditingUrlValue("");
-                              setEditingAvatarValue("");
-                            }}
-                            className="cursor-pointer rounded-full border border-border-subtle bg-white px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
-                          >
-                            Скасувати
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => handleSaveGoogleAccount(review.id)}
-                            className="cursor-pointer rounded-full bg-brand px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-                          >
-                            Зберегти
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-surface-subtle px-3 py-2 text-xs">
-                        {review.googleMapsUrl ? (
-                          <a
-                            href={review.googleMapsUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-w-0 items-center gap-1.5 font-medium text-ink hover:text-brand"
-                          >
-                            <GoogleMark className="h-3.5 w-3.5 shrink-0" />
-                            <span className="truncate">Google-акаунт прив&apos;язано</span>
-                            <ExternalLink className="h-3 w-3 shrink-0 text-ink-muted" />
-                          </a>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-ink-muted">
-                            <Link2 className="h-3.5 w-3.5 shrink-0" />
-                            <span>Google-акаунт не прив&apos;язано</span>
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingUrlId(review.id);
-                            setEditingUrlValue(review.googleMapsUrl ?? "");
-                            setEditingAvatarValue(review.avatarUrl ?? "");
-                          }}
-                          className="shrink-0 cursor-pointer font-semibold text-brand hover:underline"
-                        >
-                          {review.googleMapsUrl || review.avatarUrl ? "Змінити" : "Прив'язати"}
-                        </button>
-                      </div>
-                    )
+                  {review.googleMapsUrl ? (
+                    <a
+                      href={review.googleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline"
+                    >
+                      <GoogleMark className="h-3.5 w-3.5 shrink-0" />
+                      <span>Переглянути відгук у Google</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                    </a>
                   ) : null}
                 </div>
 
                 {canWrite ? (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle/70 pt-3.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {review.status !== "approved" ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleStatusChange(review.id, "approved")}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          <span>Опублікувати</span>
-                        </button>
-                      ) : null}
-
-                      {review.status !== "rejected" ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleStatusChange(review.id, "rejected")}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink disabled:opacity-60"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                          <span>Відхилити</span>
-                        </button>
-                      ) : null}
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        role="switch"
+                        disabled={busy}
+                        aria-checked={review.status === "approved"}
+                        aria-label={`Публікація відгуку ${review.authorName}`}
+                        title={review.status === "approved" ? "Опубліковано на сайті" : "Приховано на сайті"}
+                        onClick={() =>
+                          handleStatusChange(
+                            review.id,
+                            review.status === "approved" ? "rejected" : "approved"
+                          )
+                        }
+                        className={cn(
+                          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:opacity-50",
+                          review.status === "approved" ? "bg-brand" : "bg-slate-200"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform",
+                            review.status === "approved" ? "translate-x-4.5" : "translate-x-1"
+                          )}
+                        />
+                      </button>
+                      <span className="text-xs font-medium text-ink-secondary">
+                        {review.status === "approved" ? "Активний" : "Неактивний"}
+                      </span>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleDelete(review.id)}
-                      aria-label={`Видалити відгук від ${review.authorName}`}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/10 disabled:opacity-60"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>Видалити</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => openEditModal(review)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-white px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink disabled:opacity-60"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>Редагувати</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleDelete(review.id)}
+                        aria-label={`Видалити відгук від ${review.authorName}`}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/10 disabled:opacity-60"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Видалити</span>
+                      </button>
+                    </div>
                   </div>
                 ) : null}
               </article>
@@ -517,140 +470,184 @@ export function ReviewsManager({
         </div>
       )}
 
-      {/* Manual Create Review Modal */}
-      {createOpen ? (
+      {/* Improved Create / Edit Review Modal */}
+      {modalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <button
             type="button"
             aria-label="Закрити"
-            onClick={() => setCreateOpen(false)}
+            onClick={() => setModalOpen(false)}
             className="absolute inset-0 bg-brand-navy/50 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-ink">Додати відгук вручну</h2>
+          <div className="relative z-10 max-h-[94svh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
+            <div className="flex items-center justify-between gap-4 border-b border-border-subtle/70 pb-3.5">
+              <div>
+                <h2 className="text-lg font-semibold text-ink">
+                  {editingReviewId ? "Редагувати відгук" : "Додати відгук"}
+                </h2>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Заповніть дані відгуку та за бажанням додайте посилання на відгук у Google Картах.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setCreateOpen(false)}
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-surface-subtle text-ink-secondary hover:text-ink"
+                onClick={() => setModalOpen(false)}
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface-subtle text-ink-secondary hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="mt-4 space-y-3.5">
-              <div className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-surface-subtle p-3">
-                <GoogleAvatar
-                  authorName={authorName || "Г"}
-                  avatarUrl={avatarUrl}
-                  size="md"
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">
-                    {authorName.trim() || "Попередній перегляд акаунту"}
-                  </p>
-                  <p className="text-[11px] text-ink-muted">
-                    {avatarUrl.trim() ? "Фото профілю Google" : "Стандартна іконка Google"}
-                  </p>
+            <form onSubmit={handleSaveModal} className="mt-4 space-y-3.5">
+              {/* Live Google-style preview card */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-border-subtle/80 bg-surface-subtle/70 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <GoogleAvatar
+                    authorName={authorName || "Г"}
+                    avatarUrl={avatarUrl}
+                    avatarBg={avatarBg}
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink">
+                      {authorName.trim() || "Ім'я пацієнта"}
+                    </p>
+                    <p className="truncate text-xs text-ink-muted">
+                      {serviceLabel.trim() || "Пацієнт клініки"}
+                    </p>
+                  </div>
                 </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">Оцінка</label>
-                <div className="flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setRating(star)}
-                      className="cursor-pointer p-1"
-                    >
-                      <Star
-                        className={cn(
-                          "h-5 w-5",
-                          star <= rating ? "fill-brand text-brand" : "text-border-subtle"
-                        )}
-                      />
-                    </button>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  {Array.from({ length: rating }).map((_, i) => (
+                    <Star key={i} className="h-3.5 w-3.5 fill-brand text-brand" />
                   ))}
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">Ім&apos;я автора</label>
-                <input
-                  type="text"
-                  required
-                  value={authorName}
-                  onChange={(e) => setAuthorName(e.target.value)}
-                  placeholder="Наприклад, Ірина С."
-                  className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
-                />
+              {/* Main 2-column desktop layout (no scroll on desktop, stacked on mobile) */}
+              <div className="grid gap-3.5 md:grid-cols-12">
+                <div className="space-y-3 md:col-span-5">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-ink">Ім&apos;я автора</label>
+                    <input
+                      type="text"
+                      required
+                      value={authorName}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAuthorName(val);
+                        if (Math.abs(val.length - lastColorLenRef.current) >= 3) {
+                          lastColorLenRef.current = val.length;
+                          setAvatarBg((prev) => pickRandomGoogleAvatarColor(prev));
+                        }
+                      }}
+                      placeholder="Наприклад, Ірина С."
+                      className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-ink">
+                      Послуга <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={serviceLabel}
+                      onChange={(e) => setServiceLabel(e.target.value)}
+                      placeholder="Наприклад, УЗД судин"
+                      className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-ink">Оцінка</label>
+                    <div className="inline-flex w-full items-center justify-between rounded-xl border border-border-subtle bg-surface-subtle px-3 py-1.5">
+                      <div className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setRating(star)}
+                            aria-label={`Оцінка ${star} з 5`}
+                            className="cursor-pointer rounded-md p-1 transition-transform hover:scale-110"
+                          >
+                            <Star
+                              className={cn(
+                                "h-4.5 w-4.5",
+                                star <= rating ? "fill-brand text-brand" : "text-border-subtle"
+                              )}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                      <span className="text-xs font-semibold text-ink-muted">{rating}/5</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col md:col-span-7">
+                  <label className="mb-1 block text-xs font-semibold text-ink">Текст відгуку</label>
+                  <textarea
+                    rows={5}
+                    required
+                    value={quote}
+                    onChange={(e) => setQuote(e.target.value)}
+                    placeholder="Введіть текст відгуку..."
+                    className="min-h-[140px] w-full flex-1 resize-none rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">Послуга / напрямок</label>
-                <input
-                  type="text"
-                  value={serviceLabel}
-                  onChange={(e) => setServiceLabel(e.target.value)}
-                  placeholder="Наприклад, УЗД судин"
-                  className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
-                />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink">
+                    <GoogleMark className="h-3.5 w-3.5" />
+                    <span>
+                      Посилання на відгук у Google{" "}
+                      <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
+                    </span>
+                  </label>
+                  <input
+                    type="url"
+                    value={googleMapsUrl}
+                    onChange={(e) => setGoogleMapsUrl(e.target.value)}
+                    placeholder="https://maps.app.goo.gl/..."
+                    className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-xs text-ink focus:border-brand focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-ink">
+                    URL фото профілю Google <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
+                  </label>
+                  <input
+                    type="url"
+                    value={avatarUrl}
+                    onChange={(e) => setAvatarUrl(e.target.value)}
+                    placeholder="https://lh3.googleusercontent.com/..."
+                    className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-xs text-ink focus:border-brand focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">Текст відгуку</label>
-                <textarea
-                  rows={3}
-                  required
-                  value={quote}
-                  onChange={(e) => setQuote(e.target.value)}
-                  placeholder="Введіть текст відгуку..."
-                  className="w-full resize-none rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">
-                  Посилання на профіль Google (Google Maps)
-                </label>
-                <input
-                  type="url"
-                  value={googleMapsUrl}
-                  onChange={(e) => setGoogleMapsUrl(e.target.value)}
-                  placeholder="https://www.google.com/maps/contrib/..."
-                  className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-ink">
-                  URL фото профілю Google <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
-                </label>
-                <input
-                  type="url"
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                  placeholder="https://lh3.googleusercontent.com/..."
-                  className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end gap-2 border-t border-border-subtle/70 pt-3.5">
                 <button
                   type="button"
-                  onClick={() => setCreateOpen(false)}
+                  onClick={() => setModalOpen(false)}
                   className="cursor-pointer rounded-full border border-border-subtle px-4 py-2 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle"
                 >
                   Скасувати
                 </button>
                 <button
                   type="submit"
-                  disabled={creating}
+                  disabled={submittingModal}
                   className="cursor-pointer rounded-full bg-brand px-5 py-2 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
                 >
-                  {creating ? "Зберігаємо..." : "Опублікувати"}
+                  {submittingModal
+                    ? "Зберігаємо..."
+                    : editingReviewId
+                      ? "Зберегти зміни"
+                      : "Опублікувати"}
                 </button>
               </div>
             </form>

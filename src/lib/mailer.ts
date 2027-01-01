@@ -19,11 +19,18 @@ function escapeHtml(value: string): string {
 }
 
 export function isSmtpConfigured(): boolean {
-  return Boolean(
-    process.env.SMTP_HOST?.trim() &&
-      process.env.SMTP_USER?.trim() &&
-      process.env.SMTP_PASS?.trim()
-  );
+  const host = process.env.SMTP_HOST?.trim() || "";
+  const user = process.env.SMTP_USER?.trim() || "";
+  const pass = process.env.SMTP_PASS?.trim() || "";
+  if (!host || !user || !pass) return false;
+  if (
+    user.includes("your-clinic-email") ||
+    pass === "your-app-password" ||
+    pass === "change-me"
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function createTransporter() {
@@ -236,6 +243,50 @@ export async function sendNewsletterConfirmationEmail(
       subject: `Підписку на оновлення ${clinic.shortName} підтверджено`,
       text: `Дякуємо за підписку на новини ${clinic.name}!\n\nЧитайте корисні статті лікарів: ${siteUrl}/blog\nАдреса: ${clinic.address}\nТелефон: ${clinic.phone}`,
       html: htmlBody,
+    });
+    return { sent: true };
+  } catch (err) {
+    return { sent: false, reason: formatSmtpError(err) };
+  }
+}
+
+export async function sendAdminNewSubscriberEmail(
+  subscriberEmail: string,
+  clinic: ClinicInfo
+): Promise<{ sent: boolean; reason?: string }> {
+  if (!isSmtpConfigured()) {
+    return { sent: false, reason: "SMTP не налаштовано" };
+  }
+
+  const recipient =
+    clinic.notifyEmail?.trim() ||
+    process.env.LEADS_NOTIFY_EMAIL?.trim() ||
+    clinic.email;
+
+  if (!recipient) {
+    return { sent: false, reason: "Не вказано email отримувача сповіщень" };
+  }
+
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://venom-an-2-0.onrender.com").replace(/\/$/, "");
+  try {
+    const transporter = createTransporter();
+    await transporter.sendMail({
+      from: getFromAddress(),
+      to: recipient,
+      subject: `Новий підписник на сайті ${clinic.shortName}: ${subscriberEmail}`,
+      text: `Новий користувач підписався на оновлення клініки ${clinic.name}.\nEmail: ${subscriberEmail}\n\nКерувати підписниками: ${siteUrl}/admin/blog`,
+      html: `
+        <div style="font-family:Inter,Arial,sans-serif;background:#f9fafb;padding:24px;">
+          <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e4e7ec;border-radius:16px;padding:22px 24px;">
+            <p style="margin:0;font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#0b63f6;">${escapeHtml(clinic.shortName)} · Підписка</p>
+            <h1 style="margin:6px 0 12px;font-size:18px;color:#101828;">Новий підписник на оновлення</h1>
+            <p style="margin:0 0 16px;font-size:14px;color:#344054;">Email: <strong>${escapeHtml(subscriberEmail)}</strong></p>
+            <a href="${escapeHtml(siteUrl)}/admin/blog" style="display:inline-block;background:#0b63f6;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;padding:9px 18px;border-radius:999px;">
+              Відкрити список підписників
+            </a>
+          </div>
+        </div>
+      `,
     });
     return { sent: true };
   } catch (err) {
