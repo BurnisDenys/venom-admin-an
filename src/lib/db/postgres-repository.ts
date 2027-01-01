@@ -969,6 +969,12 @@ export class PostgresClinicRepository implements ClinicRepository {
     }));
   }
 
+  async deleteSubscriber(id: string): Promise<boolean> {
+    const pool = await this.readyPool();
+    const res = await pool.query("DELETE FROM newsletter_subscribers WHERE id = $1", [id]);
+    return (res.rowCount ?? 0) > 0;
+  }
+
   async getAnalytics(days: AnalyticsPeriodDays = 14): Promise<AnalyticsSummary> {
     const pool = await this.readyPool();
     const today = new Date();
@@ -1086,6 +1092,7 @@ export class PostgresClinicRepository implements ClinicRepository {
       date_label: string;
       avatar_bg: string;
       avatar_text: string;
+      avatar_url: string | null;
       google_maps_url: string | null;
       verified_label: string | null;
       created_at: Date | string;
@@ -1103,6 +1110,7 @@ export class PostgresClinicRepository implements ClinicRepository {
       dateLabel: r.date_label,
       avatarBg: r.avatar_bg,
       avatarText: r.avatar_text,
+      avatarUrl: r.avatar_url ?? undefined,
       googleMapsUrl: r.google_maps_url ?? undefined,
       verifiedLabel: r.verified_label ?? undefined,
       createdAt: new Date(r.created_at).toISOString(),
@@ -1118,13 +1126,17 @@ export class PostgresClinicRepository implements ClinicRepository {
     const status: ReviewStatus = input.status ?? "pending";
     const source: ReviewSource = input.source ?? "site_form";
     const serviceLabel = input.serviceLabel?.trim() || "Пацієнт клініки";
-    const verifiedLabel = "Відгук пацієнта VenOM";
     const googleMapsUrl = input.googleMapsUrl?.trim() || null;
+    const avatarUrl = input.avatarUrl?.trim() || null;
+    const verifiedLabel =
+      source === "google_seed" || Boolean(googleMapsUrl)
+        ? "Підтверджений відгук на Google Картах"
+        : "Відгук пацієнта VenOM";
 
     await pool.query(
-      `INSERT INTO reviews (id, author_name, service_label, rating, quote, status, source, date_label, avatar_bg, avatar_text, google_maps_url, verified_label, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'Відгук пацієнта', 'bg-[#e8f0fe]', 'text-[#0b63f6]', $8, $9, $10, $11)`,
-      [id, input.authorName.trim(), serviceLabel, rating, input.quote.trim(), status, source, googleMapsUrl, verifiedLabel, now, now]
+      `INSERT INTO reviews (id, author_name, service_label, rating, quote, status, source, date_label, avatar_bg, avatar_text, avatar_url, google_maps_url, verified_label, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'Відгук пацієнта', 'bg-[#e8f0fe]', 'text-[#0b63f6]', $8, $9, $10, $11, $12)`,
+      [id, input.authorName.trim(), serviceLabel, rating, input.quote.trim(), status, source, avatarUrl, googleMapsUrl, verifiedLabel, now, now]
     );
 
     return {
@@ -1138,6 +1150,7 @@ export class PostgresClinicRepository implements ClinicRepository {
       dateLabel: "Відгук пацієнта",
       avatarBg: "bg-[#e8f0fe]",
       avatarText: "text-[#0b63f6]",
+      avatarUrl: avatarUrl ?? undefined,
       googleMapsUrl: googleMapsUrl ?? undefined,
       verifiedLabel,
       createdAt: now,
@@ -1180,6 +1193,14 @@ export class PostgresClinicRepository implements ClinicRepository {
       params.push(input.googleMapsUrl.trim() || null);
       sets.push(`google_maps_url = $${params.length}`);
     }
+    if (input.avatarUrl !== undefined) {
+      params.push(input.avatarUrl.trim() || null);
+      sets.push(`avatar_url = $${params.length}`);
+    }
+    if (input.source !== undefined) {
+      params.push(input.source);
+      sets.push(`source = $${params.length}`);
+    }
 
     params.push(new Date().toISOString());
     sets.push(`updated_at = $${params.length}`);
@@ -1196,6 +1217,7 @@ export class PostgresClinicRepository implements ClinicRepository {
       date_label: string;
       avatar_bg: string;
       avatar_text: string;
+      avatar_url: string | null;
       google_maps_url: string | null;
       verified_label: string | null;
       created_at: Date | string;
@@ -1215,6 +1237,7 @@ export class PostgresClinicRepository implements ClinicRepository {
       dateLabel: r.date_label,
       avatarBg: r.avatar_bg,
       avatarText: r.avatar_text,
+      avatarUrl: r.avatar_url ?? undefined,
       googleMapsUrl: r.google_maps_url ?? undefined,
       verifiedLabel: r.verified_label ?? undefined,
       createdAt: new Date(r.created_at).toISOString(),

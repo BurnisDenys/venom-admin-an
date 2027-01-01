@@ -285,6 +285,7 @@ export type PatientReview = {
   dateLabel: string;
   avatarBg: string;
   avatarText: string;
+  avatarUrl?: string;
   googleMapsUrl?: string;
   verifiedLabel?: string;
   createdAt: string;

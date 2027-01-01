@@ -19,5 +19,5 @@ export default async function AdminBlogPage() {
     repo.listSubscribers(),
   ]);
 
-  return <BlogManager initialPosts={posts} initialSubscriberCount={subscribers.length} />;
+  return <BlogManager initialPosts={posts} initialSubscribers={subscribers} />;
 }

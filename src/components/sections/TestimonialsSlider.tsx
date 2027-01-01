@@ -2,47 +2,19 @@
 
 import {
   BadgeCheck,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   MapPin,
-  MessageSquarePlus,
   Quote,
   Star,
   X,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { GoogleAvatar, GoogleMark } from "@/components/ui/GoogleAvatar";
 import type { PatientReview } from "@/lib/types";
-import { cn, getInitials } from "@/lib/utils";
-
-function GoogleMark({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        fill="#4285F4"
-        d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.81Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.11A12 12 0 0 0 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.29V6.6H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.4l4-3.11Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.6l4 3.11C6.23 6.88 8.88 4.77 12 4.77Z"
-      />
-    </svg>
-  );
-}
+import { cn } from "@/lib/utils";
 
 type ReviewCardItem = Pick<
   PatientReview,
@@ -54,6 +26,7 @@ type ReviewCardItem = Pick<
   | "quote"
   | "avatarBg"
   | "avatarText"
+  | "avatarUrl"
   | "googleMapsUrl"
   | "verifiedLabel"
 > & {
@@ -76,20 +49,9 @@ export function TestimonialsSlider({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [perView, setPerView] = useState(3);
   const [selectedReview, setSelectedReview] = useState<ReviewCardItem | null>(null);
-  const [addModalOpen, setAddModalOpen] = useState(false);
-  const [authorName, setAuthorName] = useState("");
-  const [serviceLabel, setServiceLabel] = useState("");
-  const [reviewRating, setReviewRating] = useState(5);
-  const [quote, setQuote] = useState("");
-  const [website, setWebsite] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
 
   const modalTitleId = useId();
-  const addModalTitleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const addCloseRef = useRef<HTMLButtonElement>(null);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -112,8 +74,7 @@ export function TestimonialsSlider({
     return () => window.removeEventListener("resize", updatePerView);
   }, []);
 
-  // +1 for the final "Add Review" card
-  const totalCards = reviews.length + 1;
+  const totalCards = reviews.length;
   const maxIndex = Math.max(0, totalCards - perView);
 
   useEffect(() => {
@@ -121,9 +82,8 @@ export function TestimonialsSlider({
   }, [maxIndex]);
 
   useEffect(() => {
-    if (!selectedReview && !addModalOpen) return;
-    if (selectedReview) closeRef.current?.focus();
-    if (addModalOpen) addCloseRef.current?.focus();
+    if (!selectedReview) return;
+    closeRef.current?.focus();
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -131,7 +91,6 @@ export function TestimonialsSlider({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setSelectedReview(null);
-        setAddModalOpen(false);
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -139,57 +98,7 @@ export function TestimonialsSlider({
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
-  }, [selectedReview, addModalOpen]);
-
-  const openAddModal = () => {
-    setSubmitError(null);
-    setSubmitSuccess(false);
-    setAddModalOpen(true);
-  };
-
-  const handleReviewSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSubmitError(null);
-
-    if (authorName.trim().length < 2) {
-      setSubmitError("Введіть ваше ім'я (мінімум 2 символи).");
-      return;
-    }
-    if (quote.trim().length < 5) {
-      setSubmitError("Напишіть короткий відгук (мінімум 5 символів).");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const response = await fetch("/api/reviews", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          authorName: authorName.trim(),
-          serviceLabel: serviceLabel.trim(),
-          rating: reviewRating,
-          quote: quote.trim(),
-          website,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) {
-        throw new Error(data?.error || "Не вдалося надіслати відгук.");
-      }
-      setSubmitSuccess(true);
-      setAuthorName("");
-      setServiceLabel("");
-      setReviewRating(5);
-      setQuote("");
-    } catch (err) {
-      setSubmitError(
-        err instanceof Error ? err.message : "Не вдалося надіслати відгук. Спробуйте пізніше."
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  }, [selectedReview]);
 
   const scrollToTouchIndex = (idx: number) => {
     const track = mobileTrackRef.current;
@@ -314,15 +223,11 @@ export function TestimonialsSlider({
                     className="group flex min-w-0 cursor-pointer items-center gap-3 text-left"
                     title="Переглянути підтвердження відгуку на Google Картах"
                   >
-                    <span
-                      className={cn(
-                        "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-2 ring-white",
-                        review.avatarBg,
-                        review.avatarText
-                      )}
-                    >
-                      {getInitials(review.authorName)}
-                    </span>
+                    <GoogleAvatar
+                      authorName={review.authorName}
+                      avatarUrl={review.avatarUrl}
+                      size="sm"
+                    />
                     <div className="min-w-0">
                       <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink">
                         <span className="truncate">{review.authorName}</span>
@@ -336,25 +241,6 @@ export function TestimonialsSlider({
             </div>
           ))}
 
-          {/* Last card on mobile: Add Review */}
-          <div className="w-[80vw] max-w-[320px] shrink-0 snap-start snap-always md:w-[calc(50%-0.5rem)] md:max-w-none">
-            <button
-              type="button"
-              onClick={openAddModal}
-              className="group flex h-full min-h-[230px] w-full cursor-pointer flex-col items-center justify-center rounded-[1.75rem] border-2 border-dashed border-brand/35 bg-white/80 p-6 text-center transition-all duration-200 hover:border-brand hover:bg-white"
-            >
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand transition-transform duration-200 group-hover:scale-105">
-                <MessageSquarePlus className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <span className="mt-4 text-base font-semibold text-ink">Додати відгук</span>
-              <span className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                Поділіться враженням про візит у клініку VenOM
-              </span>
-              <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors group-hover:bg-brand-hover">
-                Залишити відгук
-              </span>
-            </button>
-          </div>
         </div>
 
         {/* Desktop slider track */}
@@ -406,15 +292,12 @@ export function TestimonialsSlider({
                       className="group flex min-w-0 cursor-pointer items-center gap-3.5 text-left"
                       title="Відкрити профіль користувача в Google"
                     >
-                      <span
-                        className={cn(
-                          "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-2 ring-white transition-transform duration-200 group-hover:scale-105",
-                          review.avatarBg,
-                          review.avatarText
-                        )}
-                      >
-                        {getInitials(review.authorName)}
-                      </span>
+                      <GoogleAvatar
+                        authorName={review.authorName}
+                        avatarUrl={review.avatarUrl}
+                        size="md"
+                        className="transition-transform duration-200 group-hover:scale-105"
+                      />
                       <div className="min-w-0">
                         <span className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-ink transition-colors group-hover:text-brand">
                           <span className="truncate underline-offset-4 group-hover:underline">
@@ -433,28 +316,6 @@ export function TestimonialsSlider({
               </div>
             ))}
 
-            {/* Last card on desktop: Add Review */}
-            <div
-              className="shrink-0 px-3"
-              style={{ width: `${slideWidthPercent}%` }}
-            >
-              <button
-                type="button"
-                onClick={openAddModal}
-                className="group flex h-full min-h-[260px] w-full cursor-pointer flex-col items-center justify-center rounded-[1.75rem] border-2 border-dashed border-brand/35 bg-white/80 p-7 text-center shadow-[0_1px_2px_rgba(11,12,15,0.03),0_10px_28px_-16px_rgba(5,22,63,0.08)] transition-all duration-200 hover:border-brand hover:bg-white"
-              >
-                <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand transition-transform duration-200 group-hover:scale-105">
-                  <MessageSquarePlus className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <span className="mt-4 text-lg font-semibold text-ink">Додати відгук</span>
-                <span className="mt-1.5 max-w-[24ch] text-xs leading-relaxed text-ink-muted">
-                  Поділіться враженням про візит у клініку VenOM
-                </span>
-                <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-brand px-5 py-2.5 text-xs font-semibold text-white transition-colors group-hover:bg-brand-hover">
-                  Залишити відгук
-                </span>
-              </button>
-            </div>
           </div>
         </div>
 
@@ -551,15 +412,11 @@ export function TestimonialsSlider({
             </div>
 
             <div className="mt-6 flex items-center gap-3.5">
-              <span
-                className={cn(
-                  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-semibold",
-                  selectedReview.avatarBg,
-                  selectedReview.avatarText
-                )}
-              >
-                {getInitials(selectedReview.authorName)}
-              </span>
+              <GoogleAvatar
+                authorName={selectedReview.authorName}
+                avatarUrl={selectedReview.avatarUrl}
+                size="lg"
+              />
               <div>
                 <h3
                   id={modalTitleId}
@@ -597,18 +454,16 @@ export function TestimonialsSlider({
             </div>
 
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              {selectedReview.googleMapsUrl ? (
-                <a
-                  href={selectedReview.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover"
-                >
-                  <GoogleMark className="h-4 w-4 rounded-full bg-white p-0.5" />
-                  <span>Відкрити на Google Картах</span>
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                </a>
-              ) : null}
+              <a
+                href={selectedReview.googleMapsUrl || googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover"
+              >
+                <GoogleMark className="h-4 w-4 rounded-full bg-white p-0.5" />
+                <span>Відкрити на Google Картах</span>
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </a>
               <button
                 type="button"
                 onClick={() => setSelectedReview(null)}
@@ -617,175 +472,6 @@ export function TestimonialsSlider({
                 Закрити
               </button>
             </div>
-          </div>
-        </div>,
-            document.body
-          )
-        : null}
-
-      {/* Add Patient Review Modal (portaled to body with light blurred backdrop) */}
-      {mounted && addModalOpen
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={addModalTitleId}
-            >
-              <button
-                type="button"
-                aria-label="Закрити форму відгуку"
-                onClick={() => setAddModalOpen(false)}
-                className="fixed inset-0 bg-brand-navy/35 backdrop-blur-md transition-opacity animate-[fadeIn_160ms_ease-out]"
-              />
-
-              <div className="relative z-10 max-h-[88svh] w-full max-w-lg overflow-y-auto rounded-[2rem] border border-white/60 bg-white/95 p-6 text-ink shadow-[0_24px_70px_-15px_rgba(5,22,63,0.3)] backdrop-blur-xl animate-[popIn_200ms_cubic-bezier(0.22,1,0.36,1)] sm:p-8">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="eyebrow-dot text-brand">Ваш досвід</p>
-                <h3 id={addModalTitleId} className="mt-1.5 text-2xl font-normal tracking-[-0.025em] text-ink">
-                  Залишити відгук
-                </h3>
-                <p className="mt-1 text-sm text-ink-muted">
-                  Поділіться враженням — після перевірки адміністратором відгук з&apos;явиться на сайті.
-                </p>
-              </div>
-              <button
-                ref={addCloseRef}
-                type="button"
-                onClick={() => setAddModalOpen(false)}
-                aria-label="Закрити"
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {submitSuccess ? (
-              <div className="mt-6 rounded-2xl bg-surface-subtle p-6 text-center">
-                <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand">
-                  <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <h4 className="mt-3 text-lg font-semibold text-ink">Дякуємо за відгук!</h4>
-                <p className="mt-1.5 text-sm text-ink-muted">
-                  Ваш відгук збережено та передано на модерацію адміністратору.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setAddModalOpen(false)}
-                  className="mt-5 rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
-                >
-                  Готово
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleReviewSubmit} className="mt-5 space-y-4" noValidate>
-                <input
-                  type="text"
-                  name="website"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  tabIndex={-1}
-                  autoComplete="off"
-                  className="hidden"
-                  aria-hidden="true"
-                />
-
-                <div>
-                  <span className="mb-1.5 block text-xs font-semibold text-ink">Оцінка</span>
-                  <div className="flex items-center gap-1.5">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setReviewRating(star)}
-                        aria-label={`Оцінка ${star} з 5`}
-                        className="cursor-pointer rounded-lg p-1 transition-transform hover:scale-110"
-                      >
-                        <Star
-                          className={cn(
-                            "h-6 w-6 transition-colors",
-                            star <= reviewRating
-                              ? "fill-brand text-brand"
-                              : "text-border-subtle"
-                          )}
-                        />
-                      </button>
-                    ))}
-                    <span className="ml-2 text-xs font-medium text-ink-muted">
-                      {reviewRating} з 5
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="review-author" className="mb-1.5 block text-xs font-semibold text-ink">
-                    Ваше ім&apos;я
-                  </label>
-                  <input
-                    id="review-author"
-                    type="text"
-                    required
-                    value={authorName}
-                    onChange={(e) => setAuthorName(e.target.value)}
-                    placeholder="Наприклад, Олександр К."
-                    className="w-full rounded-xl border border-transparent bg-[#f4f5f7] px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="review-service" className="mb-1.5 block text-xs font-semibold text-ink">
-                    Послуга або напрямок <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
-                  </label>
-                  <input
-                    id="review-service"
-                    type="text"
-                    value={serviceLabel}
-                    onChange={(e) => setServiceLabel(e.target.value)}
-                    placeholder="Наприклад, УЗД судин або консультація кардіолога"
-                    className="w-full rounded-xl border border-transparent bg-[#f4f5f7] px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="review-quote" className="mb-1.5 block text-xs font-semibold text-ink">
-                    Ваш відгук
-                  </label>
-                  <textarea
-                    id="review-quote"
-                    rows={3}
-                    required
-                    value={quote}
-                    onChange={(e) => setQuote(e.target.value)}
-                    placeholder="Розкажіть про ваші враження від візиту..."
-                    className="w-full resize-none rounded-xl border border-transparent bg-[#f4f5f7] px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-placeholder focus:border-brand focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                {submitError ? (
-                  <p className="rounded-xl bg-danger/10 px-3 py-2 text-xs font-medium text-danger" role="alert">
-                    {submitError}
-                  </p>
-                ) : null}
-
-                <div className="flex items-center justify-end gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setAddModalOpen(false)}
-                    className="cursor-pointer rounded-full border border-border-subtle px-5 py-2.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
-                  >
-                    Скасувати
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="cursor-pointer rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover disabled:opacity-60"
-                  >
-                    {submitting ? "Надсилаємо..." : "Надіслати відгук"}
-                  </button>
-                </div>
-              </form>
-            )}
           </div>
         </div>,
             document.body

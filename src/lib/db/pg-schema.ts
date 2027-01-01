@@ -179,11 +179,15 @@ CREATE TABLE IF NOT EXISTS reviews (
   date_label TEXT NOT NULL DEFAULT 'Відгук пацієнта',
   avatar_bg TEXT NOT NULL DEFAULT 'bg-[#e8f0fe]',
   avatar_text TEXT NOT NULL DEFAULT 'text-[#0b63f6]',
+  avatar_url TEXT,
   google_maps_url TEXT,
   verified_label TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE reviews
+  ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_reviews_status ON reviews(status);
 CREATE INDEX IF NOT EXISTS idx_reviews_created_at ON reviews(created_at DESC);

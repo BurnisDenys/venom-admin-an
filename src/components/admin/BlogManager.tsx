@@ -2,12 +2,16 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import {
+  Download,
   EyeOff,
+  Mail,
   Pencil,
   Plus,
+  Send,
   Star,
   Trash2,
   Upload,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -17,7 +21,8 @@ import {
   type BlogPost,
   type BlogSection,
 } from "@/lib/blog-data";
-import { cn } from "@/lib/utils";
+import type { NewsletterSubscriber } from "@/lib/types";
+import { cn, formatShortDate } from "@/lib/utils";
 
 type EditorState = {
   id: string | null;
@@ -68,17 +73,22 @@ function postToEditor(post: BlogPost): EditorState {
 
 export function BlogManager({
   initialPosts,
-  initialSubscriberCount,
+  initialSubscribers,
 }: {
   initialPosts: BlogPost[];
-  initialSubscriberCount: number;
+  initialSubscribers: NewsletterSubscriber[];
 }) {
+  const [activeTab, setActiveTab] = useState<"posts" | "subscribers">("posts");
   const [posts, setPosts] = useState<BlogPost[]>(initialPosts);
-  const [subscriberCount] = useState(initialSubscriberCount);
+  const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>(initialSubscribers);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploadingCoverId, setUploadingCoverId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+  const [broadcastSubject, setBroadcastSubject] = useState("");
+  const [broadcastMessage, setBroadcastMessage] = useState("");
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+  const [deletingSubscriberId, setDeletingSubscriberId] = useState<string | null>(null);
 
   const openCreate = () => {
     setFeedback(null);
@@ -240,6 +250,70 @@ export function BlogManager({
     setFeedback({ type: "ok", text: "Статтю видалено." });
   };
 
+  const handleDeleteSubscriber = async (subscriber: NewsletterSubscriber) => {
+    if (!window.confirm(`Видалити підписника ${subscriber.email}?`)) return;
+    setDeletingSubscriberId(subscriber.id);
+    setFeedback(null);
+    try {
+      const response = await fetch(`/api/admin/newsletter/${subscriber.id}`, { method: "DELETE" });
+      if (!response.ok) {
+        setFeedback({ type: "error", text: "Не вдалося видалити підписника." });
+        return;
+      }
+      setSubscribers((prev) => prev.filter((item) => item.id !== subscriber.id));
+      setFeedback({ type: "ok", text: `Підписника ${subscriber.email} видалено.` });
+    } finally {
+      setDeletingSubscriberId(null);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const header = "email,subscribed_at\n";
+    const rows = subscribers
+      .map((s) => `"${s.email.replace(/"/g, '""')}","${s.subscribedAt}"`)
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `venom-subscribers-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSendBroadcast = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFeedback(null);
+    setSendingBroadcast(true);
+    try {
+      const response = await fetch("/api/admin/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject: broadcastSubject.trim(),
+          message: broadcastMessage.trim(),
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as
+        | { sentCount?: number; failedCount?: number; error?: string }
+        | null;
+      if (!response.ok) {
+        setFeedback({ type: "error", text: data?.error || "Не вдалося надіслати розсилку." });
+        return;
+      }
+      setFeedback({
+        type: "ok",
+        text: `Розсилку надіслано: ${data?.sentCount ?? 0} успішно${
+          data?.failedCount ? `, помилок: ${data.failedCount}` : ""
+        }.`,
+      });
+      setBroadcastSubject("");
+      setBroadcastMessage("");
+    } finally {
+      setSendingBroadcast(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -247,18 +321,50 @@ export function BlogManager({
           <h1 className="text-2xl font-semibold tracking-tight text-ink">Блог та оновлення</h1>
           <p className="mt-1 text-sm text-ink-muted">
             Опубліковано: {posts.filter((p) => p.published).length} із {posts.length} · Підписників
-            на новини: {subscriberCount}
+            на новини: {subscribers.length}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-brand-hover"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Нова стаття
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-xl border border-[#e4e7ec] bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("posts")}
+              className={cn(
+                "cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                activeTab === "posts"
+                  ? "bg-ink text-white"
+                  : "text-ink-secondary hover:text-ink"
+              )}
+            >
+              Статті ({posts.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("subscribers")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                activeTab === "subscribers"
+                  ? "bg-ink text-white"
+                  : "text-ink-secondary hover:text-ink"
+              )}
+            >
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Підписники ({subscribers.length})</span>
+            </button>
+          </div>
+
+          {activeTab === "posts" ? (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-brand-hover"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Нова стаття
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {feedback ? (
@@ -275,9 +381,10 @@ export function BlogManager({
         </div>
       ) : null}
 
-      {/* Posts list */}
-      <div className="grid gap-4">
-        {posts.map((post) => (
+      {activeTab === "posts" ? (
+        /* Posts list */
+        <div className="grid gap-4">
+          {posts.map((post) => (
           <div
             key={post.id}
             className={cn(
@@ -385,7 +492,114 @@ export function BlogManager({
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Broadcast form */}
+          <form
+            onSubmit={handleSendBroadcast}
+            className="space-y-4 rounded-2xl border border-[#e4e7ec] bg-white p-5 lg:col-span-5"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <Mail className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-base font-semibold text-ink">Email-розсилка</h2>
+                <p className="text-xs text-ink-muted">
+                  Надіслати новину всім підписникам ({subscribers.length})
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-ink">Тема листа</label>
+              <input
+                type="text"
+                required
+                value={broadcastSubject}
+                onChange={(e) => setBroadcastSubject(e.target.value)}
+                placeholder="Наприклад: Нова стаття про профілактику варикозу"
+                className="w-full rounded-xl border border-[#d0d5dd] px-3.5 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-ink">Текст повідомлення</label>
+              <textarea
+                rows={5}
+                required
+                value={broadcastMessage}
+                onChange={(e) => setBroadcastMessage(e.target.value)}
+                placeholder="Вітаємо! У нашому блозі вийшла нова стаття..."
+                className="w-full resize-none rounded-xl border border-[#d0d5dd] px-3.5 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={sendingBroadcast || subscribers.length === 0}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              <span>{sendingBroadcast ? "Надсилаємо..." : "Надіслати розсилку"}</span>
+            </button>
+          </form>
+
+          {/* Subscribers list */}
+          <div className="rounded-2xl border border-[#e4e7ec] bg-white p-5 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e7ec] pb-3.5">
+              <div>
+                <h2 className="text-base font-semibold text-ink">Список підписників</h2>
+                <p className="text-xs text-ink-muted">
+                  Електронні адреси, залишені у підвалі сайту
+                </p>
+              </div>
+              {subscribers.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#d0d5dd] px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-subtle"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Експорт CSV</span>
+                </button>
+              ) : null}
+            </div>
+
+            {subscribers.length === 0 ? (
+              <div className="py-10 text-center text-sm text-ink-muted">
+                Поки що немає жодного підписника.
+              </div>
+            ) : (
+              <div className="mt-3 divide-y divide-[#e4e7ec]">
+                {subscribers.map((sub) => (
+                  <div
+                    key={sub.id}
+                    className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-ink">{sub.email}</p>
+                      <p className="text-xs text-ink-muted">
+                        Підписано: {formatShortDate(sub.subscribedAt)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={deletingSubscriberId === sub.id}
+                      onClick={() => handleDeleteSubscriber(sub)}
+                      aria-label={`Видалити ${sub.email}`}
+                      className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-danger hover:bg-danger/10 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Create / Edit modal */}
       {editor ? (

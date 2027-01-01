@@ -1,5 +1,7 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getRepository } from "@/lib/db";
+import { sendNewsletterConfirmationEmail } from "@/lib/mailer";
 import { newsletterSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -14,7 +16,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const { alreadySubscribed } = await getRepository().addSubscriber(parsed.data.email);
+    const repo = getRepository();
+    const { alreadySubscribed } = await repo.addSubscriber(parsed.data.email);
+
+    if (!alreadySubscribed) {
+      const clinic = await repo.getClinic();
+      void sendNewsletterConfirmationEmail(parsed.data.email, clinic).catch(() => undefined);
+      revalidatePath("/admin/blog");
+    }
+
     return NextResponse.json(
       {
         ok: true,

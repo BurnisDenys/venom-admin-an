@@ -342,6 +342,7 @@ export const adminCreateReviewSchema = createReviewSchema.extend({
   status: reviewStatusSchema.optional().default("approved"),
   source: reviewSourceSchema.optional().default("manual_admin"),
   googleMapsUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  avatarUrl: z.string().trim().max(1000).optional().or(z.literal("")),
 });
 
 export const updateReviewSchema = z.object({
@@ -351,4 +352,6 @@ export const updateReviewSchema = z.object({
   rating: z.coerce.number().int().min(1).max(5).optional(),
   quote: z.string().trim().min(5).max(1000).optional(),
   googleMapsUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  avatarUrl: z.string().trim().max(1000).optional().or(z.literal("")),
+  source: reviewSourceSchema.optional(),
 });

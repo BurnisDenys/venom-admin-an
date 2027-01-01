@@ -2,6 +2,8 @@
 
 import {
   Check,
+  ExternalLink,
+  Link2,
   MessageSquarePlus,
   RefreshCw,
   Search,
@@ -10,9 +12,10 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
+import { GoogleAvatar, GoogleMark } from "@/components/ui/GoogleAvatar";
 import { showAdminToast } from "@/lib/admin-toast";
 import type { PatientReview, ReviewSource, ReviewStatus } from "@/lib/types";
-import { cn, formatShortDate, getInitials } from "@/lib/utils";
+import { cn, formatShortDate } from "@/lib/utils";
 
 const STATUS_TABS: Array<{ value: ReviewStatus | "all"; label: string }> = [
   { value: "all", label: "Усі" },
@@ -62,11 +65,13 @@ export function ReviewsManager({
   const [rating, setRating] = useState(5);
   const [quote, setQuote] = useState("");
   const [googleMapsUrl, setGoogleMapsUrl] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [creating, setCreating] = useState(false);
 
-  // Inline Google profile link edit
+  // Inline Google account link edit
   const [editingUrlId, setEditingUrlId] = useState<string | null>(null);
   const [editingUrlValue, setEditingUrlValue] = useState("");
+  const [editingAvatarValue, setEditingAvatarValue] = useState("");
 
   const counts = useMemo(() => {
     const map: Record<ReviewStatus | "all", number> = {
@@ -145,24 +150,31 @@ export function ReviewsManager({
     }
   };
 
-  const handleSaveGoogleUrl = async (id: string) => {
+  const handleSaveGoogleAccount = async (id: string) => {
     setSavingId(id);
     setNotice(null);
+    const trimmedUrl = editingUrlValue.trim();
+    const trimmedAvatar = editingAvatarValue.trim();
     try {
       const res = await fetch(`/api/admin/reviews/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ googleMapsUrl: editingUrlValue.trim() }),
+        body: JSON.stringify({
+          googleMapsUrl: trimmedUrl,
+          avatarUrl: trimmedAvatar,
+          ...(trimmedUrl ? { source: "google_seed" as ReviewSource } : {}),
+        }),
       });
       const data = (await res.json().catch(() => null)) as { review?: PatientReview; error?: string } | null;
       if (!res.ok || !data?.review) {
-        setNotice(data?.error || "Не вдалося зберегти посилання на профіль Google.");
+        setNotice(data?.error || "Не вдалося зберегти прив'язку Google-акаунту.");
         return;
       }
       setReviews((prev) => prev.map((r) => (r.id === id ? data.review! : r)));
       setEditingUrlId(null);
       setEditingUrlValue("");
-      showAdminToast("Посилання на профіль Google оновлено");
+      setEditingAvatarValue("");
+      showAdminToast("Google-акаунт прив'язано");
     } finally {
       setSavingId(null);
     }
@@ -173,6 +185,8 @@ export function ReviewsManager({
     if (!authorName.trim() || !quote.trim()) return;
     setCreating(true);
     setNotice(null);
+    const trimmedUrl = googleMapsUrl.trim();
+    const trimmedAvatar = avatarUrl.trim();
     try {
       const res = await fetch("/api/admin/reviews", {
         method: "POST",
@@ -182,9 +196,10 @@ export function ReviewsManager({
           serviceLabel: serviceLabel.trim(),
           rating,
           quote: quote.trim(),
-          googleMapsUrl: googleMapsUrl.trim() || undefined,
+          googleMapsUrl: trimmedUrl || undefined,
+          avatarUrl: trimmedAvatar || undefined,
           status: "approved",
-          source: "manual_admin",
+          source: trimmedUrl ? "google_seed" : "manual_admin",
         }),
       });
       const data = (await res.json().catch(() => null)) as { review?: PatientReview; error?: string } | null;
@@ -200,6 +215,7 @@ export function ReviewsManager({
       setRating(5);
       setQuote("");
       setGoogleMapsUrl("");
+      setAvatarUrl("");
     } finally {
       setCreating(false);
     }
@@ -338,15 +354,11 @@ export function ReviewsManager({
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
-                      <span
-                        className={cn(
-                          "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                          review.avatarBg,
-                          review.avatarText
-                        )}
-                      >
-                        {getInitials(review.authorName)}
-                      </span>
+                      <GoogleAvatar
+                        authorName={review.authorName}
+                        avatarUrl={review.avatarUrl}
+                        size="sm"
+                      />
                       <div>
                         <p className="text-sm font-semibold text-ink">{review.authorName}</p>
                         <p className="text-xs text-ink-muted">{review.serviceLabel}</p>
@@ -386,49 +398,73 @@ export function ReviewsManager({
 
                   {canWrite ? (
                     editingUrlId === review.id ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <div className="mt-3 space-y-2 rounded-2xl border border-border-subtle bg-surface-subtle p-3">
+                        <p className="text-[11px] font-semibold text-ink">Прив&apos;язка Google-акаунту</p>
                         <input
                           type="url"
                           value={editingUrlValue}
                           onChange={(e) => setEditingUrlValue(e.target.value)}
-                          placeholder="https://www.google.com/maps/contrib/..."
-                          className="min-w-0 flex-1 rounded-xl border border-border-subtle bg-surface-subtle px-3 py-1.5 text-xs text-ink focus:border-brand focus:bg-white focus:outline-none"
+                          placeholder="Посилання на профіль Google: https://www.google.com/maps/contrib/..."
+                          className="w-full rounded-xl border border-border-subtle bg-white px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
                         />
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleSaveGoogleUrl(review.id)}
-                          className="cursor-pointer rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-                        >
-                          Зберегти
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingUrlId(null);
-                            setEditingUrlValue("");
-                          }}
-                          className="cursor-pointer rounded-full border border-border-subtle px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-subtle"
-                        >
-                          Скасувати
-                        </button>
+                        <input
+                          type="url"
+                          value={editingAvatarValue}
+                          onChange={(e) => setEditingAvatarValue(e.target.value)}
+                          placeholder="URL фото профілю Google (https://lh3.googleusercontent.com/...)"
+                          className="w-full rounded-xl border border-border-subtle bg-white px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                        />
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingUrlId(null);
+                              setEditingUrlValue("");
+                              setEditingAvatarValue("");
+                            }}
+                            className="cursor-pointer rounded-full border border-border-subtle bg-white px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-surface-muted"
+                          >
+                            Скасувати
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleSaveGoogleAccount(review.id)}
+                            className="cursor-pointer rounded-full bg-brand px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+                          >
+                            Зберегти
+                          </button>
+                        </div>
                       </div>
                     ) : (
-                      <div className="mt-3 flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate text-ink-muted">
-                          {review.googleMapsUrl
-                            ? `Google: ${review.googleMapsUrl}`
-                            : "Профіль Google не вказано"}
-                        </span>
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-surface-subtle px-3 py-2 text-xs">
+                        {review.googleMapsUrl ? (
+                          <a
+                            href={review.googleMapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-w-0 items-center gap-1.5 font-medium text-ink hover:text-brand"
+                          >
+                            <GoogleMark className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">Google-акаунт прив&apos;язано</span>
+                            <ExternalLink className="h-3 w-3 shrink-0 text-ink-muted" />
+                          </a>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                            <Link2 className="h-3.5 w-3.5 shrink-0" />
+                            <span>Google-акаунт не прив&apos;язано</span>
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
                             setEditingUrlId(review.id);
                             setEditingUrlValue(review.googleMapsUrl ?? "");
+                            setEditingAvatarValue(review.avatarUrl ?? "");
                           }}
-                          className="shrink-0 cursor-pointer font-medium text-brand hover:underline"
+                          className="shrink-0 cursor-pointer font-semibold text-brand hover:underline"
                         >
-                          {review.googleMapsUrl ? "Змінити лінк" : "Додати лінк"}
+                          {review.googleMapsUrl || review.avatarUrl ? "Змінити" : "Прив'язати"}
                         </button>
                       </div>
                     )
@@ -503,6 +539,22 @@ export function ReviewsManager({
             </div>
 
             <form onSubmit={handleCreate} className="mt-4 space-y-3.5">
+              <div className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-surface-subtle p-3">
+                <GoogleAvatar
+                  authorName={authorName || "Г"}
+                  avatarUrl={avatarUrl}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink">
+                    {authorName.trim() || "Попередній перегляд акаунту"}
+                  </p>
+                  <p className="text-[11px] text-ink-muted">
+                    {avatarUrl.trim() ? "Фото профілю Google" : "Стандартна іконка Google"}
+                  </p>
+                </div>
+              </div>
+
               <div>
                 <label className="mb-1 block text-xs font-semibold text-ink">Оцінка</label>
                 <div className="flex items-center gap-1">
@@ -561,13 +613,26 @@ export function ReviewsManager({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-ink">
-                  Посилання на профіль Google (необов&apos;язково)
+                  Посилання на профіль Google (Google Maps)
                 </label>
                 <input
                   type="url"
                   value={googleMapsUrl}
                   onChange={(e) => setGoogleMapsUrl(e.target.value)}
                   placeholder="https://www.google.com/maps/contrib/..."
+                  className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-ink">
+                  URL фото профілю Google <span className="font-normal text-ink-muted">(необов&apos;язково)</span>
+                </label>
+                <input
+                  type="url"
+                  value={avatarUrl}
+                  onChange={(e) => setAvatarUrl(e.target.value)}
+                  placeholder="https://lh3.googleusercontent.com/..."
                   className="w-full rounded-xl border border-border-subtle bg-surface-subtle px-3.5 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
                 />
               </div>

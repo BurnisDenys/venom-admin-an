@@ -64,6 +64,7 @@ export type CreateReviewInput = {
   status?: ReviewStatus;
   source?: ReviewSource;
   googleMapsUrl?: string;
+  avatarUrl?: string;
 };
 
 export type UpdateReviewInput = {
@@ -73,6 +74,8 @@ export type UpdateReviewInput = {
   rating?: number;
   quote?: string;
   googleMapsUrl?: string;
+  avatarUrl?: string;
+  source?: ReviewSource;
 };
 
 export type CreateDoctorInput = {
@@ -229,6 +232,7 @@ export interface ClinicRepository {
   deleteBlogPost(id: string): Promise<BlogPost | null>;
   addSubscriber(email: string): Promise<{ subscriber: NewsletterSubscriber; alreadySubscribed: boolean }>;
   listSubscribers(): Promise<NewsletterSubscriber[]>;
+  deleteSubscriber(id: string): Promise<boolean>;
   listReviews(options?: ReviewFilterOptions): Promise<PatientReview[]>;
   createReview(input: CreateReviewInput): Promise<PatientReview>;
   updateReview(id: string, input: UpdateReviewInput): Promise<PatientReview | null>;
@@ -945,6 +949,17 @@ export class JsonClinicRepository implements ClinicRepository {
     );
   }
 
+  async deleteSubscriber(id: string): Promise<boolean> {
+    return withWriteLock(async () => {
+      const store = await readStoreFile();
+      const before = store.subscribers?.length ?? 0;
+      store.subscribers = (store.subscribers ?? []).filter((s) => s.id !== id);
+      if (store.subscribers.length === before) return false;
+      await writeStoreFile(store);
+      return true;
+    });
+  }
+
   async getAnalytics(days: AnalyticsPeriodDays = 14): Promise<AnalyticsSummary> {
     const store = await readStoreFile();
     const today = new Date();
@@ -1052,8 +1067,12 @@ export class JsonClinicRepository implements ClinicRepository {
         dateLabel: "Відгук пацієнта",
         avatarBg: palette.bg,
         avatarText: palette.text,
+        avatarUrl: input.avatarUrl?.trim() || undefined,
         googleMapsUrl: input.googleMapsUrl?.trim() || undefined,
-        verifiedLabel: input.source === "google_seed" ? "Підтверджений відгук на Google Картах" : "Відгук пацієнта VenOM",
+        verifiedLabel:
+          input.source === "google_seed" || Boolean(input.googleMapsUrl?.trim())
+            ? "Підтверджений відгук на Google Картах"
+            : "Відгук пацієнта VenOM",
         createdAt: now,
         updatedAt: now,
       };
@@ -1079,6 +1098,10 @@ export class JsonClinicRepository implements ClinicRepository {
         ...(input.googleMapsUrl !== undefined
           ? { googleMapsUrl: input.googleMapsUrl.trim() || undefined }
           : {}),
+        ...(input.avatarUrl !== undefined
+          ? { avatarUrl: input.avatarUrl.trim() || undefined }
+          : {}),
+        ...(input.source !== undefined ? { source: input.source } : {}),
         ...(input.rating !== undefined
           ? { rating: Math.min(5, Math.max(1, Math.round(input.rating))) }
           : {}),

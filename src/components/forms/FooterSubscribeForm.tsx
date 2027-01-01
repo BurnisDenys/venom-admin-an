@@ -111,7 +111,13 @@ export function FooterSubscribeForm({ locale = "uk" }: { locale?: "en" | "uk" })
         <p className="mt-2 pl-4 text-xs text-rose-300" role="alert">
           {error || liveError}
         </p>
-      ) : null}
+      ) : (
+        <p className="mt-2 pl-4 text-[11px] text-white/50">
+          {isUk
+            ? "Корисні статті лікарів та важливі новини клініки — без спаму."
+            : "Doctor insights and clinic updates — no spam."}
+        </p>
+      )}
     </div>
   );
 }

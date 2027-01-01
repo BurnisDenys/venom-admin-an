@@ -61,6 +61,7 @@ export async function POST(request: Request) {
       rating: parsed.data.rating,
       quote: parsed.data.quote,
       googleMapsUrl: parsed.data.googleMapsUrl || undefined,
+      avatarUrl: parsed.data.avatarUrl || undefined,
       status: parsed.data.status,
       source: parsed.data.source,
     });

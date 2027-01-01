@@ -197,3 +197,114 @@ export async function sendTestNotificationEmail(
     };
   }
 }
+
+export async function sendNewsletterConfirmationEmail(
+  toEmail: string,
+  clinic: ClinicInfo
+): Promise<{ sent: boolean; reason?: string }> {
+  if (!isSmtpConfigured()) {
+    return { sent: false, reason: "SMTP не налаштовано" };
+  }
+
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://venom-an-2-0.onrender.com").replace(/\/$/, "");
+  const htmlBody = `
+    <div style="font-family:Inter,Arial,sans-serif;background:#f9fafb;padding:24px;">
+      <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e4e7ec;border-radius:16px;overflow:hidden;">
+        <div style="background:#041335;color:#ffffff;padding:22px 24px;">
+          <p style="margin:0;font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#93c5fd;">${escapeHtml(clinic.shortName)}</p>
+          <h1 style="margin:6px 0 0;font-size:19px;font-weight:600;">Ви підписалися на оновлення ${escapeHtml(clinic.shortName)}</h1>
+        </div>
+        <div style="padding:22px 24px;color:#101828;font-size:14px;line-height:1.6;">
+          <p style="margin:0 0 12px;">Дякуємо за підписку на новини та корисні поради від лікарів ${escapeHtml(clinic.name)}.</p>
+          <p style="margin:0 0 16px;color:#475467;">Ми надсилатимемо лише важливі оновлення графіка роботи, нові статті про здоров&apos;я судин і серця та актуальні послуги клініки.</p>
+          <a href="${escapeHtml(siteUrl)}/blog" style="display:inline-block;background:#0b63f6;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 22px;border-radius:999px;">
+            Читати блог клініки
+          </a>
+          <p style="margin:20px 0 0;font-size:12px;color:#667085;">
+            ${escapeHtml(clinic.address)} · ${escapeHtml(clinic.phone)}
+          </p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  try {
+    const transporter = createTransporter();
+    await transporter.sendMail({
+      from: getFromAddress(),
+      to: toEmail,
+      subject: `Підписку на оновлення ${clinic.shortName} підтверджено`,
+      text: `Дякуємо за підписку на новини ${clinic.name}!\n\nЧитайте корисні статті лікарів: ${siteUrl}/blog\nАдреса: ${clinic.address}\nТелефон: ${clinic.phone}`,
+      html: htmlBody,
+    });
+    return { sent: true };
+  } catch (err) {
+    return { sent: false, reason: formatSmtpError(err) };
+  }
+}
+
+export async function sendNewsletterBroadcastEmail(
+  recipients: string[],
+  subject: string,
+  bodyText: string,
+  clinic: ClinicInfo
+): Promise<{ sentCount: number; failedCount: number; reason?: string }> {
+  if (!isSmtpConfigured()) {
+    return {
+      sentCount: 0,
+      failedCount: recipients.length,
+      reason: "SMTP не налаштовано. Додайте SMTP_HOST, SMTP_USER та SMTP_PASS у .env.",
+    };
+  }
+
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://venom-an-2-0.onrender.com").replace(/\/$/, "");
+  const paragraphsHtml = bodyText
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 12px;">${escapeHtml(p).replace(/\n/g, "<br/>")}</p>`)
+    .join("");
+
+  const htmlBody = `
+    <div style="font-family:Inter,Arial,sans-serif;background:#f9fafb;padding:24px;">
+      <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e4e7ec;border-radius:16px;overflow:hidden;">
+        <div style="background:#041335;color:#ffffff;padding:22px 24px;">
+          <p style="margin:0;font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#93c5fd;">${escapeHtml(clinic.shortName)} · Новини</p>
+          <h1 style="margin:6px 0 0;font-size:19px;font-weight:600;">${escapeHtml(subject)}</h1>
+        </div>
+        <div style="padding:22px 24px;color:#101828;font-size:14px;line-height:1.6;">
+          ${paragraphsHtml}
+          <div style="margin-top:20px;">
+            <a href="${escapeHtml(siteUrl)}" style="display:inline-block;background:#0b63f6;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 22px;border-radius:999px;">
+              Перейти на сайт ${escapeHtml(clinic.shortName)}
+            </a>
+          </div>
+          <p style="margin:20px 0 0;font-size:12px;color:#667085;">
+            ${escapeHtml(clinic.address)} · ${escapeHtml(clinic.phone)}
+          </p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const transporter = createTransporter();
+  let sentCount = 0;
+  let failedCount = 0;
+  let lastReason: string | undefined;
+
+  for (const recipient of recipients) {
+    try {
+      await transporter.sendMail({
+        from: getFromAddress(),
+        to: recipient,
+        subject,
+        text: `${bodyText}\n\n${clinic.name}\n${clinic.address}\n${clinic.phone}\n${siteUrl}`,
+        html: htmlBody,
+      });
+      sentCount += 1;
+    } catch (err) {
+      failedCount += 1;
+      lastReason = formatSmtpError(err);
+    }
+  }
+
+  return { sentCount, failedCount, reason: lastReason };
+}
