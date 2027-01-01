@@ -62,6 +62,7 @@ export type SiteMedia = {
   blogCta?: string;
   blogPostCta?: string;
   contactHero?: string;
+  aboutSpaceSlides?: string[];
   directionImages?: Record<string, string>;
 };
 

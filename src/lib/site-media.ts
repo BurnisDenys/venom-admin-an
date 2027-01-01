@@ -129,7 +129,16 @@ export const SITE_MEDIA_SLOTS: SiteMediaSlotMeta[] = [
   },
 ];
 
+export const DEFAULT_ABOUT_SPACE_SLIDES: string[] = [
+  "/images/clinic/ultrasound-siemens.jpg",
+  "/images/clinic/diagnostic-room.jpg",
+  "/images/clinic/siemens-closeup.jpg",
+  "/images/clinic/reception-wide.jpg",
+  "/images/clinic/exterior.jpg",
+];
+
 export type ResolvedSiteMedia = Record<SiteMediaPageKey, string> & {
+  aboutSpaceSlides: string[];
   directionImages: Record<string, string>;
 };
 
@@ -139,6 +148,10 @@ export function resolveSiteMedia(siteMedia?: SiteMedia | null): ResolvedSiteMedi
     const custom = siteMedia?.directionImages?.[dir.slug]?.trim();
     directionImages[dir.slug] = custom || dir.image;
   }
+
+  const customSlides = (siteMedia?.aboutSpaceSlides ?? [])
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   return {
     homeHero: siteMedia?.homeHero?.trim() || SITE_MEDIA_DEFAULTS.homeHero,
@@ -156,6 +169,7 @@ export function resolveSiteMedia(siteMedia?: SiteMedia | null): ResolvedSiteMedi
     blogCta: siteMedia?.blogCta?.trim() || SITE_MEDIA_DEFAULTS.blogCta,
     blogPostCta: siteMedia?.blogPostCta?.trim() || SITE_MEDIA_DEFAULTS.blogPostCta,
     contactHero: siteMedia?.contactHero?.trim() || SITE_MEDIA_DEFAULTS.contactHero,
+    aboutSpaceSlides: customSlides.length > 0 ? customSlides : DEFAULT_ABOUT_SPACE_SLIDES,
     directionImages,
   };
 }

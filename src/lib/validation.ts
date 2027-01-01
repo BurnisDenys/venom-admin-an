@@ -296,6 +296,7 @@ export const updateClinicSchema = z.object({
       blogCta: z.string().trim().max(500).optional().or(z.literal("")),
       blogPostCta: z.string().trim().max(500).optional().or(z.literal("")),
       contactHero: z.string().trim().max(500).optional().or(z.literal("")),
+      aboutSpaceSlides: z.array(z.string().trim().max(500)).max(20).optional(),
       directionImages: z.record(z.string().trim().max(120), z.string().trim().max(500)).optional(),
     })
     .optional(),

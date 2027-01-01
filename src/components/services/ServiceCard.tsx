@@ -46,10 +46,7 @@ export function ServiceCard({ service, categoryLabel }: ServiceCardProps) {
         <span className="text-sm font-semibold text-ink tabular-nums">{service.priceLabel}</span>
         <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand">
           Детальніше
-          <ArrowUpRight
-            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            aria-hidden="true"
-          />
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       </div>
     </Link>

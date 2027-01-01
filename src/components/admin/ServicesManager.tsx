@@ -61,13 +61,13 @@ const ICON_OPTIONS: Array<{ value: ServiceItem["icon"]; label: string }> = [
   { value: "stethoscope", label: "Консультація" },
   { value: "heart-pulse", label: "Кардіологія" },
   { value: "waves", label: "УЗД" },
-  { value: "activity", label: "Діагностика" },
+  { value: "activity", label: "Флебологія" },
   { value: "scan", label: "Сканування" },
-  { value: "shield-check", label: "Профілактика" },
+  { value: "shield-check", label: "Урологія" },
   { value: "clock", label: "Моніторинг" },
   { value: "bone", label: "Ортопедія" },
-  { value: "wind", label: "Дихання" },
-  { value: "clipboard-check", label: "Огляд" },
+  { value: "wind", label: "Дерматологія" },
+  { value: "clipboard-check", label: "Гінекологія" },
 ];
 
 export function ServicesManager({
@@ -562,78 +562,55 @@ export function ServicesManager({
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-ink">
-                    Тривалість (хв)
-                  </label>
-                  <input
-                    type="number"
-                    min={5}
-                    max={300}
-                    value={form.durationMin}
-                    onChange={(e) => setForm({ ...form, durationMin: e.target.value })}
-                    className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-brand"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-ink">Іконка</label>
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e4e7ec] bg-brand-soft text-brand"
-                      title="Обрана іконка"
-                    >
-                      {form.icon === "none" ? (
-                        <span className="text-xs font-medium text-ink-muted">—</span>
-                      ) : (
-                        <ServiceIcon name={form.icon} className="h-5 w-5" />
-                      )}
-                    </span>
-                    <select
-                      value={form.icon}
-                      onChange={(e) =>
-                        setForm({ ...form, icon: e.target.value as ServiceItem["icon"] })
-                      }
-                      className="h-10 min-w-0 flex-1 rounded-xl border border-[#e4e7ec] bg-white px-3 text-sm outline-none focus:border-brand"
-                    >
-                      {ICON_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-ink">
+                  Тривалість (хв)
+                </label>
+                <input
+                  type="number"
+                  min={5}
+                  max={300}
+                  value={form.durationMin}
+                  onChange={(e) => setForm({ ...form, durationMin: e.target.value })}
+                  className="h-10 w-full rounded-xl border border-[#e4e7ec] px-3 text-sm outline-none focus:border-brand sm:max-w-[200px]"
+                />
               </div>
 
-              {/* Visual icon quick-picker */}
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {ICON_OPTIONS.map((opt) => {
-                  const selected = form.icon === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setForm({ ...form, icon: opt.value })}
-                      className={cn(
-                        "flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-medium transition-colors",
-                        selected
-                          ? "border-brand bg-brand-soft text-brand"
-                          : "border-[#e4e7ec] bg-white text-ink-secondary hover:border-brand/40 hover:text-ink"
-                      )}
-                    >
-                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/80">
-                        {opt.value === "none" ? (
-                          <span className="text-[11px] text-ink-muted">—</span>
-                        ) : (
-                          <ServiceIcon name={opt.value} className="h-4 w-4" />
+              {/* Visual icon picker (no dropdown) */}
+              <div>
+                <label className="mb-2 block text-xs font-semibold text-ink">Іконка послуги</label>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {ICON_OPTIONS.map((opt) => {
+                    const selected = form.icon === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setForm({ ...form, icon: opt.value })}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors",
+                          selected
+                            ? "border-brand bg-brand-soft text-brand ring-1 ring-brand/20"
+                            : "border-[#e4e7ec] bg-white text-ink-secondary hover:border-brand/40 hover:text-ink"
                         )}
-                      </span>
-                      <span className="truncate">{opt.label}</span>
-                    </button>
-                  );
-                })}
+                      >
+                        <span
+                          className={cn(
+                            "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
+                            selected ? "bg-white text-brand" : "bg-surface-subtle text-ink-secondary"
+                          )}
+                        >
+                          {opt.value === "none" ? (
+                            <span className="text-[11px] text-ink-muted">—</span>
+                          ) : (
+                            <ServiceIcon name={opt.value} className="h-4 w-4" />
+                          )}
+                        </span>
+                        <span className="truncate">{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div>

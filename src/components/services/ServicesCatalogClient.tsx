@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Clock, Search, X } from "lucide-react";
 import { ServiceIcon } from "@/components/services/ServiceIcon";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import type { LocalizedService } from "@/lib/home-uk";
 import {
   pluralizeServicesUk,
@@ -13,16 +12,6 @@ import {
 } from "@/lib/service-search";
 import type { ServiceCategory, ServiceCategorySlug } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const QUICK_SEARCH_CHIPS = [
-  "УЗД",
-  "Варикоз",
-  "Серце",
-  "Чекап",
-  "Суглоби",
-  "Гінекологія",
-  "Компресія",
-];
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -216,9 +205,9 @@ export function ServicesCatalogClient({
           )}
         </div>
 
-        {/* Quick Search Chips or Live Result Summary */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          {hasQuery ? (
+        {/* Live Result Summary (only when searching) */}
+        {hasQuery ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
               <span>
                 Знайдено:{" "}
@@ -240,22 +229,8 @@ export function ServicesCatalogClient({
                 ) : null}
               </span>
             </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] font-medium text-ink-muted">Популярне:</span>
-              {QUICK_SEARCH_CHIPS.map((chip) => (
-                <button
-                  key={chip}
-                  type="button"
-                  onClick={() => setQuery(chip)}
-                  className="rounded-full border border-border-subtle bg-surface-subtle px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors hover:border-brand/40 hover:bg-brand-soft/50 hover:text-brand cursor-pointer"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+          </div>
+        ) : null}
 
         <div
           className="mt-3.5 flex items-center gap-2 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -357,10 +332,10 @@ export function ServicesCatalogClient({
           </div>
         </div>
       ) : (
-        <div className="mt-10 space-y-10">
+        <div key={activeCategory} className="mt-10 space-y-10 animate-admin-enter">
           {filteredGroups.map(({ category, items }) => (
             <div key={category.slug} id={category.slug} className="scroll-mt-24">
-              <ScrollReveal className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-border-subtle pb-3">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-border-subtle pb-3">
                 <div>
                   <h3 className="text-xl font-medium tracking-tight text-ink sm:text-2xl">
                     {category.title}
@@ -370,7 +345,7 @@ export function ServicesCatalogClient({
                 <span className="text-xs font-medium text-ink-muted tabular-nums">
                   {items.length} {pluralizeServicesUk(items.length)}
                 </span>
-              </ScrollReveal>
+              </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 {items.map((service) => (
@@ -407,7 +382,7 @@ export function ServicesCatalogClient({
                       </span>
                       <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-brand">
                         <span className="hidden sm:inline">Детальніше</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </div>
                   </Link>

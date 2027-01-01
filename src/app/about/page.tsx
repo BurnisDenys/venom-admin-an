@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Award, Check, Clock, HeartHandshake, ShieldCheck, Sparkles } from "lucide-react";
 import { PublicChrome } from "@/components/layout/PublicChrome";
-import { CtaBanner } from "@/components/sections/CtaBanner";
+import { ClinicSpaceSlider } from "@/components/sections/ClinicSpaceSlider";
 import { PillLink } from "@/components/ui/PillButton";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { getRepository } from "@/lib/db";
@@ -246,22 +246,8 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* S4: Bottom Blue Split CTA Card matching reference screenshot */}
-      <ScrollReveal>
-        <CtaBanner
-          eyebrow="Запис на візит"
-          title="Ваше здоров'я — наш пріоритет."
-          description="Точна діагностика та турботлива команда ВенОм у Дрогобичі."
-          primaryLabel="Записатись на прийом"
-          primaryHref="/contact"
-          secondaryLabel="Наша команда"
-          secondaryHref="/doctors"
-          imageUrl={siteMedia.aboutCta}
-          imageAlt="Лікар медичного центру ВенОм проводить діагностику пацієнту"
-          imageClassName="object-[72%_25%]"
-          className="pb-16 pt-12 sm:pb-20 md:pb-24"
-        />
-      </ScrollReveal>
+      {/* S4: Clinic Space & Equipment Slider */}
+      <ClinicSpaceSlider images={siteMedia.aboutSpaceSlides} />
     </PublicChrome>
   );
 }
